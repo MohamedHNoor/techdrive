@@ -1,22 +1,81 @@
 # Build Plan
 
-List the features that make up your project, high level and in rough build order.
-Keep each item to one line; the details come later in `/feature`.
+Features in build order, grouped by PRD phase. Each item is one
+`/feature` -> `/implement` -> `/complete` cycle. Task IDs in brackets map to
+the detailed checklist in `docs/project-plan.md`.
 
-Plain bullets are fine. When both planning docs are ready, run `/overview`.
-It adds tracking numbers and checkboxes to your feature list before generating
-the project overview.
-
-Run `/feature` to spec the next unchecked item, or `/feature 2` to pick one.
+Run `/feature` to spec the next unchecked item, or `/feature 12` to pick one.
 Keep completed items checked and append new features as the project grows.
 Do not renumber completed features; their archived specs refer to those IDs.
 
-Scaffolding the app and prototyping its look are pre-build steps, not features.
-Start with your first real slice of functionality.
+## Phase 1 - Foundation
 
-## Your features
+- [ ] 1. **RSpec test suite and CI** - rspec-rails, FactoryBot, Capybara, WebMock, spec job with PostgreSQL in GitHub Actions and `bin/ci` [P1-02]
+- [ ] 2. **UUID keys and base configuration** - UUID primary keys, NZ time zone and formats, SSL and host settings, CSP, encryption keys [P1-03, P1-04]
+- [ ] 3. **Brand themes, fonts and layouts** - nodeva-dark and nodeva-light, self-hosted fonts, public, auth, admin, portal and mailer layouts with responsive drawer [P1-08, P1-09, P1-11]
+- [ ] 4. **Core UI components and styleguide** - buttons, cards, badges, form builder, alerts, toasts, modals, confirm dialog, dropdown, sidebar, breadcrumbs, empty and loading states [P1-12, P1-13]
+- [ ] 5. **Authentication and audit log** - invitation-only sign-in, session expiry, deactivation, password reset, first-admin task, audit log of security events [P1-05, P1-06, P1-15]
+- [ ] 6. **Authorization and application areas** - Pundit default deny, /admin, /portal and public areas, actor routing, minimal client organisations and memberships, route-walk security spec [P1-07, P1-10, P1-14, P1-20]
+- [ ] 7. **Staff management and permissions** - admins invite staff, set role and four flags, deactivate and reactivate [P1-17]
+- [ ] 8. **Administrator email MFA** - emailed 6-digit code on every new admin session, expiry, attempt limit, rate-limited resend [P1-16]
+- [ ] 9. **Account settings and sessions** - profile, password change, session list and revoke, session cleanup job, authenticated Action Cable [P1-18, P1-19]
 
-Replace these examples with your own features:
+## Phase 2 - Public website and CMS
 
-- [ ] 1. **Feature one** - description
-- [ ] 2. **Feature two** - description
+- [ ] 10. **CMS foundation** - Active Storage, publish/draft, slugs, ordering, restricted Markdown, site settings, media library [P2-01 to P2-05]
+- [ ] 11. **Pages, sections and navigation** - editable pages and homepage sections, header and footer links [P2-06, P2-07]
+- [ ] 12. **Services** - admin-managed services with images and SEO, public index and detail [P2-08]
+- [ ] 13. **Portfolio and case studies** - entries with gallery, technologies and SEO, public portfolio and case study pages [P2-09]
+- [ ] 14. **Testimonials and FAQs** - permission-gated testimonials, FAQs [P2-10, P2-11]
+- [ ] 15. **Public site pages and SEO** - homepage assembly with hidden empty sections, about, process, pricing, privacy, terms, meta tags, sitemap, image variants [P2-12, P2-13, P2-18, P2-19]
+- [ ] 16. **Enquiry form and email pipeline** - spam-protected enquiry stored as a lead, Resend setup, acknowledgement and admin emails, delivery log, admin enquiry list [P2-14 to P2-17, P2-20]
+
+## Phase 3 - CRM and proposals
+
+- [ ] 17. **Client organisations and invitations** - full organisation records, contacts with roles and flags, email invitations into the portal [P3-01 to P3-03]
+- [ ] 18. **Lead management** - lead list with search, filters and pagination, lead detail with activity timeline and notes [P3-04, P3-05]
+- [ ] 19. **Pipeline, assignment and notifications** - Kanban with keyboard alternative, stage history, lost and archive, assignment, live in-app notifications [P3-06, P3-07]
+- [ ] 20. **Follow-ups and reminders** - follow-ups per lead, my follow-ups, reminder emails [P3-08]
+- [ ] 21. **Proposal builder and PDFs** - document numbering, proposals with items, milestone schedules, tax, totals, PDF [P3-09 to P3-11]
+- [ ] 22. **Proposal issue and acceptance** - numbered issue with snapshot and email, signed-link accept or reject, expiry, revisions [P3-12 to P3-14]
+- [ ] 23. **Lead conversion and dashboard v1** - convert a won lead into organisation and contact once only, admin dashboard first version [P3-15, P3-16]
+
+## Phase 4 - Project management
+
+- [ ] 24. **Projects and staff assignment** - projects with billing terms and currency, team and manager, conversion creates the project from proposal terms [P4-01 to P4-03]
+- [ ] 25. **Phases and milestones** - phases, milestones with transitions to submitted, finance-gated billing fields [P4-04]
+- [ ] 26. **Tasks** - task list and board, comments, attachments, my tasks [P4-05]
+- [ ] 27. **Time tracking and approval** - timers and manual entries, one running timer per user, approval with rate snapshot [P4-06, P4-07]
+- [ ] 28. **Project files** - private storage, authorized downloads, categories, visibility, versions [P4-08, P4-09, P4-11]
+- [ ] 29. **Project activity and workload** - project timeline, staff workload page [P4-10]
+
+## Phase 5 - Client portal
+
+- [ ] 30. **Portal dashboard and project view** - client-scoped dashboard, project progress, milestones, client-visible activity [P5-01, P5-02]
+- [ ] 31. **Project conversations** - real-time client and internal conversations, attachments, read status, message emails, notification preferences [P5-03 to P5-05]
+- [ ] 32. **Milestone approvals** - submission emails, client approve or request changes, decision records [P5-06]
+- [ ] 33. **Change requests** - client submission, staff quote, client decision, apply approved changes [P5-07]
+- [ ] 34. **Portal files, members and profile** - client file sharing, owner-managed organisation members, profile and sessions, isolation spec suite [P5-08 to P5-11]
+
+## Phase 6 - Billing and payments
+
+- [ ] 35. **Billing settings and invoice builder** - agency billing details, invoices and items, fixed, milestone and hourly invoices with billing claims [P6-01 to P6-03]
+- [ ] 36. **Invoice issue, void and credit notes** - numbered issue with snapshot, PDF and email, voiding, credit notes [P6-04, P6-05]
+- [ ] 37. **Client invoice portal** - client invoice list and detail, PDF download, payment proof upload, dashboard widgets [P6-06]
+- [ ] 38. **Payments, bank transfers and receipts** - payment recording and allocation, bank transfers, unallocated handling, receipts with PDF and email [P6-07, P6-08]
+- [ ] 39. **Stripe Checkout and webhooks** - Pay Now, verified idempotent webhook processing, live payment status [P6-09, P6-10]
+- [ ] 40. **Refunds and reconciliation** - refunds, needs-attention page, webhook retry, daily Stripe reconciliation [P6-11, P6-12, P6-14]
+- [ ] 41. **Overdue invoices and reminders** - overdue marking, reminder schedule, financial dashboard widgets, concurrency specs [P6-13, P6-15, P6-16]
+
+## Phase 7 - Reports and operations
+
+- [ ] 42. **Reports and CSV exports** - financial, CRM, project and workload reports grouped by currency, safe CSV [P7-01 to P7-05]
+- [ ] 43. **Complete admin dashboard** - every PRD 5.1 metric with currency separation [P7-06]
+- [ ] 44. **Settings area and audit log viewer** - consolidated agency settings, searchable audit log [P7-07, P7-08]
+
+## Phase 8 - Production readiness
+
+- [ ] 45. **Security, accessibility and performance review** - risk register walk-through, policy audit, WCAG 2.2 AA review, N+1 and query review [P8-01 to P8-03]
+- [ ] 46. **Staging and production infrastructure** - hosting, deployment pipeline, storage buckets, email domain, Stripe live setup [P8-04 to P8-08]
+- [ ] 47. **Monitoring, backups and runbooks** - error tracking, uptime and job alerts, backups with restore drill, runbooks [P8-09, P8-10, P8-12, P8-13]
+- [ ] 48. **End-to-end verification and launch** - staging pass over every PRD acceptance criterion, launch checklist, go-live [P8-11, P8-14]

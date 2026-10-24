@@ -1,0 +1,350 @@
+# Design System
+
+Tailwind CSS v4 (CSS-first configuration) and daisyUI 5 themes, layouts and
+reusable components for Nodeva Digital. Source: PRD §20. Decisions: ADR-006
+(ERB partial components), ADR-019 (self-hosted fonts).
+
+## 1. Current setup (inspected)
+
+- `tailwindcss-rails` 4.6 builds `app/assets/tailwind/application.css` into
+  `app/assets/builds/tailwind.css` (`bin/rails tailwindcss:build`, or
+  `tailwindcss:watch` through `bin/dev`).
+- daisyUI 5.7.50 is vendored as `app/assets/tailwind/daisyui.mjs` and
+  `daisyui-theme.mjs` and loaded with `@plugin`. No Node toolchain is needed.
+- There is no `tailwind.config.js`; all configuration lives in CSS (PRD §28.6).
+
+## 2. Brand tokens
+
+The PRD palette matches Tailwind's default palette exactly, which makes
+derived shades easy to justify:
+
+| Brand token | Hex | Tailwind equivalent |
+|---|---|---|
+| Midnight | `#0B1220` | (custom, darker than slate-950) |
+| Navy | `#162338` | (custom) |
+| Teal | `#14B8A6` | teal-500 |
+| Sky Blue | `#38BDF8` | sky-400 |
+| Mint | `#5EEAD4` | teal-300 |
+| Indigo | `#6366F1` | indigo-500 |
+| Slate | `#334155` | slate-700 |
+| Light Grey | `#E2E8F0` | slate-200 |
+| Cloud White | `#F8FAFC` | slate-50 |
+
+Brand tokens are also exposed as Tailwind theme colours for the rare cases
+where a daisyUI semantic colour does not fit (for example hero gradients):
+
+```css
+@theme {
+  --color-midnight: #0B1220;
+  --color-navy: #162338;
+  --color-brand-teal: #14B8A6;
+  --color-brand-sky: #38BDF8;
+  --color-brand-mint: #5EEAD4;
+  --color-brand-indigo: #6366F1;
+
+  --font-heading: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+```
+
+Use daisyUI semantic classes (`bg-base-100`, `text-primary`, `btn-primary`)
+everywhere else, so both themes work without per-theme classes (PRD §28.7).
+
+## 3. Contrast analysis (WCAG 2.2 AA)
+
+Measured contrast ratios (AA needs 4.5:1 for normal text, 3:1 for large text
+and UI component boundaries):
+
+| Pair | Ratio | Verdict |
+|---|---|---|
+| Cloud White on Midnight | 17.89 | pass |
+| Light Grey on Navy | 12.79 | pass |
+| Teal on Midnight | 7.52 | pass |
+| Midnight on Teal (button text) | 7.52 | pass |
+| **White on Teal** | **2.49** | **fail** |
+| Sky Blue on Midnight | 8.74 | pass |
+| Mint on Midnight | 12.66 | pass |
+| Indigo on Midnight | 4.19 | fail for body text, pass for large text and UI |
+| **Teal on white** | **2.49** | **fail** |
+| **Sky Blue on white** | **2.14** | **fail** |
+| Indigo on white | 4.47 | fail by a hair |
+| teal-700 `#0F766E` on white | 5.47 | pass |
+| sky-700 `#0369A1` on white | 5.93 | pass |
+| indigo-600 `#4F46E5` on white | 6.29 | pass |
+| Slate on white | 10.35 | pass |
+| slate-500 `#64748B` on white | 4.76 | pass (muted text) |
+
+Consequences, built into the themes below:
+
+- Teal buttons use **Midnight text**, never white.
+- The light theme uses the darker siblings teal-700, sky-700 and indigo-600
+  for text, links and filled buttons, because the brand Teal, Sky and Indigo
+  fail on white backgrounds. Brand Teal is still used for decorative accents
+  (borders, icons, illustrations) where the 3:1 UI rule applies.
+- Indigo is an accent for large text, icons and decoration in the dark theme,
+  not body text.
+
+## 4. Themes
+
+Two custom daisyUI themes (PRD §20.3). State colours (info, success, warning,
+error) are not in the brand palette; the values below are **proposed**
+Tailwind palette choices that pass contrast in each theme and can be changed.
+
+```css
+/* app/assets/tailwind/application.css */
+@import "tailwindcss";
+@source not "./daisyui{,*}.mjs";
+
+@plugin "./daisyui.mjs" {
+  themes: false;            /* only the custom themes below are emitted */
+}
+
+@plugin "./daisyui-theme.mjs" {
+  name: "nodeva-dark";
+  default: false;
+  prefersdark: false;
+  color-scheme: dark;
+
+  --color-base-100: #0B1220;          /* Midnight */
+  --color-base-200: #162338;          /* Navy */
+  --color-base-300: #1E2D45;          /* derived: one step lighter than Navy */
+  --color-base-content: #F8FAFC;      /* Cloud White */
+  --color-primary: #14B8A6;           /* Teal */
+  --color-primary-content: #0B1220;
+  --color-secondary: #38BDF8;         /* Sky Blue */
+  --color-secondary-content: #0B1220;
+  --color-accent: #5EEAD4;            /* Mint */
+  --color-accent-content: #0B1220;
+  --color-neutral: #334155;           /* Slate */
+  --color-neutral-content: #E2E8F0;   /* Light Grey */
+  --color-info: #38BDF8;
+  --color-info-content: #0B1220;
+  --color-success: #34D399;           /* proposed: emerald-400 */
+  --color-success-content: #0B1220;
+  --color-warning: #FBBF24;           /* proposed: amber-400 */
+  --color-warning-content: #0B1220;
+  --color-error: #F87171;             /* proposed: red-400 */
+  --color-error-content: #0B1220;
+
+  --radius-selector: 1rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.75rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@plugin "./daisyui-theme.mjs" {
+  name: "nodeva-light";
+  default: true;
+  prefersdark: false;
+  color-scheme: light;
+
+  --color-base-100: #FFFFFF;
+  --color-base-200: #F8FAFC;          /* Cloud White */
+  --color-base-300: #E2E8F0;          /* Light Grey */
+  --color-base-content: #0B1220;      /* Midnight */
+  --color-primary: #0F766E;           /* teal-700: AA with white text */
+  --color-primary-content: #FFFFFF;
+  --color-secondary: #0369A1;         /* sky-700 */
+  --color-secondary-content: #FFFFFF;
+  --color-accent: #4F46E5;            /* indigo-600 */
+  --color-accent-content: #FFFFFF;
+  --color-neutral: #162338;           /* Navy */
+  --color-neutral-content: #F8FAFC;
+  --color-info: #0369A1;
+  --color-info-content: #FFFFFF;
+  --color-success: #047857;           /* proposed: emerald-700 */
+  --color-success-content: #FFFFFF;
+  --color-warning: #B45309;           /* proposed: amber-700 */
+  --color-warning-content: #FFFFFF;
+  --color-error: #B91C1C;             /* proposed: red-700 */
+  --color-error-content: #FFFFFF;
+
+  --radius-selector: 1rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.75rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+```
+
+Theme selection is per layout, not per user (PRD §20.3):
+`<html data-theme="nodeva-dark">` in the public layout and
+`<html data-theme="nodeva-light">` in auth, admin and portal layouts. A user
+theme toggle is out of scope for v1. Every colour/content pair above was
+measured and passes AA for normal text (lowest: white on amber-700 at 5.02;
+base-content on base-300 is 13.24 dark and 15+ light). Any change to these
+values must be re-measured (task P1-09).
+
+## 5. Typography
+
+| Use | Font | Tailwind | Notes |
+|---|---|---|---|
+| Headings, nav, buttons on marketing pages | Space Grotesk (variable, 400-700) | `font-heading` | |
+| Body, forms, tables | Inter (variable) | `font-sans` (default) | |
+| Code, amounts in tables, IDs, document numbers | JetBrains Mono | `font-mono` | `tabular-nums` for amounts |
+
+Fonts are self-hosted `woff2` files in `app/assets/fonts/` (all three are SIL
+Open Font License), declared with `@font-face` and `font-display: swap`.
+Only Latin subsets are included. Propshaft must rewrite the `url()` paths to
+digested asset paths; P1-08 verifies this in a production asset build.
+
+Type scale (Tailwind defaults): page title `text-3xl` (admin) / `text-4xl
+md:text-6xl` (hero), section title `text-2xl`, card title `text-lg`, body
+`text-base`, meta `text-sm`. Line length capped at `max-w-prose` for long text.
+
+## 6. Layouts
+
+All layouts share a `shared/_head` partial (meta, CSP nonce, assets, favicons)
+and a `shared/_flash` region rendered as toasts.
+
+### 6.1 `public` (dark)
+- Sticky header: logo, primary navigation from `navigation_links` (header),
+  "Start a Project" button. Below `lg`, navigation collapses into a daisyUI
+  `drawer` toggled by a real `<button>` with `aria-expanded`.
+- `<main id="main">` with a "Skip to content" link as the first focusable
+  element.
+- Footer: footer links, contact details, social links from `site_settings`,
+  legal links.
+- Hero (PRD §4.2): Midnight background, teal/sky accents as CSS gradients,
+  laptop image as a separate `<img>` (or `<picture>` with AVIF/WebP variants)
+  with meaningful alt text; headline and CTAs are HTML text, left aligned,
+  stacked above the image on mobile. The image is a content asset supplied
+  by the agency (OD-13).
+
+### 6.2 `auth` (light)
+Centered card for sign-in, password reset, invitation acceptance and MFA
+challenge. Logo, no navigation.
+
+### 6.3 `admin` (light)
+- daisyUI `drawer lg:drawer-open`: persistent sidebar on desktop, off-canvas
+  on mobile and tablet with a top bar hamburger button.
+- Sidebar items follow PRD §5.2 and are filtered by policy (a staff member
+  without `can_view_finance` does not see Invoices or Payments).
+- Top bar: page title slot, global search (P3), notifications bell with
+  unread count (P3), user menu (profile, sessions, sign out).
+- Content area: breadcrumbs, page header with primary action, content.
+
+### 6.4 `portal` (light)
+Same drawer pattern with a shorter sidebar: Dashboard, Projects, Messages,
+Proposals, Invoices (billing users), Organisation (owners), Profile. If the
+user belongs to several organisations, an organisation switcher filters the
+dashboard (UI filter only; see `authorization.md` §1.5).
+
+### 6.5 `mailer`
+Table-based responsive HTML email layout with inline styles generated from a
+small set of brand values (no Tailwind in email), plus a plain-text layout
+(PRD §14.3).
+
+## 7. Components
+
+Implemented as ERB partials in `app/views/components/` with strict locals
+(ADR-006). Each component has a preview section on an admin-only
+`/admin/styleguide` page (development and staging) so it can be checked in
+both themes.
+
+| Component | Partial / helper | Built on | Phase |
+|---|---|---|---|
+| Button / link button | `components/_button` | `btn`, variants primary, secondary, ghost, outline, error; sizes | P1 |
+| Card | `components/_card` | `card`, `card-body` | P1 |
+| Badge | `components/_badge` | `badge` | P1 |
+| Status indicator | `components/_status_badge` + `status_badge(record)` helper | badge colour mapping per status (table in §8) | P1 |
+| Form field (label, input, hint, error) | `components/_field` used by a custom `NodevaFormBuilder` | `fieldset`, `input`, `label` | P1 |
+| Select | form builder `select` | `select` | P1 |
+| Textarea | form builder `text_area` | `textarea` | P1 |
+| Checkbox / toggle | form builder | `checkbox`, `toggle` | P1 |
+| Alert | `components/_alert` | `alert` with `role="alert"` for errors, `role="status"` for info | P1 |
+| Toast (flash) | `components/_toast` + `toast` Stimulus controller | `toast`, auto-dismiss except errors, `aria-live="polite"` | P1 |
+| Modal | `components/_modal` + `modal` Stimulus controller | native `<dialog>` with `modal` class, focus returned on close | P1 |
+| Confirmation dialog | `components/_confirm` + Turbo `data-turbo-confirm` override using `<dialog>` | `modal` | P1 |
+| Dropdown | `components/_dropdown` | `dropdown` with `<details>`/button pattern, keyboard support | P1 |
+| Sidebar navigation | `components/_sidebar_nav` | `menu` | P1 |
+| Breadcrumbs | `components/_breadcrumbs` | `breadcrumbs` with `aria-label` | P1 |
+| Empty state | `components/_empty_state` | icon, message, primary action | P1 |
+| Loading state | `components/_loading` | `loading` spinner plus `aria-busy` on Turbo Frames | P1 |
+| Tabs | `components/_tabs` | `tabs` with `role="tablist"` | P3 |
+| Table (responsive) | `components/_table` | `table`; stacked card list below `md` | P3 |
+| Pagination | Pagy nav helper styled with `join` | `join`, `btn` | P3 |
+| Kanban column and card | `components/_kanban_*` + `kanban` Stimulus controller | cards, HTML5 drag and drop, stage `<select>` keyboard alternative | P3 |
+| Currency display | `money(cents, currency)` helper + `components/_amount` | `font-mono tabular-nums`, always shows currency code (`NZD 1,250.00`) | P3 |
+| File upload | `components/_file_upload` + Active Storage direct upload | `file-input`, progress, type and size hints | P4 |
+| Timeline (activity) | `components/_timeline` | `timeline` | P3 |
+| Notification bell | `components/_notification_bell` | `indicator`, `badge` | P3 |
+| Progress | `components/_progress` | `progress` with label | P4 |
+| Chat message list | `components/_message` | `chat` | P5 |
+
+Helpers rules: components never query the database; they receive data. Every
+interactive component works without JavaScript where possible (links and
+forms) and is enhanced by Stimulus.
+
+### 7.1 Responsive tables
+
+Below `md`, tables render as a list of cards: each row becomes a card with the
+primary column as the title and the other columns as label/value pairs.
+Implemented once in `components/_table` with a column definition array, so
+every list page gets the mobile presentation automatically (PRD §20.5).
+
+### 7.2 Currency display rules
+
+- Always show the currency code next to amounts; never a bare `$` because NZD
+  and USD both use it.
+- Format: `NZD 12,500.00`, `USD 980.00`. Negative values (credits) shown as
+  `-NZD 200.00` with a "credit" label, not colour alone.
+- Totals for several currencies are shown as separate rows, never summed
+  (PRD §5.1).
+
+## 8. Status colour mapping
+
+| Status group | Badge | Examples |
+|---|---|---|
+| Neutral / not started | `badge-ghost` | draft, pending, todo, new |
+| In progress | `badge-info` | in_progress, contacted, sent, under_review, planning |
+| Needs attention | `badge-warning` | submitted, awaiting_client, awaiting_approval, changes_requested, overdue, blocked, on_hold, quoted |
+| Positive / done | `badge-success` | approved, completed, paid, accepted, won, active |
+| Negative | `badge-error` | rejected, lost, failed, voided, cancelled |
+| Partial | `badge-outline badge-info` | partially_paid, partially_refunded |
+
+Status is always conveyed by the text label as well as colour (WCAG 1.4.1).
+
+## 9. Accessibility checklist for every screen
+
+- One `h1`; heading levels do not skip.
+- All form controls have visible labels; errors listed in an alert at the top
+  and linked to fields with `aria-describedby`; focus moves to the error
+  summary after a failed submit.
+- Visible focus ring (`focus-visible:outline` with primary colour, 2px
+  offset) on every interactive element.
+- Touch targets at least 24 by 24 CSS pixels (WCAG 2.2 target size).
+- Modals trap focus, close on Escape, return focus to the trigger.
+- Turbo Stream updates that matter (new message, payment confirmed) are
+  announced through an `aria-live` region.
+- Images have alt text from the CMS (`alt_text` is required unless marked
+  decorative).
+- Motion respects `prefers-reduced-motion`.
+- Automated check: `axe-core` run in system tests on key pages (see
+  `testing-strategy.md`), plus a manual keyboard pass per phase.
+
+## 10. Stimulus controllers (planned)
+
+| Controller | Purpose | Phase |
+|---|---|---|
+| `toast` | Auto-dismiss flash toasts | P1 |
+| `modal` | Open and close `<dialog>`, focus management | P1 |
+| `confirm` | Replace `data-turbo-confirm` with the confirmation dialog | P1 |
+| `drawer` | Close the mobile drawer after navigation | P1 |
+| `enquiry-form` | Record form render time for the spam check; character counter | P2 |
+| `kanban` | Drag and drop between lead stages, posts stage change | P3 |
+| `line-items` | Add/remove proposal and invoice lines, live totals preview (server recalculates) | P3 |
+| `timer` | Running time display for the active time entry | P4 |
+| `direct-upload` | Upload progress | P4 |
+| `chat` | Scroll to newest message, mark read | P5 |
+| `copy` | Copy invitation link or reference | P3 |
+
+The existing `hello_controller.js` placeholder is removed in P1.

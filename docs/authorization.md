@@ -1,0 +1,270 @@
+# Authorization
+
+User roles, permissions and client-organisation isolation for Nodeva Digital.
+Authentication and MFA decisions: ADR-009, ADR-010, ADR-024. Pundit: ADR-011.
+
+## 1. Principles
+
+1. **Default deny.** `ApplicationPolicy` returns `false` for every action and
+   an empty scope. Each policy opens only what it needs.
+2. **Every action is authorized.** Base controllers for `Admin::` and
+   `Client::` run `after_action :verify_authorized` (and
+   `verify_policy_scoped` on `index`). Skipping requires an explicit, reviewed
+   `skip_authorization` with a comment.
+3. **Load through scopes.** Records are found through `policy_scope(...)` or
+   through an already-authorized parent (`@project.milestones.find(id)`).
+   Never `Model.find(params[:id])` in `Admin::` or `Client::` controllers.
+4. **Never trust identifiers or roles from requests.** Parent IDs come from the
+   URL-scoped record. Roles, permissions, organisation IDs, statuses and
+   amounts are never permitted in client-facing strong params.
+5. **Authorize the record, not the session.** Policies check the record's own
+   organisation and project against the user's memberships. A "current
+   organisation" chosen in the portal UI only filters what is shown; it is
+   never the security boundary.
+6. **Fail closed and quietly.** In the portal, missing or forbidden records
+   return 404 so record existence is not revealed. In the admin, a forbidden
+   action returns 403 with a friendly page.
+
+## 2. Actors
+
+| Actor | How it is determined |
+|---|---|
+| Visitor | No session |
+| Administrator | Active `staff_memberships` row with `role = admin` |
+| Staff | Active `staff_memberships` row with `role = staff` |
+| Client user | One or more active `organization_memberships` rows |
+| System | Jobs, webhooks; acts without a user and is logged as `actor_label` `system`/`stripe`/`resend` |
+
+A deactivated user (`users.deactivated_at`) or membership (`deactivated_at`)
+grants nothing. A user is never both staff and a client contact (ADR-024).
+
+### 2.1 Staff capability flags (A-04, OD-09)
+
+| Flag | Grants | Default for staff |
+|---|---|---|
+| `can_manage_leads` | See and edit all leads, assign leads, create proposals | false (staff still see leads assigned to them) |
+| `can_manage_content` | CMS: pages, services, portfolio, testimonials, FAQs, navigation, media | false |
+| `can_view_finance` | Read invoices, payments, receipts, financial reports | false |
+| `can_manage_finance` | Create and issue invoices, record bank transfers, issue credit notes, refunds | false (requires `can_view_finance`) |
+
+Administrators have every capability implicitly. Staff management, agency
+settings, audit log and webhook/email logs are administrator-only and have no
+flag.
+
+### 2.2 Client organisation roles (A-05)
+
+| Role or flag | Grants within its organisation |
+|---|---|
+| `owner` | All organisation projects, proposals, invoices, payments; invite and manage organisation users; implies `billing_contact` and `approver` |
+| `collaborator` | Only projects they have a `project_memberships` row on |
+| `billing_contact` flag | Proposals, invoices, payments and receipts for the organisation; pay invoices |
+| `approver` flag | Approve or request changes on milestones, approve or reject change requests, accept or reject proposals, on projects they can see |
+
+## 3. Permission matrix
+
+`A` = administrator, `S` = staff (base), `S+flag` = staff with that flag,
+`Sp` = staff who is a member of the project, `PM` = the project's manager,
+`O` = client owner, `C` = client collaborator on the project, `B` = billing
+contact, `Ap` = approver. Blank means no access.
+
+### 3.1 Internal resources
+
+| Resource / action | A | Staff |
+|---|---|---|
+| Dashboard | full | own workload, assigned projects and leads |
+| Staff accounts and permissions | manage | |
+| Agency settings | manage | |
+| Audit log, email log, webhook log, jobs | read | |
+| Leads: list/show | all | assigned to them; all with `can_manage_leads` |
+| Leads: edit, stage change, notes, follow-ups | all | assigned to them; all with `can_manage_leads` |
+| Leads: assign | yes | `can_manage_leads` |
+| Lead conversion | yes | `can_manage_leads` |
+| Proposals: create, edit draft, issue | yes | `can_manage_leads` |
+| Client organisations: list/show | all | organisations of their projects; all with `can_manage_leads` |
+| Client organisations: create/edit, invite users | yes | `can_manage_leads` |
+| Projects: list/show | all | `Sp` |
+| Projects: create, assign staff, change billing terms | yes | |
+| Projects: edit details, status, progress | yes | `PM` |
+| Phases, milestones: create/edit, submit for approval | yes | `Sp` |
+| Milestone billing fields (billable, amount) | yes | `can_manage_finance` |
+| Tasks and task comments | yes | `Sp` |
+| Time entries: own | yes | own entries on projects they are members of |
+| Time entries: approve | yes | `PM` |
+| Project files: upload, change visibility | yes | `Sp` |
+| Conversations: client and internal | all projects | `Sp` |
+| Change requests: review, quote | yes | `Sp` (quote amounts: `PM` or `can_manage_finance`) |
+| Invoices, payments, receipts: read | yes | `can_view_finance` |
+| Invoices: create, issue, void; credit notes; record bank transfers; refunds | yes | `can_manage_finance` |
+| CMS content | yes | `can_manage_content` |
+| Reports: financial | yes | `can_view_finance` |
+| Reports: CRM | yes | `can_manage_leads` |
+| Reports: projects and workload | yes | `PM` for their projects |
+| CSV exports | yes | same as the matching report |
+
+### 3.2 Client portal resources
+
+| Resource / action | O | C | B flag | Ap flag |
+|---|---|---|---|---|
+| Portal dashboard | org-wide | own projects | adds invoices | adds pending approvals |
+| Projects: show, progress, milestones | all org projects | member projects | | |
+| Tasks | not visible to clients in v1 | | | |
+| Client conversations: read, post, attach | yes | member projects | | |
+| Internal conversations | never | never | never | never |
+| Project files with `visibility = client`: view, download | yes | member projects | | |
+| Upload files | yes | member projects | | |
+| Change requests: submit, view | yes | member projects | | |
+| Change requests: approve/reject quote | yes | | | yes (visible projects) |
+| Milestones: approve / request changes | yes | | | yes (visible projects) |
+| Proposals: view | yes | | yes | |
+| Proposals: accept/reject | yes | | yes | yes |
+| Invoices, payments, receipts: view, download | yes | | yes | |
+| Pay invoice (Stripe) | yes | | yes | |
+| Upload payment proof | yes | | yes | |
+| Organisation users: invite, change flags | yes | | | |
+| Own profile, password, sessions, notification preferences | yes | yes | yes | yes |
+
+Proposals issued to a lead before conversion are reached through the signed
+proposal link (OD-06), authorized by the token, not by membership.
+
+## 4. Pundit implementation
+
+### 4.1 Policy context
+
+`pundit_user` returns `Current.user`. Helper methods live on `User` and are
+memoized per request:
+
+```ruby
+user.admin?                     # active staff membership with role admin
+user.staff?                     # any active staff membership
+user.staff_can?(:manage_leads)  # admin or flag
+user.member_of_project?(project)
+user.organization_membership_for(organization)  # active membership or nil
+```
+
+### 4.2 Policy layout
+
+```text
+app/policies/
+  application_policy.rb           # default deny, shared helpers
+  admin/                          # policies for internal screens where rules differ by namespace
+  client/                         # portal policies (Client::ProjectPolicy, ...)
+  lead_policy.rb, proposal_policy.rb, project_policy.rb, milestone_policy.rb,
+  task_policy.rb, time_entry_policy.rb, project_file_policy.rb,
+  conversation_policy.rb, message_policy.rb, change_request_policy.rb,
+  invoice_policy.rb, payment_policy.rb, receipt_policy.rb, credit_note_policy.rb,
+  client_organization_policy.rb, staff_membership_policy.rb,
+  content_policy.rb (headless, CMS), report_policy.rb (headless),
+  settings_policy.rb (headless), audit_log_policy.rb
+```
+
+Portal controllers call namespaced policies explicitly
+(`authorize [:client, @project]`, `policy_scope([:client, Project])`) because
+client rules differ from staff rules for the same model. This keeps each
+policy small and readable instead of branching on user type everywhere.
+
+### 4.3 Scope examples
+
+```ruby
+# Admin scope for projects
+class ProjectPolicy < ApplicationPolicy
+  class Scope < ApplicationPolicy::Scope
+    def resolve
+      return scope.all if user.admin?
+      return scope.none unless user.staff?
+      scope.joins(:project_memberships).where(project_memberships: { user_id: user.id })
+    end
+  end
+end
+
+# Portal scope for projects
+class Client::ProjectPolicy < ApplicationPolicy
+  class Scope < ApplicationPolicy::Scope
+    def resolve
+      owned = scope.where(client_organization_id: user.active_organization_memberships.owner.select(:client_organization_id))
+      member = scope.joins(:project_memberships).where(project_memberships: { user_id: user.id })
+      scope.where(id: owned).or(scope.where(id: member))
+    end
+  end
+end
+```
+
+Child records are scoped through their project or organisation scope, for
+example `Client::InvoicePolicy::Scope` returns invoices of organisations
+where the user is owner or billing contact.
+
+### 4.4 Error handling
+
+```ruby
+rescue_from Pundit::NotAuthorizedError, with: :forbidden  # admin: 403 page
+# Client::BaseController overrides it to render 404
+```
+
+Unauthenticated requests to `/admin` or `/portal` redirect to sign-in and
+store the requested path (validated as internal before redirecting back).
+
+## 5. Tenant isolation rules
+
+1. Portal queries start from a policy scope derived from the user's
+   memberships.
+2. Nested routes load children through the parent association; a child ID
+   from another parent raises 404.
+3. Forms never accept `client_organization_id`, `project_id`, `user_id`,
+   `role`, `status`, amounts or currency from client users. These are set
+   from the scoped parent or by services.
+4. File downloads go through authorized controllers (ADR-017). Private blobs
+   never get permanent URLs in HTML.
+5. Turbo Stream names are rendered only inside authorized views, are signed,
+   and internal content uses separate streams (ADR-022).
+6. Notification and email recipients are computed at send time from current
+   memberships, so removing a user's membership stops their notifications.
+7. Activity timelines shown to clients read only `audit_logs.visibility =
+   'client'` rows for their organisation.
+8. Search, autocomplete and JSON endpoints use the same scopes and return only
+   permitted attributes.
+
+## 6. Authentication and session rules
+
+| Rule | Detail |
+|---|---|
+| Sign-in | Email and password, `rate_limit to: 10, within: 3.minutes` on `SessionsController#create` (generator default) |
+| No public sign-up | Staff created by administrators; clients by invitation (ADR-009) |
+| Invitation | Signed, purpose-scoped token valid 7 days, single use (invalidated by `invitation_accepted_at`) |
+| Password reset | Generator flow with generic responses; resets destroy all other sessions |
+| MFA | Emailed 6-digit code required for administrators on every new session before any `/admin` page loads (ADR-010): digest only, 10-minute expiry, 5 attempts, rate-limited resend |
+| Session expiry | Proposal: 14 days of inactivity for staff and clients, 12 hours for administrators; absolute maximum 30 days (confirm in P1) |
+| Session revocation | Users can see and end their sessions; administrators can end any user's sessions; deactivation ends all sessions |
+| Cookies | Signed permanent cookie from the generator, `httponly`, `same_site: :lax`, `secure` in production |
+| CSRF | Rails default for all non-webhook controllers |
+| First administrator | `bin/rails nodeva:create_admin` prompts for name, email and password; refuses if an administrator exists |
+
+## 7. Audit events
+
+Written through `AuditLog.record!(action:, actor:, auditable:, ...)`.
+
+| Category | Events |
+|---|---|
+| Security | `session.created`, `session.failed`, `session.revoked`, `password.reset`, `mfa.code_sent`, `mfa.verified`, `mfa.failed`, `user.invited`, `user.deactivated` |
+| Permissions | `staff.created`, `staff.permissions_changed`, `organization_membership.changed`, `project_membership.changed` |
+| Commercial | `proposal.issued`, `proposal.viewed`, `proposal.accepted`, `proposal.rejected`, `lead.converted`, `change_request.quoted`, `change_request.approved`, `milestone.approved`, `milestone.changes_requested` |
+| Financial | `invoice.issued`, `invoice.voided`, `payment.recorded`, `payment.allocated`, `payment.refunded`, `credit_note.issued`, `receipt.issued`, `stripe.event_failed`, `payment.unallocated` |
+| Content | `content.published`, `content.unpublished` |
+| Settings | `settings.changed` (with changed keys, never secret values) |
+
+## 8. Authorization tests (required per phase)
+
+- **Policy unit tests** for every policy: each actor type against each
+  action, including the deny cases.
+- **Request tests** for every `Client::` route: owner of another organisation
+  gets 404; collaborator on another project gets 404; billing-only actions
+  refused for a collaborator without the flag.
+- **Request tests** for `Admin::` routes: staff without the flag or project
+  membership get 403; deactivated users are signed out.
+- **Parameter tampering tests:** submitting `client_organization_id`,
+  `role`, `status`, `amount_cents` or `currency` in client forms has no
+  effect.
+- **Stream tests:** internal conversation broadcasts never target client
+  streams.
+- A shared spec helper (`spec/support/world.rb`) builds a standard world: two organisations,
+  each with an owner, a collaborator and a billing contact; two projects per
+  organisation; an administrator; a staff member on one project; a staff
+  member on none.
