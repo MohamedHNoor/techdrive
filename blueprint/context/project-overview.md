@@ -1,6 +1,6 @@
 # Nodeva Digital - Project Overview
 
-<!-- blueprint:source-hash 5632ce6b8cfc2838becb1c46e99de1fd47d334fa2ffd85d7185670df5863f467 -->
+<!-- blueprint:source-hash f0c7d1137de386fd5e37752f493c718fd86d87cfbc6a23a038dd08269f878ffa -->
 
 > One Rails 8.1 app that runs the Nodeva Digital agency end to end: public site, CRM and proposals, project delivery, client portal, billing and reports. Detailed references live in `docs/` (PRD, architecture, schema, authorization, design system, integrations, testing, deployment, decisions).
 
@@ -43,7 +43,7 @@ Build order from `build-plan.md`. Headline: the full agency lifecycle, with bill
 **Phase 1 - Foundation**
 1. **RSpec test suite and CI** - rspec-rails, FactoryBot, Capybara, WebMock; spec job in GitHub Actions and `bin/ci`.
 2. **UUID keys and base configuration** - UUID PKs, NZ time zone, SSL/hosts, CSP, encryption keys.
-3. **Brand themes, fonts and layouts** - two daisyUI themes, self-hosted fonts, five layouts.
+3. **Brand themes, fonts and layouts** - two daisyUI themes with a site-wide light/dark toggle, self-hosted fonts, five layouts.
 4. **Core UI components and styleguide** - ERB partial components and form builder.
 5. **Authentication and audit log** - invitation-only sign-in, session expiry, first-admin task, security audit events.
 6. **Authorization and application areas** - Pundit, `/admin`, `/portal`, public area, minimal client organisations.
@@ -151,7 +151,7 @@ All tables: `id uuid` PK, timestamps, real FKs (RESTRICT), enums as strings with
 
 - **Rails 8.1 / Ruby 3.4.4 / PostgreSQL** - monolith, ERB views.
 - **Hotwire + Stimulus + importmap + Propshaft** - interactivity without an SPA.
-- **Tailwind v4 + daisyUI 5** - CSS-first themes `nodeva-dark`, `nodeva-light`.
+- **Tailwind v4 + daisyUI 5** - CSS-first themes `nodeva-dark`, `nodeva-light`, both available in every area.
 - **Solid Queue / Cable / Cache** - jobs and recurring jobs, realtime, cache.
 - **Rails auth generator** - invitation-only; admins verify each new session with an emailed 6-digit code (10 min, 5 attempts, rate-limited resend).
 - **Pundit** - authorization; namespaces `Public::`, `Admin::` (admins and staff), `Client::` (`/portal`), `Webhooks::`.
@@ -170,13 +170,14 @@ Not a product for sale. The platform helps the agency win and bill client work (
 
 ## UI/UX
 
+- Light and dark mode everywhere (ADR-027): sun/moon toggle in the header and app top bar, applies site-wide, remembered. Defaults: dark for the public site, light for admin, portal and sign-in. App sidebar and public footer stay dark in both modes.
 - Palette: Midnight #0B1220, Navy #162338, Teal #14B8A6, Sky #38BDF8, Mint #5EEAD4, Indigo #6366F1, Slate #334155, Light Grey #E2E8F0, Cloud White #F8FAFC. Teal buttons use Midnight text (white on teal fails contrast); the light theme uses teal-700, sky-700 and indigo-600 for text and fills.
 - Fonts: Space Grotesk headings, Inter body, JetBrains Mono for amounts and codes (self-hosted).
 - Hero: Midnight background, teal and blue accents, left-aligned "Digital products that drive real business growth." with "Start a Project" and "View Our Work"; separate laptop image, no text in images.
 - Amounts always show the currency code (`NZD 1,250.00`). Tables become cards on mobile; drawer navigation collapses.
 - Main routes:
-  - `/`, `/about`, `/services`, `/portfolio`, `/process`, `/pricing`, `/contact`, `/privacy`, `/terms` - public site (dark).
-  - `/session`, `/passwords`, `/invitations/:token`, `/mfa/challenge`, `/proposal_reviews/:token` - auth and signed links (light).
+  - `/`, `/about`, `/services`, `/portfolio`, `/process`, `/pricing`, `/contact`, `/privacy`, `/terms` - public site (dark by default).
+  - `/session`, `/passwords`, `/invitations/:token`, `/mfa/challenge`, `/proposal_reviews/:token` - auth and signed links (light by default).
   - `/admin` - dashboard, leads (pipeline), client organisations, proposals, projects, tasks, time, invoices, payments, messages, staff, content, reports, settings.
   - `/portal` - dashboard, projects, conversations, files, milestones, change requests, proposals, invoices, payments, organisation members, profile.
   - `/webhooks/stripe`, `/up`.

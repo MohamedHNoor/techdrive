@@ -188,8 +188,9 @@ and `pages_helper.rb` are replaced by `Public::PagesController`.
    deactivate staff (PRD §25.5 foundation).
 6. Staff land in `/admin`, client users in `/portal`; each is refused the
    other area; visitors see the dark public layout.
-7. Admin and portal use `nodeva-light`, public uses `nodeva-dark`; fonts are
-   self-hosted; all theme colour pairs pass AA.
+7. Every area supports `nodeva-light` and `nodeva-dark` with a remembered
+   site-wide toggle; defaults are dark for public, light for admin and portal
+   (ADR-027); fonts are self-hosted; all theme colour pairs pass AA.
 8. Core components exist with styleguide previews, keyboard support and
    visible focus.
 9. Every admin and portal action is Pundit-authorized (verified by

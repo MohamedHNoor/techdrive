@@ -175,10 +175,14 @@ Tailwind palette choices that pass contrast in each theme and can be changed.
 }
 ```
 
-Theme selection is per layout, not per user (PRD §20.3):
-`<html data-theme="nodeva-dark">` in the public layout and
-`<html data-theme="nodeva-light">` in auth, admin and portal layouts. A user
-theme toggle is out of scope for v1. Every colour/content pair above was
+Theme selection (ADR-027): every layout supports both themes. Defaults follow
+PRD §20.3: `nodeva-dark` for the public layout, `nodeva-light` for auth, admin
+and portal. A sun/moon toggle in the public header and app top bar switches
+theme site-wide; the choice is stored in a `theme` cookie and rendered
+server-side as `<html data-theme="...">` so there is no flash. The app sidebar
+and public footer stay dark in both themes. In light mode the hero headline
+gradient uses teal-700 to sky-700 because the brand teal and sky fail on light
+backgrounds. All semantic tokens for both themes: `prototypes/theme.css`. Every colour/content pair above was
 measured and passes AA for normal text (lowest: white on amber-700 at 5.02;
 base-content on base-300 is 13.24 dark and 15+ light). Any change to these
 values must be re-measured (task P1-09).
@@ -207,17 +211,26 @@ and a `shared/_flash` region rendered as toasts.
 
 ### 6.1 `public` (dark)
 - Sticky header: logo, primary navigation from `navigation_links` (header),
-  "Start a Project" button. Below `lg`, navigation collapses into a daisyUI
-  `drawer` toggled by a real `<button>` with `aria-expanded`.
+  "Start a Project" button. Below `lg`, navigation collapses into a drawer
+  that slides in **from the right** (daisyUI `drawer drawer-end`) over a
+  dimmed page, toggled by a real `<button>` with `aria-expanded`. The drawer
+  has its own close button, closes on Escape, a link tap or a backdrop tap,
+  moves focus to the close button on open and back to the menu button on
+  close, and holds the nav links, "Start a Project" and "Client sign in".
+  Reference: `prototypes/home.html`.
 - `<main id="main">` with a "Skip to content" link as the first focusable
   element.
 - Footer: footer links, contact details, social links from `site_settings`,
   legal links.
 - Hero (PRD §4.2): Midnight background, teal/sky accents as CSS gradients,
   laptop image as a separate `<img>` (or `<picture>` with AVIF/WebP variants)
-  with meaningful alt text; headline and CTAs are HTML text, left aligned,
-  stacked above the image on mobile. The image is a content asset supplied
-  by the agency (OD-13).
+  with meaningful alt text; headline and CTAs are HTML text, left aligned.
+  **The hero image appears on desktop only (`lg`, 1024px and up)**; on mobile
+  and tablet the hero is text, buttons and the facts row. Render it so small
+  screens never download it: a `<picture>` whose only source has
+  `media="(min-width: 1024px)"` and a tiny placeholder `img`, or render the
+  element only inside an `lg`-only container with `loading="lazy"`. The image
+  is a content asset supplied by the agency (OD-13).
 
 ### 6.2 `auth` (light)
 Centered card for sign-in, password reset, invitation acceptance and MFA

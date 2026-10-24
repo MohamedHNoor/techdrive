@@ -231,6 +231,15 @@ URLs, code). Structured section fields cover everything else. Alternative
 with no dependency: plain text with `simple_format` only, at the cost of no
 headings or lists on legal pages.
 
+### ADR-027 User light/dark mode across the whole site - Accepted (product owner, 2026-10-25)
+Every area (public, auth, admin, portal) supports both `nodeva-light` and
+`nodeva-dark`. Defaults follow PRD §20.3: public pages start dark, admin and
+portal start light. A sun/moon toggle in the public header and the app top bar
+switches theme; the choice applies site-wide and is remembered in a
+long-lived cookie (`theme=light|dark`) so the server renders the right
+`data-theme` with no flash. The app sidebar and public footer stay dark in
+both themes as brand anchors. Reference implementation: `prototypes/theme.css`.
+
 ### ADR-025 Hosting with Kamal on a Sydney-region server - Proposed (resolves PRD OD-1 partially)
 The repo already contains a Kamal setup. See `deployment.md` for the
 comparison with Render. Final choice is open (OD-01).

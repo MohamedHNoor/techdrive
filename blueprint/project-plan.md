@@ -127,8 +127,7 @@ readiness phase (decision OD-11). Built in eight phases (PRD §24):
 Multi-agency SaaS tenancy, recurring subscriptions, AI-generated proposals or
 AI agents, native mobile apps, payroll, full accounting, automatic bank
 reconciliation, client-to-client messaging, inbound email-to-CRM, automatic
-currency conversion, marketplace features, electronic signatures, user theme
-toggle.
+currency conversion, marketplace features, electronic signatures.
 
 ## 4. Data - What are we storing?
 
@@ -200,8 +199,10 @@ Professional, technical, trustworthy. Full detail: `docs/design-system.md`.
 - Palette: Midnight #0B1220, Navy #162338, Teal #14B8A6, Sky Blue #38BDF8,
   Mint #5EEAD4, Indigo #6366F1, Slate #334155, Light Grey #E2E8F0, Cloud White
   #F8FAFC.
-- Themes: `nodeva-dark` for the public site, `nodeva-light` for admin, portal
-  and sign-in. White text on brand Teal fails contrast (2.49:1), so teal
+- Themes: every area supports light and dark mode with a sun/moon toggle that
+  applies site-wide and is remembered (ADR-027). Defaults: `nodeva-dark` for
+  the public site, `nodeva-light` for admin, portal and sign-in. The app
+  sidebar and public footer stay dark in both modes. White text on brand Teal fails contrast (2.49:1), so teal
   buttons use Midnight text and the light theme uses darker teal, sky and
   indigo siblings. Every theme colour pair passes WCAG AA.
 - Fonts (self-hosted): Space Grotesk headings, Inter body, JetBrains Mono for
