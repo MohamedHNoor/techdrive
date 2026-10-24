@@ -1,0 +1,8 @@
+<%# Loading indicator: a decorative spinner with the label for screen readers.
+    Turbo already sets aria-busy="true" and [busy] on a Turbo Frame while it loads. %>
+<%# locals: (label: "Loading", size: "md") -%>
+<% sizes = { "sm" => "loading-sm", "md" => "loading-md", "lg" => "loading-lg" } %>
+<span role="status" class="inline-flex items-center gap-2">
+  <span class="loading loading-spinner <%= sizes.fetch(size) %> text-primary" aria-hidden="true"></span>
+  <span class="sr-only"><%= label %></span>
+</span>

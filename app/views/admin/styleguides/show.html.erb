@@ -1,0 +1,126 @@
+<% content_for :title, "Styleguide · Nodeva Digital" %>
+<% content_for :page_title, "Styleguide" %>
+
+<% sections = [ [ "buttons", "Buttons" ], [ "cards", "Cards" ], [ "badges", "Badges" ], [ "status-badges", "Status badges" ],
+                [ "alerts", "Alerts" ], [ "breadcrumbs", "Breadcrumbs" ], [ "dropdown", "Dropdown" ],
+                [ "sidebar-navigation", "Sidebar navigation" ], [ "empty-state", "Empty state" ], [ "loading", "Loading" ] ] %>
+
+<% content_for :sidebar do %>
+  <%= render "components/sidebar_nav", current: "Dashboard",
+             groups: [ [ nil, [ [ "Dashboard", "#", "home" ], [ "Enquiries", "#", "inbox" ], [ "Leads / CRM", "#", "funnel" ] ] ],
+                       [ "Finance", [ [ "Invoices", "#", "receipt" ], [ "Payments", "#", "card" ] ] ] ] %>
+<% end %>
+
+<div class="max-w-5xl">
+  <h1 class="font-heading text-3xl font-semibold">Styleguide</h1>
+  <p class="mt-2 max-w-prose text-base-content/70">
+    Every shared component with sample data. Use the theme toggle in the top bar to check both themes.
+    This page exists only in development and test.
+  </p>
+
+  <nav aria-label="Components" class="mt-6">
+    <ul class="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+      <% sections.each do |id, name| %>
+        <li><%= link_to name, "##{id}", class: "link link-hover text-primary" %></li>
+      <% end %>
+    </ul>
+  </nav>
+
+  <section id="buttons" class="mt-10 scroll-mt-20">
+    <h2 class="font-heading text-xl font-semibold">Buttons</h2>
+    <div class="mt-4 flex flex-wrap items-center gap-3">
+      <% %w[ primary secondary ghost outline error ].each do |variant| %>
+        <%= render "components/button", label: variant.capitalize, variant: variant %>
+      <% end %>
+    </div>
+    <div class="mt-4 flex flex-wrap items-center gap-3">
+      <% %w[ sm md lg ].each do |size| %>
+        <%= render "components/button", label: "Size #{size}", size: size %>
+      <% end %>
+      <%= render "components/button", label: "With icon", icon: "inbox", variant: "outline" %>
+      <%= render "components/button", label: "Link button", href: "#buttons", variant: "secondary" %>
+    </div>
+  </section>
+
+  <section id="cards" class="mt-10 scroll-mt-20">
+    <h2 class="font-heading text-xl font-semibold">Cards</h2>
+    <div class="mt-4 grid gap-4 md:grid-cols-2">
+      <%= render "components/card", title: "Card with a title" do %>
+        <p class="text-sm text-base-content/70">Card body content sits on the app surface colour.</p>
+      <% end %>
+      <%= render "components/card" do %>
+        <p class="text-sm text-base-content/70">A card without a title.</p>
+      <% end %>
+    </div>
+  </section>
+
+  <section id="badges" class="mt-10 scroll-mt-20">
+    <h2 class="font-heading text-xl font-semibold">Badges</h2>
+    <div class="mt-4 flex flex-wrap gap-2">
+      <% %w[ neutral info success warning error ].each do |variant| %>
+        <%= render "components/badge", label: variant.capitalize, variant: variant %>
+      <% end %>
+    </div>
+  </section>
+
+  <section id="status-badges" class="mt-10 scroll-mt-20">
+    <h2 class="font-heading text-xl font-semibold">Status badges</h2>
+    <div class="mt-4 flex flex-wrap gap-2">
+      <% StatusBadgeHelper::STATUS_BADGE_GROUPS.each_value do |statuses| %>
+        <%= status_badge statuses.first %>
+      <% end %>
+    </div>
+  </section>
+
+  <section id="alerts" class="mt-10 scroll-mt-20">
+    <h2 class="font-heading text-xl font-semibold">Alerts</h2>
+    <div class="mt-4 grid gap-3">
+      <%= render "components/alert", message: "Your changes are saved as a draft.", variant: "info" %>
+      <%= render "components/alert", message: "The proposal was sent to the client.", variant: "success" %>
+      <%= render "components/alert", message: "This invoice is due in two days.", variant: "warning", title: "Due soon" %>
+      <%= render "components/alert", message: "The payment could not be recorded.", variant: "error", title: "Something went wrong" %>
+    </div>
+  </section>
+
+  <section id="breadcrumbs" class="mt-10 scroll-mt-20">
+    <h2 class="font-heading text-xl font-semibold">Breadcrumbs</h2>
+    <div class="mt-4">
+      <%= render "components/breadcrumbs", items: [ [ "Admin", "#" ], [ "Leads", "#" ], [ "Harbour Bakery", "#" ] ] %>
+    </div>
+  </section>
+
+  <section id="dropdown" class="mt-10 scroll-mt-20">
+    <h2 class="font-heading text-xl font-semibold">Dropdown</h2>
+    <div class="mt-4">
+      <%= render "components/dropdown", label: "Actions", align: "start",
+                 items: [ [ "Edit", "#dropdown" ], [ "Duplicate", "#dropdown" ], [ "Archive", "#dropdown" ] ] %>
+    </div>
+  </section>
+
+  <section id="sidebar-navigation" class="mt-10 scroll-mt-20">
+    <h2 class="font-heading text-xl font-semibold">Sidebar navigation</h2>
+    <p class="mt-2 max-w-prose text-sm text-base-content/70">
+      The sidebar on this page uses the component. Collapse it with the panel button in the top bar to see the icon rail.
+    </p>
+  </section>
+
+  <section id="empty-state" class="mt-10 scroll-mt-20">
+    <h2 class="font-heading text-xl font-semibold">Empty state</h2>
+    <div class="mt-4">
+      <%= render "components/empty_state", icon: "inbox", title: "No enquiries yet",
+                 message: "New enquiries from the website appear here.", action_label: "View the website", action_path: "#empty-state" %>
+    </div>
+  </section>
+
+  <section id="loading" class="mt-10 scroll-mt-20">
+    <h2 class="font-heading text-xl font-semibold">Loading</h2>
+    <div class="mt-4 flex items-center gap-6">
+      <% %w[ sm md lg ].each do |size| %>
+        <%= render "components/loading", size: size, label: "Loading (#{size})" %>
+      <% end %>
+    </div>
+    <p class="mt-3 max-w-prose text-sm text-base-content/70">
+      Turbo sets <code class="font-mono">aria-busy="true"</code> on a Turbo Frame while it loads, so frames need no extra markup.
+    </p>
+  </section>
+</div>

@@ -257,6 +257,14 @@
   }
 }
 
+/* Neutral badges fill with base-200, which matches the app background, so give them an edge.
+   daisyUI's badge colour modifiers live in the utilities layer, so this must too. */
+@layer utilities {
+  .badge.badge-ghost {
+    border-color: color-mix(in oklab, var(--color-base-content) 20%, transparent);
+  }
+}
+
 /* App sidebar links (layouts/shared/_app_shell). Feature 6 supplies the real items. */
 @layer components {
   .sidebar-label {

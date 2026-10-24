@@ -1,0 +1,9 @@
+<%# App sidebar links (layouts/shared/_app_shell). `groups` are [heading_or_nil, [[label, path, icon], ...]] pairs;
+    the caller names the `current` item because nested pages belong to their section. %>
+<%# locals: (groups:, current: nil) -%>
+<% groups.each do |heading, items| %>
+  <% if heading %><p class="sidebar-label"><%= heading %></p><% end %>
+  <% items.each do |label, path, icon_name| %>
+    <%= sidebar_link_to label, path, icon: icon_name, current: label == current %>
+  <% end %>
+<% end %>

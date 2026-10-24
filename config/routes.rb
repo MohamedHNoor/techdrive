@@ -3,10 +3,15 @@ Rails.application.routes.draw do
 
   root "pages#home"
 
-  # Layout previews for development and test only; never drawn in production.
+  # Layout previews and the component styleguide for development and test only;
+  # never drawn in production.
   if Rails.env.local?
     namespace :dev do
       get "layouts/:layout", to: "layout_previews#show", as: :layout_preview
+    end
+
+    namespace :admin do
+      resource :styleguide, only: :show
     end
   end
 end

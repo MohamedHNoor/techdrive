@@ -1,0 +1,16 @@
+<%# Dropdown built on native <details>/<summary>, so it works without JavaScript; the dropdown
+    controller adds Escape and outside-click closing. `items` are [label, path] pairs (disclosure
+    pattern: a plain list of links, not role="menu"). %>
+<%# locals: (label:, items:, align: "end") -%>
+<% aligns = { "start" => "dropdown-start", "end" => "dropdown-end" } %>
+<details class="dropdown <%= aligns.fetch(align) %>" data-controller="dropdown" data-action="toggle->dropdown#toggled">
+  <summary class="btn btn-ghost min-h-11 border border-base-content/15" data-dropdown-target="summary">
+    <%= label %>
+    <%= icon "chevron-down", css_class: "size-4" %>
+  </summary>
+  <ul class="menu dropdown-content z-10 mt-1 w-56 rounded-box border border-base-content/10 bg-base-100 p-2 shadow-lg">
+    <% items.each do |item_label, path| %>
+      <li><%= link_to item_label, path, class: "min-h-10", data: { action: "dropdown#choose" } %></li>
+    <% end %>
+  </ul>
+</details>

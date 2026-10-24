@@ -1,0 +1,10 @@
+<%# Inline alert. Errors are announced at once (role="alert"); other variants politely (role="status"). %>
+<%# locals: (message:, variant: "info", title: nil) -%>
+<% variants = { "info" => "alert-info", "success" => "alert-success", "warning" => "alert-warning", "error" => "alert-error" } %>
+<div role="<%= variant == "error" ? "alert" : "status" %>" class="alert alert-soft <%= variants.fetch(variant) %> items-start">
+  <%= icon variant, css_class: "size-5 mt-0.5" %>
+  <div>
+    <% if title %><p class="font-semibold"><%= title %></p><% end %>
+    <p><%= message %></p>
+  </div>
+</div>

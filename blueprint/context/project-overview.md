@@ -1,6 +1,6 @@
 # Nodeva Digital - Project Overview
 
-<!-- blueprint:source-hash 4c585865d4fbb642b8b63e8dec65e9a240ce916152181afc7617f5ce36f47419 -->
+<!-- blueprint:source-hash 9026937e681637f144bde6de4986aef440eaa27c0790ce5e78a2ada4260aa1c3 -->
 
 > One Rails 8.1 app that runs the Nodeva Digital agency end to end: public site, CRM and proposals, project delivery, client portal, billing and reports. Detailed references live in `docs/` (PRD, architecture, schema, authorization, design system, integrations, testing, deployment, decisions).
 
@@ -44,7 +44,7 @@ Build order from `build-plan.md`. Headline: the full agency lifecycle, with bill
 1. **RSpec test suite and CI** - rspec-rails, FactoryBot, Capybara, WebMock; spec job in GitHub Actions and `bin/ci`.
 2. **UUID keys and base configuration** - UUID PKs, NZ time zone, SSL/hosts, CSP, encryption keys.
 3. **Brand themes, fonts and layouts** - two daisyUI themes with a site-wide light/dark toggle, self-hosted fonts, five layouts. Split: 3a themes, fonts and public layout; 3b auth, admin, portal and mailer layouts.
-4. **Core UI components and styleguide** - ERB partial components and form builder.
+4. **Core UI components and styleguide** - ERB partial components and form builder. Split: 4a display components and styleguide; 4b form builder and fields; 4c toasts, modal and confirm dialog.
 5. **Authentication and audit log** - invitation-only sign-in, session expiry, first-admin task, security audit events.
 6. **Authorization and application areas** - Pundit, `/admin`, `/portal`, public area, minimal client organisations.
 7. **Staff management and permissions** - invite staff, role, four flags, deactivate.

@@ -298,9 +298,10 @@ sit below the headers (`top-18`, `z-25`), under drawers and backdrops.
 ## 7. Components
 
 Implemented as ERB partials in `app/views/components/` with strict locals
-(ADR-006). Each component has a preview section on an admin-only
-`/admin/styleguide` page (development and staging) so it can be checked in
-both themes.
+(ADR-006). Each component has a preview section on the `/admin/styleguide`
+page so it can be checked in both themes. The route is drawn only in
+development and test until authentication exists; feature 6 makes it
+admin-only.
 
 | Component | Partial / helper | Built on | Phase |
 |---|---|---|---|
@@ -316,8 +317,8 @@ both themes.
 | Toast (flash) | `components/_toast` + `toast` Stimulus controller | `toast`, auto-dismiss except errors, `aria-live="polite"` | P1 |
 | Modal | `components/_modal` + `modal` Stimulus controller | native `<dialog>` with `modal` class, focus returned on close | P1 |
 | Confirmation dialog | `components/_confirm` + Turbo `data-turbo-confirm` override using `<dialog>` | `modal` | P1 |
-| Dropdown | `components/_dropdown` | `dropdown` with `<details>`/button pattern, keyboard support | P1 |
-| Sidebar navigation | `components/_sidebar_nav` | `menu` | P1 |
+| Dropdown | `components/_dropdown` + `dropdown` Stimulus controller | `dropdown` on native `<details>`/`<summary>`, a plain list of links; Escape and outside click close it | P1 |
+| Sidebar navigation | `components/_sidebar_nav` | `sidebar_link_to` and the `sidebar-link` styles (not `menu`, so the collapsed icon rail works) | P1 |
 | Breadcrumbs | `components/_breadcrumbs` | `breadcrumbs` with `aria-label` | P1 |
 | Empty state | `components/_empty_state` | icon, message, primary action | P1 |
 | Loading state | `components/_loading` | `loading` spinner plus `aria-busy` on Turbo Frames | P1 |
@@ -396,6 +397,7 @@ Status is always conveyed by the text label as well as colour (WCAG 1.4.1).
 | `sticky-header` | Header shadow and background once the page scrolls | P1 (3a) |
 | `reveal` | Fade content up as it scrolls into view, once | P1 (3a) |
 | `sidebar` | Collapse the desktop app sidebar to an icon rail, writes the `sidebar` cookie | P1 (3b) |
+| `dropdown` | Close a `<details>` dropdown on Escape (focus back to the summary), outside click or item choice | P1 (4a) |
 | `enquiry-form` | Record form render time for the spam check; character counter | P2 |
 | `kanban` | Drag and drop between lead stages, posts stage change | P3 |
 | `line-items` | Add/remove proposal and invoice lines, live totals preview (server recalculates) | P3 |
@@ -404,4 +406,4 @@ Status is always conveyed by the text label as well as colour (WCAG 1.4.1).
 | `chat` | Scroll to newest message, mark read | P5 |
 | `copy` | Copy invitation link or reference | P3 |
 
-The existing `hello_controller.js` placeholder is removed in P1.
+The `hello_controller.js` placeholder was removed in 4a.

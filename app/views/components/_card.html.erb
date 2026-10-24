@@ -1,0 +1,8 @@
+<%# Card on the app surface colour; the body comes from the block. %>
+<%# locals: (title: nil) -%>
+<div class="card border border-base-content/10 bg-(--app-surface)">
+  <div class="card-body">
+    <% if title %><h2 class="card-title font-heading text-lg"><%= title %></h2><% end %>
+    <%= yield %>
+  </div>
+</div>

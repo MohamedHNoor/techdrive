@@ -17,7 +17,12 @@ module IconHelper
     "chart" => '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     "cog" => '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
     "building" => '<path d="M4 21V5l8-2v18M12 9h8v12M4 21h16M8 8h0M8 12h0M8 16h0M16 13h0M16 17h0"/>',
-    "panel-left" => '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>'
+    "panel-left" => '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
+    "info" => '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h0"/>',
+    "success" => '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
+    "warning" => '<path d="M12 3l10 18H2zM12 10v5M12 18h0"/>',
+    "error" => '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
+    "chevron-down" => '<path d="M6 9l6 6 6-6"/>'
   }.freeze
 
   # Decorative inline SVG icon; the surrounding control carries the accessible name.

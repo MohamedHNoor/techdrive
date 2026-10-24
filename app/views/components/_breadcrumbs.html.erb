@@ -1,0 +1,15 @@
+<%# Breadcrumb trail; `items` are [label, path] pairs and the last one is the current page. %>
+<%# locals: (items:) -%>
+<nav aria-label="Breadcrumb" class="breadcrumbs text-sm">
+  <ol>
+    <% items.each_with_index do |(label, path), index| %>
+      <li>
+        <% if index == items.size - 1 %>
+          <span aria-current="page"><%= label %></span>
+        <% else %>
+          <%= link_to label, path, class: "link link-hover" %>
+        <% end %>
+      </li>
+    <% end %>
+  </ol>
+</nav>

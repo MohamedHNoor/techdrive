@@ -1,0 +1,5 @@
+<%# Badge with a text label; colour never carries meaning alone. %>
+<%# locals: (label:, variant: "neutral") -%>
+<% variants = { "neutral" => "badge-ghost", "info" => "badge-info", "success" => "badge-success",
+                "warning" => "badge-warning", "error" => "badge-error" } %>
+<span class="badge <%= variants.fetch(variant) %>"><%= label %></span>

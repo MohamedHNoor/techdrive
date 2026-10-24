@@ -13,12 +13,8 @@
 <% if sidebar_groups %>
   <% content_for :sidebar do %>
     <p class="sidebar-label">Preview items</p>
-    <% sidebar_groups.each do |heading, items| %>
-      <% if heading %><p class="sidebar-label"><%= heading %></p><% end %>
-      <% items.each do |label, icon_name| %>
-        <%= sidebar_link_to label, "#", icon: icon_name, current: label == "Dashboard" %>
-      <% end %>
-    <% end %>
+    <%= render "components/sidebar_nav", current: "Dashboard",
+               groups: sidebar_groups.map { |heading, items| [ heading, items.map { |label, icon_name| [ label, "#", icon_name ] } ] } %>
   <% end %>
 <% end %>
 
