@@ -14,4 +14,14 @@ RSpec.describe "Smoke", type: :request do
     expect(response.media_type).to eq("text/html")
     expect(response.body).to include("<html")
   end
+
+  it "sends an enforced Content Security Policy with a script nonce" do
+    get root_path
+
+    policy = response.headers["Content-Security-Policy"]
+    expect(policy).to include("script-src 'self' 'nonce-")
+    expect(policy).to include("object-src 'none'")
+    expect(policy).to include("frame-ancestors 'none'")
+    expect(policy).to include("base-uri 'self'")
+  end
 end

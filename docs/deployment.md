@@ -63,10 +63,16 @@ Staging uses fake data only, never production copies with real client data.
   `RAILS_MASTER_KEY`.
 - Production settings to change from the generated defaults:
   - `config.assume_ssl = true`, `config.force_ssl = true`.
-  - `config.action_mailer.default_url_options = { host: ENV.fetch("APP_HOST"), protocol: "https" }`.
+  - `config.ssl_options` and `config.host_authorization` exclude `/up`, so
+    the plain-HTTP health check keeps working.
+  - `config.action_mailer.default_url_options = { host: app_host, protocol: "https" }`.
   - `config.active_storage.service` from env (private service).
-  - `config.hosts << ENV.fetch("APP_HOST")` (host header protection).
-  - Content Security Policy enabled with nonces (`config/initializers/content_security_policy.rb`).
+  - `config.hosts = [ app_host ].compact` (host header protection), where
+    `app_host = ENV["APP_HOST"].presence`. Production refuses to boot without
+    `APP_HOST`, except during the Docker asset build
+    (`SECRET_KEY_BASE_DUMMY=1`). Done in feature 2.
+  - Content Security Policy enforced with script nonces
+    (`config/initializers/content_security_policy.rb`, ADR-028).
   - `config.active_record.dump_schema_after_migration` stays false.
 - Boot-time checks: required env vars present; Stripe key mode matches the
   environment.

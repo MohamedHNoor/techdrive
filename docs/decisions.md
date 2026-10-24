@@ -244,6 +244,18 @@ both themes as brand anchors. Reference implementation: `prototypes/theme.css`.
 The repo already contains a Kamal setup. See `deployment.md` for the
 comparison with Render. Final choice is open (OD-01).
 
+### ADR-028 Content Security Policy shape - Accepted (feature 2)
+Enforced in every environment from P1. Scripts need `'self'` plus a fresh
+per-request nonce (`SecureRandom.base64(16)`); importmap tags and
+`csp_meta_tag` carry it, and any inline script (such as the pre-paint theme
+script) must use `content_security_policy_nonce`. `style-src` is
+`'self' 'unsafe-inline'` without a nonce, because `style=""` attributes cannot
+carry one; script injection stays blocked. `form-action` is not set yet:
+Chrome applies it to the redirect after a form post, so P6 adds it together
+with the Stripe Checkout origin. Other directives: `object-src 'none'`,
+`base-uri 'self'`, `frame-ancestors 'none'`, `img-src`/`font-src`
+`'self' data:`, `connect-src 'self'`.
+
 ---
 
 ## 3. Working assumptions

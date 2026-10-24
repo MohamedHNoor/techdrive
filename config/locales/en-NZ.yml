@@ -1,0 +1,12 @@
+# New Zealand day-first date and time formats. Everything else falls back to en.
+en-NZ:
+  date:
+    formats:
+      default: "%d/%m/%Y"
+      short: "%-d %b"
+      long: "%-d %B %Y"
+  time:
+    formats:
+      default: "%d/%m/%Y %-I:%M %p"
+      short: "%-d %b, %-I:%M %p"
+      long: "%-d %B %Y, %-I:%M %p"

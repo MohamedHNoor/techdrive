@@ -33,7 +33,12 @@ module NodevaDigitalApp
     # These settings can be overridden in specific environments using the files
     # in config/environments, which are processed later.
     #
-    # config.time_zone = "Central Time (US & Canada)"
+    # New Zealand defaults (A-11). Times are still stored in UTC.
+    config.time_zone = "Pacific/Auckland"
+    config.i18n.available_locales = [ :en, :"en-NZ" ]
+    config.i18n.default_locale = :"en-NZ"
+    # en-NZ only overrides date and time formats; everything else comes from en.
+    config.i18n.fallbacks = [ :en ]
     # config.eager_load_paths << Rails.root.join("extras")
 
     # Don't generate system test files.
