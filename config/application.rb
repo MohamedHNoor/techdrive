@@ -33,6 +33,10 @@ module NodevaDigitalApp
     # These settings can be overridden in specific environments using the files
     # in config/environments, which are processed later.
     #
+    # NodevaFormBuilder renders field errors itself, so Rails must not wrap
+    # invalid fields in div.field_with_errors.
+    config.action_view.field_error_proc = ->(html_tag, _instance) { html_tag }
+
     # New Zealand defaults (A-11). Times are still stored in UTC.
     config.time_zone = "Pacific/Auckland"
     config.i18n.available_locales = [ :en, :"en-NZ" ]

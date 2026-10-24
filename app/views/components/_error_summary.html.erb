@@ -1,0 +1,14 @@
+<%# Form error summary from NodevaFormBuilder#error_summary. `items` are [message, href_or_nil] pairs.
+    Turbo focuses the first [autofocus] element on render, so focus lands here after a failed submit. %>
+<%# locals: (items:) -%>
+<div role="alert" tabindex="-1" autofocus class="alert alert-soft alert-error mb-6 items-start">
+  <%= icon "error", css_class: "size-5 mt-0.5" %>
+  <div>
+    <p class="font-semibold">There is a problem with this form</p>
+    <ul class="mt-1 list-disc pl-5">
+      <% items.each do |message, href| %>
+        <li><%= href ? link_to(message, href, class: "link", data: { turbo: false }) : message %></li>
+      <% end %>
+    </ul>
+  </div>
+</div>

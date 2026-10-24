@@ -17,7 +17,7 @@ Do not renumber completed features; their archived specs refer to those IDs.
   - [x] 3b. **App, auth and mailer layouts** - auth, admin and portal layouts with sidebar drawer, mailer layouts, dev-only layout preview [P1-11 part]
 - [ ] 4. **Core UI components and styleguide** - buttons, cards, badges, form builder, alerts, toasts, modals, confirm dialog, dropdown, sidebar, breadcrumbs, empty and loading states [P1-12, P1-13]
   - [x] 4a. **Display components and styleguide** - buttons, cards, badges, status badges, alerts, breadcrumbs, dropdown, sidebar navigation, empty and loading states, styleguide page, remove hello controller [P1-13 part]
-  - [ ] 4b. **Form builder and fields** - NodevaFormBuilder with labelled fields, hints, select, textarea, checkbox and toggle, error summary with aria-describedby [P1-12]
+  - [x] 4b. **Form builder and fields** - NodevaFormBuilder with labelled fields, hints, select, textarea, checkbox and toggle, error summary with aria-describedby [P1-12]
   - [ ] 4c. **Toasts, modal and confirm dialog** - toast, modal and confirm components with their Stimulus controllers, Turbo confirm override [P1-13 part]
 - [ ] 5. **Authentication and audit log** - invitation-only sign-in, session expiry, deactivation, password reset, first-admin task, audit log of security events [P1-05, P1-06, P1-15]
 - [ ] 6. **Authorization and application areas** - Pundit default deny, /admin, /portal and public areas, actor routing, minimal client organisations and memberships, route-walk security spec [P1-07, P1-10, P1-14, P1-20]

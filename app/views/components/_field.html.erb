@@ -1,0 +1,20 @@
+<%# Form field from NodevaFormBuilder: label, control, hint and errors. `control` is the
+    builder's rendered input (trusted); every other local is plain text and escaped. %>
+<%# locals: (label:, field_id:, control:, hint: nil, errors: [], inline: false) -%>
+<div class="fieldset">
+  <% if inline %>
+    <div class="flex items-center gap-3">
+      <%= control %>
+      <label for="<%= field_id %>" class="cursor-pointer text-sm font-medium"><%= label %></label>
+    </div>
+  <% else %>
+    <label for="<%= field_id %>" class="fieldset-legend pb-1 pt-0 text-sm"><%= label %></label>
+    <%= control %>
+  <% end %>
+  <% if hint %>
+    <p id="<%= field_id %>_hint" class="text-xs text-base-content/70"><%= hint %></p>
+  <% end %>
+  <% if errors.any? %>
+    <p id="<%= field_id %>_error" class="text-sm font-medium text-error"><%= safe_join(errors, tag.br) %></p>
+  <% end %>
+</div>

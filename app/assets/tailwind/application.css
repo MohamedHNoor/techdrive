@@ -263,6 +263,11 @@
   .badge.badge-ghost {
     border-color: color-mix(in oklab, var(--color-base-content) 20%, transparent);
   }
+
+  /* The themes' 1rem selector radius would make checkboxes round, like radio buttons. */
+  .checkbox {
+    border-radius: 0.25rem;
+  }
 }
 
 /* App sidebar links (layouts/shared/_app_shell). Feature 6 supplies the real items. */

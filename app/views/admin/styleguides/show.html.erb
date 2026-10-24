@@ -3,7 +3,8 @@
 
 <% sections = [ [ "buttons", "Buttons" ], [ "cards", "Cards" ], [ "badges", "Badges" ], [ "status-badges", "Status badges" ],
                 [ "alerts", "Alerts" ], [ "breadcrumbs", "Breadcrumbs" ], [ "dropdown", "Dropdown" ],
-                [ "sidebar-navigation", "Sidebar navigation" ], [ "empty-state", "Empty state" ], [ "loading", "Loading" ] ] %>
+                [ "sidebar-navigation", "Sidebar navigation" ], [ "empty-state", "Empty state" ], [ "loading", "Loading" ],
+                [ "forms", "Forms" ] ] %>
 
 <% content_for :sidebar do %>
   <%= render "components/sidebar_nav", current: "Dashboard",
@@ -122,5 +123,29 @@
     <p class="mt-3 max-w-prose text-sm text-base-content/70">
       Turbo sets <code class="font-mono">aria-busy="true"</code> on a Turbo Frame while it loads, so frames need no extra markup.
     </p>
+  </section>
+
+  <section id="forms" class="mt-10 scroll-mt-20">
+    <h2 class="font-heading text-xl font-semibold">Forms</h2>
+    <p class="mt-2 max-w-prose text-sm text-base-content/70">
+      Every form uses NodevaFormBuilder. Submit the sample empty to see the error summary take focus and the inline errors.
+    </p>
+    <div class="mt-4 max-w-xl">
+      <%= render "components/card" do %>
+        <%= form_with model: @sample, url: admin_styleguide_path, method: :patch, class: "grid gap-3" do |f| %>
+          <%= f.error_summary %>
+          <%= f.text_field :name, label: "Full name", hint: "As it appears on invoices", autocomplete: "name" %>
+          <%= f.email_field :email, autocomplete: "email" %>
+          <%= f.password_field :password, hint: "Not checked in this sample", autocomplete: "new-password" %>
+          <%= f.select :plan, Admin::StyleguidesController::SampleForm::PLANS, { include_blank: "Choose a plan" } %>
+          <%= f.text_area :notes, rows: 3, hint: "Optional" %>
+          <%= f.check_box :terms, label: "I accept the terms" %>
+          <%= f.check_box :updates, toggle: true, label: "Send me project updates", hint: "Monthly at most" %>
+          <div>
+            <%= render "components/button", label: "Submit sample", type: "submit" %>
+          </div>
+        <% end %>
+      <% end %>
+    </div>
   </section>
 </div>

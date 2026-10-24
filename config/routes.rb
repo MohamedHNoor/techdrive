@@ -11,7 +11,7 @@ Rails.application.routes.draw do
     end
 
     namespace :admin do
-      resource :styleguide, only: :show
+      resource :styleguide, only: %i[ show update ]
     end
   end
 end

@@ -313,6 +313,7 @@ admin-only.
 | Select | form builder `select` | `select` | P1 |
 | Textarea | form builder `text_area` | `textarea` | P1 |
 | Checkbox / toggle | form builder | `checkbox`, `toggle` | P1 |
+| Error summary | `f.error_summary` renders `components/_error_summary` | `alert` with `role="alert"`, `tabindex="-1"` and `autofocus`; links use `data-turbo="false"` so following one focuses the field | P1 |
 | Alert | `components/_alert` | `alert` with `role="alert"` for errors, `role="status"` for info | P1 |
 | Toast (flash) | `components/_toast` + `toast` Stimulus controller | `toast`, auto-dismiss except errors, `aria-live="polite"` | P1 |
 | Modal | `components/_modal` + `modal` Stimulus controller | native `<dialog>` with `modal` class, focus returned on close | P1 |
@@ -332,6 +333,13 @@ admin-only.
 | Notification bell | `components/_notification_bell` | `indicator`, `badge` | P3 |
 | Progress | `components/_progress` | `progress` with label | P4 |
 | Chat message list | `components/_message` | `chat` | P5 |
+
+`NodevaFormBuilder` (`app/form_builders/`) is the default builder for every
+`form_with`. Each field gets a visible label, an optional hint and inline errors;
+the control carries `aria-describedby` (hint, then error ids) and
+`aria-invalid` when it has errors. Forms start with `f.error_summary`, which
+Turbo focuses on the 422 re-render through `autofocus`, meeting §9 without
+extra JavaScript. Rails' `field_with_errors` wrapper is switched off.
 
 Helpers rules: components never query the database; they receive data. Every
 interactive component works without JavaScript where possible (links and
