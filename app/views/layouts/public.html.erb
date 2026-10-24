@@ -1,5 +1,4 @@
 <% theme = theme_name(default: "nodeva-dark") %>
-<% theme_label = theme == "nodeva-dark" ? "Switch to light mode" : "Switch to dark mode" %>
 <% icon_button = "btn btn-ghost btn-square size-11 text-base-content" %>
 <!DOCTYPE html>
 <html lang="en-NZ" data-theme="<%= theme %>">
@@ -7,9 +6,9 @@
     <%= render "layouts/shared/head" %>
   </head>
 
-  <body class="flex min-h-screen flex-col bg-base-100 font-sans text-base-content antialiased"
+  <body class="flex min-h-screen flex-col bg-base-100 font-sans text-base-content antialiased" data-theme-name="<%= theme %>"
         data-controller="smooth-scroll" data-action="click->smooth-scroll#follow">
-    <a href="#main" class="btn btn-primary btn-sm sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50">Skip to content</a>
+    <%= render "layouts/shared/skip_link" %>
 
     <header class="site-header group sticky top-0 z-30 overflow-x-clip border-b border-base-content/10 backdrop-blur"
             data-controller="drawer sticky-header" data-drawer-open-class="is-open" data-sticky-header-scrolled-class="is-scrolled"
@@ -27,11 +26,7 @@
         </nav>
 
         <div class="ml-auto flex items-center gap-1">
-          <button type="button" class="<%= icon_button %>" aria-label="<%= theme_label %>"
-                  data-controller="theme" data-action="theme#toggle">
-            <svg class="size-5 in-data-[theme=nodeva-dark]:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></svg>
-            <svg class="hidden size-5 in-data-[theme=nodeva-dark]:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-          </button>
+          <%= render "layouts/shared/theme_toggle", theme: theme %>
 
           <button type="button" class="<%= icon_button %> lg:hidden" aria-expanded="false" aria-controls="public-drawer"
                   data-drawer-target="button" data-action="drawer#open">

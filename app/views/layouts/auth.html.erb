@@ -1,0 +1,24 @@
+<% theme = theme_name(default: "nodeva-light") %>
+<!DOCTYPE html>
+<html lang="en-NZ" data-theme="<%= theme %>">
+  <head>
+    <%= render "layouts/shared/head" %>
+  </head>
+
+  <body class="min-h-screen font-sans text-base-content antialiased" style="background: var(--app-bg)" data-theme-name="<%= theme %>">
+    <%= render "layouts/shared/skip_link" %>
+    <%= render "layouts/shared/flash" %>
+
+    <div class="flex min-h-screen flex-col items-center justify-center px-4 py-10">
+      <%= link_to root_path, class: "mb-6 inline-flex min-h-11 items-center", aria: { label: "Nodeva Digital home" } do %>
+        <%= render "layouts/shared/logo" %>
+      <% end %>
+
+      <main id="main" tabindex="-1" class="card w-full max-w-md border border-base-content/10 shadow-sm focus:outline-none" style="background: var(--app-surface)">
+        <div class="card-body gap-4">
+          <%= yield %>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

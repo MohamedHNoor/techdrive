@@ -249,11 +249,24 @@ and a `shared/_flash` region rendered as toasts.
 
 ### 6.2 `auth` (light)
 Centered card for sign-in, password reset, invitation acceptance and MFA
-challenge. Logo, no navigation.
+challenge. Logo, no navigation and no theme toggle (it follows the saved
+`theme` cookie). Page `--app-bg`, card `--app-surface`. Built in feature 3b.
 
 ### 6.3 `admin` (light)
-- daisyUI `drawer lg:drawer-open`: persistent sidebar on desktop, off-canvas
-  on mobile and tablet with a top bar hamburger button.
+- Shared app shell (`layouts/shared/_app_shell`, built in feature 3b): a dark
+  sidebar (`--sidebar-*` tokens, dark in both themes), sticky from `lg`, and
+  below `lg` a drawer from the left driven by the same `drawer` Stimulus
+  controller as the public menu (close button, backdrop, Escape, focus return,
+  scroll lock, reduced-motion aware). Top bar: menu button below `lg`,
+  `content_for(:page_title)` (falls back to the area name) and the theme
+  toggle. Sidebar items come from `content_for(:sidebar)`, built with
+  `sidebar_link_to(label, path, icon:, current:)` (icon plus label) and
+  `.sidebar-label` headings; icons come from `IconHelper#icon`. Page
+  `--app-bg`, surfaces `--app-surface`.
+- From `lg` a top-bar toggle collapses the sidebar to a 72px icon rail
+  (`sidebar` Stimulus controller, `sidebar=collapsed|expanded` cookie read
+  server-side by `sidebar_collapsed?`). Labels stay in the accessible name and
+  show as `title` tooltips; the phone and tablet drawer is always full width.
 - Sidebar items follow PRD §5.2 and are filtered by policy (a staff member
   without `can_view_finance` does not see Invoices or Payments).
 - Top bar: page title slot, global search (P3), notifications bell with
@@ -269,7 +282,18 @@ dashboard (UI filter only; see `authorization.md` §1.5).
 ### 6.5 `mailer`
 Table-based responsive HTML email layout with inline styles generated from a
 small set of brand values (no Tailwind in email), plus a plain-text layout
-(PRD §14.3).
+(PRD §14.3). Built in feature 3b: max 600px, a "Nodeva Digital" text wordmark
+in teal-700 (no images), a white card on Cloud White, and the footer
+"Nodeva Digital · Digital products. Built to perform." in both parts.
+
+### 6.6 Theme across layouts and the dev preview
+Every layout writes its resolved theme to `<body data-theme-name>`, and a
+`turbo:before-render` listener in `application.js` copies it to
+`<html data-theme>`, because Turbo keeps the existing `<html>` element across
+visits (public defaults dark, app areas light). In development and test,
+`/dev/layouts/:layout` (`public`, `auth`, `admin`, `portal`) previews each
+layout with sample content; the route is not drawn in production. Flash toasts
+sit below the headers (`top-18`, `z-25`), under drawers and backdrops.
 
 ## 7. Components
 
@@ -371,6 +395,7 @@ Status is always conveyed by the text label as well as colour (WCAG 1.4.1).
 | `smooth-scroll` | Smooth scrolling to in-page anchors and the skip link | P1 (3a) |
 | `sticky-header` | Header shadow and background once the page scrolls | P1 (3a) |
 | `reveal` | Fade content up as it scrolls into view, once | P1 (3a) |
+| `sidebar` | Collapse the desktop app sidebar to an icon rail, writes the `sidebar` cookie | P1 (3b) |
 | `enquiry-form` | Record form render time for the spam check; character counter | P2 |
 | `kanban` | Drag and drop between lead stages, posts stage change | P3 |
 | `line-items` | Add/remove proposal and invoice lines, live totals preview (server recalculates) | P3 |

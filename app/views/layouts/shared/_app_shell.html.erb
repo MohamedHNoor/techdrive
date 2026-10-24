@@ -1,0 +1,54 @@
+<%# Admin and portal shell: dark sidebar (sticky from lg, left drawer below), top bar, main.
+    Locals: theme (resolved daisyUI theme), area (top bar fallback title), nav_label (sidebar name). %>
+<body class="min-h-screen font-sans text-base-content antialiased" style="background: var(--app-bg)" data-theme-name="<%= theme %>">
+  <%= render "layouts/shared/skip_link" %>
+
+  <% collapsed = sidebar_collapsed? %>
+  <div class="app-shell group lg:grid<%= " is-collapsed" if collapsed %>"
+       data-controller="drawer sidebar" data-drawer-open-class="is-open" data-sidebar-collapsed-class="is-collapsed"
+       data-action="keydown@document->drawer#closeOnEscape">
+    <div class="nav-backdrop fixed inset-0 z-30 bg-midnight/55 lg:hidden"
+         data-drawer-target="backdrop" data-action="click->drawer#close"></div>
+
+    <aside id="app-sidebar" aria-label="<%= nav_label %>"
+           class="nav-panel nav-panel-start fixed inset-y-0 left-0 z-40 flex w-[min(82%,15.5rem)] flex-col gap-1 overflow-y-auto overscroll-contain border-r px-3 py-4 lg:visible lg:sticky lg:top-0 lg:h-screen lg:w-auto lg:translate-none"
+           style="background: var(--sidebar-bg); color: var(--sidebar-text); border-color: var(--sidebar-border)"
+           data-drawer-target="panel">
+      <div class="mb-3 flex items-center justify-between px-1">
+        <%= link_to root_path, class: "inline-flex min-h-11 items-center", style: "color: var(--sidebar-text)", aria: { label: "Nodeva Digital home" } do %>
+          <%= render "layouts/shared/logo" %>
+        <% end %>
+        <button type="button" class="btn btn-ghost btn-square size-11 text-current lg:hidden" aria-label="Close navigation"
+                data-drawer-target="close" data-action="drawer#close">
+          <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+
+      <nav class="flex flex-col gap-1" aria-label="<%= nav_label %> links">
+        <%= yield :sidebar %>
+      </nav>
+    </aside>
+
+    <div class="min-w-0">
+      <header class="sticky top-0 z-20 flex h-15 items-center gap-3 border-b border-base-content/10 px-4 md:px-6" style="background: var(--app-surface)">
+        <button type="button" class="btn btn-ghost btn-square size-11 -ml-2 text-base-content lg:hidden" aria-label="Open navigation"
+                aria-expanded="false" aria-controls="app-sidebar" data-drawer-target="button" data-action="drawer#open">
+          <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <button type="button" class="btn btn-ghost btn-square size-11 -ml-2 hidden text-base-content lg:inline-flex"
+                aria-label="<%= collapsed ? "Expand sidebar" : "Collapse sidebar" %>" aria-expanded="<%= !collapsed %>" aria-controls="app-sidebar"
+                data-sidebar-target="toggle" data-action="sidebar#toggle">
+          <%= icon "panel-left", css_class: "size-6" %>
+        </button>
+        <p class="flex-1 truncate font-heading text-lg font-semibold"><%= content_for?(:page_title) ? yield(:page_title) : area %></p>
+        <%= render "layouts/shared/theme_toggle", theme: theme %>
+      </header>
+
+      <%= render "layouts/shared/flash" %>
+
+      <main id="main" tabindex="-1" class="p-4 focus:outline-none md:p-6 lg:p-8">
+        <%= yield %>
+      </main>
+    </div>
+  </div>
+</body>

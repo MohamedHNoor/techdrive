@@ -1,6 +1,6 @@
 <% messages = flash.to_hash.slice("notice", "alert").select { |_type, message| message.present? } %>
 <% if messages.any? %>
-  <div class="toast toast-top toast-end z-40">
+  <div class="toast toast-top toast-end top-18 z-25">
     <% messages.each do |type, message| %>
       <div role="<%= type == "alert" ? "alert" : "status" %>" class="alert <%= type == "alert" ? "alert-error" : "alert-success" %>">
         <span><%= message %></span>

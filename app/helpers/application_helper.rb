@@ -7,6 +7,12 @@ module ApplicationHelper
     THEMES.fetch(cookies[:theme].to_s, default)
   end
 
+  # The desktop app sidebar is collapsed to icons when the `sidebar` cookie says
+  # so; rendered server-side so the page never jumps on load.
+  def sidebar_collapsed?
+    cookies[:sidebar] == "collapsed"
+  end
+
   # Public navigation until the CMS navigation links arrive (feature 11).
   def public_nav_links
     [ [ "Home", root_path ] ]

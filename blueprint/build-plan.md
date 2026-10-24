@@ -12,9 +12,9 @@ Do not renumber completed features; their archived specs refer to those IDs.
 
 - [x] 1. **RSpec test suite and CI** - rspec-rails, FactoryBot, Capybara, WebMock, spec job with PostgreSQL in GitHub Actions and `bin/ci` [P1-02]
 - [x] 2. **UUID keys and base configuration** - UUID primary keys, NZ time zone and formats, SSL and host settings, CSP, encryption keys [P1-03, P1-04]
-- [ ] 3. **Brand themes, fonts and layouts** - nodeva-dark and nodeva-light with a site-wide light/dark toggle, self-hosted fonts, public, auth, admin, portal and mailer layouts with responsive drawer [P1-08, P1-09, P1-11]
+- [x] 3. **Brand themes, fonts and layouts** - nodeva-dark and nodeva-light with a site-wide light/dark toggle, self-hosted fonts, public, auth, admin, portal and mailer layouts with responsive drawer [P1-08, P1-09, P1-11]
   - [x] 3a. **Themes, fonts and public layout** - nodeva-dark and nodeva-light, self-hosted fonts, site-wide light/dark toggle, shared head, flash region, skip link, public layout with right-side drawer [P1-08, P1-09, P1-11 part]
-  - [ ] 3b. **App, auth and mailer layouts** - auth, admin and portal layouts with sidebar drawer, mailer layouts, dev-only layout preview [P1-11 part]
+  - [x] 3b. **App, auth and mailer layouts** - auth, admin and portal layouts with sidebar drawer, mailer layouts, dev-only layout preview [P1-11 part]
 - [ ] 4. **Core UI components and styleguide** - buttons, cards, badges, form builder, alerts, toasts, modals, confirm dialog, dropdown, sidebar, breadcrumbs, empty and loading states [P1-12, P1-13]
 - [ ] 5. **Authentication and audit log** - invitation-only sign-in, session expiry, deactivation, password reset, first-admin task, audit log of security events [P1-05, P1-06, P1-15]
 - [ ] 6. **Authorization and application areas** - Pundit default deny, /admin, /portal and public areas, actor routing, minimal client organisations and memberships, route-walk security spec [P1-07, P1-10, P1-14, P1-20]

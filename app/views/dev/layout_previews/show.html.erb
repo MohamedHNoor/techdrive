@@ -1,0 +1,46 @@
+<% content_for :title, "#{@layout.titleize} layout preview · Nodeva Digital" %>
+<% content_for :page_title, "#{@layout.titleize} preview" %>
+
+<% sidebar_groups = {
+     "admin" => [ [ nil, [ [ "Dashboard", "home" ], [ "Enquiries", "inbox" ], [ "Leads / CRM", "funnel" ], [ "Proposals", "doc" ], [ "Clients", "users" ] ] ],
+                  [ "Delivery", [ [ "Projects", "folder" ], [ "Tasks", "check" ], [ "Messages", "chat" ] ] ],
+                  [ "Finance", [ [ "Invoices", "receipt" ], [ "Payments", "card" ] ] ],
+                  [ "Agency", [ [ "Staff", "team" ], [ "Portfolio / Content", "layout" ], [ "Reports", "chart" ], [ "Settings", "cog" ] ] ] ],
+     "portal" => [ [ nil, [ [ "Dashboard", "home" ], [ "Projects", "folder" ], [ "Messages", "chat" ], [ "Proposals", "doc" ],
+                            [ "Invoices", "receipt" ], [ "Organisation", "building" ], [ "Profile", "team" ] ] ] ]
+   }[@layout] %>
+
+<% if sidebar_groups %>
+  <% content_for :sidebar do %>
+    <p class="sidebar-label">Preview items</p>
+    <% sidebar_groups.each do |heading, items| %>
+      <% if heading %><p class="sidebar-label"><%= heading %></p><% end %>
+      <% items.each do |label, icon_name| %>
+        <%= sidebar_link_to label, "#", icon: icon_name, current: label == "Dashboard" %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>
+
+<% if @layout == "auth" %>
+  <h1 class="font-heading text-2xl font-semibold">Auth layout preview</h1>
+  <p class="mt-2 text-sm text-base-content/70">Sign-in, password reset, invitation and MFA forms appear in this card from feature 5.</p>
+<% else %>
+  <div class="<%= @layout == "public" ? "mx-auto max-w-[1200px] px-4 py-10 md:px-6" : "" %>">
+    <h1 class="font-heading text-3xl font-semibold"><%= @layout.titleize %> layout preview</h1>
+    <p class="mt-2 max-w-prose text-base-content/70">
+      Sample content for checking the <%= @layout %> layout in both themes and at every width.
+      This page exists only in development and test.
+    </p>
+    <div class="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <% %w[ First Second Third ].each do |name| %>
+        <div class="card border border-base-content/10" style="background: var(--app-surface)">
+          <div class="card-body">
+            <h2 class="card-title text-lg"><%= name %> card</h2>
+            <p class="text-sm text-base-content/70">Placeholder card content.</p>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </div>
+<% end %>
