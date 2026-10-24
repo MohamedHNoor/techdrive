@@ -1,24 +1,24 @@
-# README
+# Nodeva Digital App
 
-This README would normally document whatever steps are necessary to get the
-application up and running.
+A Rails 8.1 web application.
 
-Things you may want to cover:
+## Requirements
 
-* Ruby version
+- Ruby 3.4.4
+- PostgreSQL
 
-* System dependencies
+## Getting started
 
-* Configuration
+```sh
+bin/setup        # install gems, prepare the database, start the server
+bin/dev          # Rails on http://localhost:3000 plus Tailwind watcher
+```
 
-* Database creation
+## Checks
 
-* Database initialization
+```sh
+bin/rubocop      # lint
+bin/ci           # RuboCop, gem and importmap audits, Brakeman
+```
 
-* How to run the test suite
-
-* Services (job queues, cache servers, search engines, etc.)
-
-* Deployment instructions
-
-* ...
+No test suite is configured yet.
