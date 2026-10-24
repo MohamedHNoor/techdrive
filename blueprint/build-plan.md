@@ -10,7 +10,7 @@ Do not renumber completed features; their archived specs refer to those IDs.
 
 ## Phase 1 - Foundation
 
-- [ ] 1. **RSpec test suite and CI** - rspec-rails, FactoryBot, Capybara, WebMock, spec job with PostgreSQL in GitHub Actions and `bin/ci` [P1-02]
+- [x] 1. **RSpec test suite and CI** - rspec-rails, FactoryBot, Capybara, WebMock, spec job with PostgreSQL in GitHub Actions and `bin/ci` [P1-02]
 - [ ] 2. **UUID keys and base configuration** - UUID primary keys, NZ time zone and formats, SSL and host settings, CSP, encryption keys [P1-03, P1-04]
 - [ ] 3. **Brand themes, fonts and layouts** - nodeva-dark and nodeva-light with a site-wide light/dark toggle, self-hosted fonts, public, auth, admin, portal and mailer layouts with responsive drawer [P1-08, P1-09, P1-11]
 - [ ] 4. **Core UI components and styleguide** - buttons, cards, badges, form builder, alerts, toasts, modals, confirm dialog, dropdown, sidebar, breadcrumbs, empty and loading states [P1-12, P1-13]

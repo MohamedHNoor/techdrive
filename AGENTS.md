@@ -329,15 +329,15 @@ Rails 8.1 on Ruby 3.4.4 with Bundler. Run from the project root.
 - Build CSS: `bin/rails tailwindcss:build`
 - Lint: `bin/rubocop` (rubocop-rails-omakase; `bin/rubocop -a` to autocorrect)
 - Security: `bin/brakeman --no-pager`, `bin/bundler-audit`, `bin/importmap audit`
-- Local CI: `bin/ci` (setup, RuboCop, gem audit, importmap audit, Brakeman, per `config/ci.rb`)
+- Local CI: `bin/ci` (setup, RuboCop, gem audit, importmap audit, Brakeman, RSpec, per `config/ci.rb`)
 - Production server: `bin/rails server -e production` (Docker/Kamal deploy via `bin/kamal`)
+- Tests (everything): `bundle exec rspec` (RSpec; an empty run fails)
+- Tests without system specs: `bundle exec rspec --exclude-pattern "spec/system/**/*_spec.rb"`
+- Browser tests: `bundle exec rspec spec/system` (RSpec system specs, Capybara with headless Chrome)
+- Test database: `bin/rails db:test:prepare`
 
-No test command is configured yet. The `rspec` gem is in the Gemfile, but
-`rspec-rails`, `spec/`, and a runner command are not set up, so tests are not a
-gate. Run `/tests` or `$tests` to add RSpec for Rails and record the real test
-command here.
+Tests are a gate. `bin/ci` and the GitHub Actions `test` job run
+`bin/rails db:test:prepare` and `bundle exec rspec` against PostgreSQL.
 
-Browser testing is also opt-in. Run `/tests browser` or `$tests browser` to add
-or normalize a browser harness and document its exact command as `Browser
-tests`. Check and Continuous Mode can then reuse it without installing tooling
-mid-feature.
+Check and Continuous Mode reuse the `Browser tests` command above. Chrome must
+be installed locally; GitHub's Ubuntu runners include it.
