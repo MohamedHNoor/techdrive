@@ -210,10 +210,10 @@ accepted ADRs, `docs/decisions.md` statuses updated.
 - [ ] **P1-05** Run the authentication generator; extend users (name, time zone, deactivation, invitation columns) and sessions (`last_active_at`, MFA code columns, `mfa_verified_at`); inactivity and absolute expiry; block deactivated users; generic password reset; tests.
 - [ ] **P1-06** `StaffMembership` model and `User` role helpers; `nodeva:create_admin` rake task; development seeds with clearly fictional users on `example.test`.
 - [ ] **P1-07** Minimal `ClientOrganization` and `OrganizationMembership`; staff/client exclusivity validation; factories and the shared spec world (testing-strategy §3).
-- [ ] **P1-08** Self-hosted fonts in `app/assets/fonts/`; `@font-face` and `@theme` tokens in `application.css`; verify Propshaft digests the font URLs in a production asset build.
-- [ ] **P1-09** `nodeva-dark` and `nodeva-light` daisyUI themes with built-in themes disabled; re-measure contrast for the final values.
+- [x] **P1-08** Self-hosted fonts in `app/assets/fonts/`; `@font-face` and `@theme` tokens in `application.css`; verify Propshaft digests the font URLs in a production asset build.
+- [x] **P1-09** `nodeva-dark` and `nodeva-light` daisyUI themes with built-in themes disabled; re-measure contrast for the final values.
 - [ ] **P1-10** Pundit: install, `ApplicationPolicy` default deny, `Authorization` concern, error handling (403 admin, 404 portal), base controllers for each namespace, routes and placeholder dashboards; replace `PagesController` with `Public::PagesController`.
-- [ ] **P1-11** Layouts `public`, `auth`, `admin`, `portal`, `mailer` with shared head, flash toasts, skip link and responsive drawer; theme per layout.
+- [ ] **P1-11** Layouts `public`, `auth`, `admin`, `portal`, `mailer` with shared head, flash toasts, skip link and responsive drawer; theme per layout. _Public layout, shared head, flash and skip link done in feature 3a; auth, admin, portal and mailer layouts in 3b._
 - [ ] **P1-12** `NodevaFormBuilder` and field component with labels, hints, error summary and `aria-describedby`.
 - [ ] **P1-13** Core components and Stimulus controllers (`toast`, `modal`, `confirm`, `drawer`); remove `hello_controller.js`; admin-only styleguide page in non-production environments.
 - [ ] **P1-14** Post-sign-in routing by actor; safe return-to handling; area access rules; tests.

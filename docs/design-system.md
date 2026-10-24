@@ -178,8 +178,11 @@ Tailwind palette choices that pass contrast in each theme and can be changed.
 Theme selection (ADR-027): every layout supports both themes. Defaults follow
 PRD §20.3: `nodeva-dark` for the public layout, `nodeva-light` for auth, admin
 and portal. A sun/moon toggle in the public header and app top bar switches
-theme site-wide; the choice is stored in a `theme` cookie and rendered
-server-side as `<html data-theme="...">` so there is no flash. The app sidebar
+theme site-wide; the choice is stored in a `theme` cookie (`light` or
+`dark`, written by the `theme` Stimulus controller) and rendered server-side by
+`theme_name(default:)` as `<html data-theme="nodeva-light|nodeva-dark">`, so
+there is no flash and no inline script. Unknown cookie values fall back to the
+layout default. Built in feature 3a. The app sidebar
 and public footer stay dark in both themes. In light mode the hero headline
 gradient uses teal-700 to sky-700 because the brand teal and sky fail on light
 backgrounds. All semantic tokens for both themes: `prototypes/theme.css`. Every colour/content pair above was
@@ -196,9 +199,11 @@ values must be re-measured (task P1-09).
 | Code, amounts in tables, IDs, document numbers | JetBrains Mono | `font-mono` | `tabular-nums` for amounts |
 
 Fonts are self-hosted `woff2` files in `app/assets/fonts/` (all three are SIL
-Open Font License), declared with `@font-face` and `font-display: swap`.
-Only Latin subsets are included. Propshaft must rewrite the `url()` paths to
-digested asset paths; P1-08 verifies this in a production asset build.
+Open Font License, licence texts alongside), declared with `@font-face` and
+`font-display: swap`. Only the Latin variable-weight subsets from Fontsource
+5.3.0 are included. The `url("/<file>.woff2")` logical paths are rewritten by
+Propshaft to digested asset paths; verified in a production asset build in
+feature 3a.
 
 Type scale (Tailwind defaults): page title `text-3xl` (admin) / `text-4xl
 md:text-6xl` (hero), section title `text-2xl`, card title `text-lg`, body
@@ -212,12 +217,22 @@ and a `shared/_flash` region rendered as toasts.
 ### 6.1 `public` (dark)
 - Sticky header: logo, primary navigation from `navigation_links` (header),
   "Start a Project" button. Below `lg`, navigation collapses into a drawer
-  that slides in **from the right** (daisyUI `drawer drawer-end`) over a
-  dimmed page, toggled by a real `<button>` with `aria-expanded`. The drawer
+  that slides in **from the right** over a dimmed page, toggled by a real
+  `<button>` with `aria-expanded` (a custom Stimulus `drawer` controller, not
+  the daisyUI checkbox drawer, which cannot be driven by a button). The drawer
   has its own close button, closes on Escape, a link tap or a backdrop tap,
   moves focus to the close button on open and back to the menu button on
   close, and holds the nav links, "Start a Project" and "Client sign in".
-  Reference: `prototypes/home.html`.
+  Reference: `prototypes/home.html`. Motion: the panel slides over 380ms with
+  an ease-out curve, the backdrop fades, and links fade in staggered. The page
+  behind does not scroll while open. A link to the current page only closes the
+  drawer. All motion is off under `prefers-reduced-motion`.
+- On scroll the sticky header fades in a shadow and a more solid background
+  (`sticky-header` controller). In-page `#` links glide to their target
+  (`smooth-scroll` controller). `reveal` fades content up as it scrolls into
+  view.
+- Logo: the N mark artwork (`app/assets/images/nodeva-mark.png`) plus the
+  "Nodeva DIGITAL" wordmark, in `layouts/shared/_logo`.
 - `<main id="main">` with a "Skip to content" link as the first focusable
   element.
 - Footer: footer links, contact details, social links from `site_settings`,
@@ -351,7 +366,11 @@ Status is always conveyed by the text label as well as colour (WCAG 1.4.1).
 | `toast` | Auto-dismiss flash toasts | P1 |
 | `modal` | Open and close `<dialog>`, focus management | P1 |
 | `confirm` | Replace `data-turbo-confirm` with the confirmation dialog | P1 |
-| `drawer` | Close the mobile drawer after navigation | P1 |
+| `theme` | Site-wide light/dark toggle, writes the `theme` cookie | P1 (3a) |
+| `drawer` | Mobile navigation drawer: open/close, focus, Escape, backdrop, scroll lock | P1 (3a) |
+| `smooth-scroll` | Smooth scrolling to in-page anchors and the skip link | P1 (3a) |
+| `sticky-header` | Header shadow and background once the page scrolls | P1 (3a) |
+| `reveal` | Fade content up as it scrolls into view, once | P1 (3a) |
 | `enquiry-form` | Record form render time for the spam check; character counter | P2 |
 | `kanban` | Drag and drop between lead stages, posts stage change | P3 |
 | `line-items` | Add/remove proposal and invoice lines, live totals preview (server recalculates) | P3 |
