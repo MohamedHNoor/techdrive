@@ -215,7 +215,7 @@ accepted ADRs, `docs/decisions.md` statuses updated.
 - [ ] **P1-10** Pundit: install, `ApplicationPolicy` default deny, `Authorization` concern, error handling (403 admin, 404 portal), base controllers for each namespace, routes and placeholder dashboards; replace `PagesController` with `Public::PagesController`.
 - [x] **P1-11** Layouts `public`, `auth`, `admin`, `portal`, `mailer` with shared head, flash toasts, skip link and responsive drawer; theme per layout. _Public layout, shared head, flash and skip link done in feature 3a; auth, admin, portal and mailer layouts in 3b. The portal organisation switcher and policy-filtered sidebar items come with P1-10 and P5._
 - [x] **P1-12** `NodevaFormBuilder` and field component with labels, hints, error summary and `aria-describedby`.
-- [ ] **P1-13** Core components and Stimulus controllers (`toast`, `modal`, `confirm`, `drawer`); remove `hello_controller.js`; admin-only styleguide page in non-production environments.
+- [x] **P1-13** Core components and Stimulus controllers (`toast`, `modal`, `confirm`, `drawer`); remove `hello_controller.js`; admin-only styleguide page in non-production environments.
 - [ ] **P1-14** Post-sign-in routing by actor; safe return-to handling; area access rules; tests.
 - [ ] **P1-15** `AuditLog` model with `record!`; security events from sessions, passwords, invitations, MFA and staff changes.
 - [ ] **P1-16** Administrator MFA by emailed code (ADR-010): `MfaMailer.code`, `Mfa::SendCode`, `Mfa::VerifyCode`, challenge and rate-limited resend, enforcement in `Admin::BaseController`; tests.

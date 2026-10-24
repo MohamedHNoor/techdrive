@@ -29,6 +29,14 @@ class Admin::StyleguidesController < ApplicationController
 
   def show
     @sample = SampleForm.new
+
+    case params[:demo]
+    when "toasts"
+      flash.now[:notice] = "Sample notice: your changes are saved."
+      flash.now[:alert] = "Sample alert: something went wrong."
+    when "confirmed"
+      flash.now[:notice] = "Action confirmed."
+    end
   end
 
   def update

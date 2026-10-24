@@ -270,6 +270,24 @@
   }
 }
 
+/* Toast dismissal (toast controller): a short fade before removal. */
+@layer components {
+  .toast-item {
+    transition: opacity 200ms ease, translate 200ms ease;
+  }
+
+  .toast-item.is-leaving {
+    opacity: 0;
+    translate: 0 -0.5rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .toast-item {
+      transition: none;
+    }
+  }
+}
+
 /* App sidebar links (layouts/shared/_app_shell). Feature 6 supplies the real items. */
 @layer components {
   .sidebar-label {

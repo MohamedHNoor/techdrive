@@ -315,9 +315,9 @@ admin-only.
 | Checkbox / toggle | form builder | `checkbox`, `toggle` | P1 |
 | Error summary | `f.error_summary` renders `components/_error_summary` | `alert` with `role="alert"`, `tabindex="-1"` and `autofocus`; links use `data-turbo="false"` so following one focuses the field | P1 |
 | Alert | `components/_alert` | `alert` with `role="alert"` for errors, `role="status"` for info | P1 |
-| Toast (flash) | `components/_toast` + `toast` Stimulus controller | `toast`, auto-dismiss except errors, `aria-live="polite"` | P1 |
-| Modal | `components/_modal` + `modal` Stimulus controller | native `<dialog>` with `modal` class, focus returned on close | P1 |
-| Confirmation dialog | `components/_confirm` + Turbo `data-turbo-confirm` override using `<dialog>` | `modal` | P1 |
+| Toast (flash) | `components/_toast` + `toast` Stimulus controller, rendered by `layouts/shared/_flash` | `toast`; notices (`role="status"`) dismiss after 5 s (`data-toast-delay-value`), pausing while hovered or focused; alerts (`role="alert"`) stay; every toast has a Dismiss button; removed before Turbo caches the page | P1 |
+| Modal | `components/_modal` + `modal` Stimulus controller | native `<dialog>` opened with `showModal()` (focus trapped, page inert, Escape closes), backdrop click closes, focus returned to the trigger | P1 |
+| Confirmation dialog | `components/_confirm` (one per layout) + `confirm` controller setting `Turbo.config.forms.confirm` | `modal` `<dialog role="alertdialog">`; message set as text; focus starts on Cancel and returns to the trigger; optional `data-confirm-button` sets the Confirm label | P1 |
 | Dropdown | `components/_dropdown` + `dropdown` Stimulus controller | `dropdown` on native `<details>`/`<summary>`, a plain list of links; Escape and outside click close it | P1 |
 | Sidebar navigation | `components/_sidebar_nav` | `sidebar_link_to` and the `sidebar-link` styles (not `menu`, so the collapsed icon rail works) | P1 |
 | Breadcrumbs | `components/_breadcrumbs` | `breadcrumbs` with `aria-label` | P1 |
@@ -396,9 +396,9 @@ Status is always conveyed by the text label as well as colour (WCAG 1.4.1).
 
 | Controller | Purpose | Phase |
 |---|---|---|
-| `toast` | Auto-dismiss flash toasts | P1 |
-| `modal` | Open and close `<dialog>`, focus management | P1 |
-| `confirm` | Replace `data-turbo-confirm` with the confirmation dialog | P1 |
+| `toast` | Auto-dismiss notice toasts (paused while hovered or focused), Dismiss button | P1 (4c) |
+| `modal` | Open and close `<dialog>`, backdrop close, focus back to the trigger | P1 (4c) |
+| `confirm` | Answer `data-turbo-confirm` with the confirmation dialog through `Turbo.config.forms.confirm` | P1 (4c) |
 | `theme` | Site-wide light/dark toggle, writes the `theme` cookie | P1 (3a) |
 | `drawer` | Mobile navigation drawer: open/close, focus, Escape, backdrop, scroll lock | P1 (3a) |
 | `smooth-scroll` | Smooth scrolling to in-page anchors and the skip link | P1 (3a) |

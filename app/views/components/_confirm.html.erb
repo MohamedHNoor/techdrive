@@ -1,0 +1,13 @@
+<%# Confirmation dialog behind every data-turbo-confirm (confirm controller). Rendered once per layout;
+    the controller fills in the message and the Confirm label for each request. %>
+<dialog id="confirm-dialog" class="modal" role="alertdialog" aria-labelledby="confirm-dialog-title" aria-describedby="confirm-dialog-message"
+        data-controller="confirm" data-action="click->confirm#cancelOnBackdrop close->confirm#closed">
+  <div class="modal-box max-w-md border border-base-content/10 bg-(--app-surface)">
+    <h2 id="confirm-dialog-title" class="font-heading text-lg font-semibold">Are you sure?</h2>
+    <p id="confirm-dialog-message" class="mt-2 text-sm text-base-content/80" data-confirm-target="message"></p>
+    <div class="modal-action">
+      <button type="button" class="btn btn-ghost" data-confirm-target="cancel" data-action="confirm#cancel">Cancel</button>
+      <button type="button" class="btn btn-error" data-confirm-target="accept" data-action="confirm#accept">Confirm</button>
+    </div>
+  </div>
+</dialog>

@@ -4,7 +4,7 @@
 <% sections = [ [ "buttons", "Buttons" ], [ "cards", "Cards" ], [ "badges", "Badges" ], [ "status-badges", "Status badges" ],
                 [ "alerts", "Alerts" ], [ "breadcrumbs", "Breadcrumbs" ], [ "dropdown", "Dropdown" ],
                 [ "sidebar-navigation", "Sidebar navigation" ], [ "empty-state", "Empty state" ], [ "loading", "Loading" ],
-                [ "forms", "Forms" ] ] %>
+                [ "forms", "Forms" ], [ "toasts", "Toasts" ], [ "modal", "Modal" ], [ "confirm-dialog-demo", "Confirm dialog" ] ] %>
 
 <% content_for :sidebar do %>
   <%= render "components/sidebar_nav", current: "Dashboard",
@@ -148,4 +148,48 @@
       <% end %>
     </div>
   </section>
+
+  <section id="toasts" class="mt-10 scroll-mt-20">
+    <h2 class="font-heading text-xl font-semibold">Toasts</h2>
+    <p class="mt-2 max-w-prose text-sm text-base-content/70">
+      Flash messages appear as toasts at the top right. Notices dismiss themselves after five seconds, pausing while
+      hovered or focused; alerts stay until dismissed.
+    </p>
+    <div class="mt-4 grid max-w-md gap-3">
+      <%= render "components/toast", message: "Static notice example.", type: "notice", live: false %>
+      <%= render "components/toast", message: "Static alert example.", type: "alert", live: false %>
+    </div>
+    <div class="mt-4">
+      <%= render "components/button", label: "Show live toasts", href: admin_styleguide_path(demo: "toasts"), variant: "outline" %>
+    </div>
+  </section>
+
+  <section id="modal" class="mt-10 scroll-mt-20">
+    <h2 class="font-heading text-xl font-semibold">Modal</h2>
+    <div class="mt-4">
+      <%= render "components/modal", id: "sample-modal", title: "Project kickoff", trigger_label: "Open modal" do %>
+        <p class="text-sm text-base-content/70">
+          The kickoff call is booked for Monday at 10am. Focus stays in this dialog until it closes, and returns to the
+          button that opened it.
+        </p>
+        <div class="modal-action">
+          <%= render "components/button", label: "Got it", data: { action: "modal#close" } %>
+        </div>
+      <% end %>
+    </div>
+  </section>
+
+  <section id="confirm-dialog-demo" class="mt-10 scroll-mt-20">
+    <h2 class="font-heading text-xl font-semibold">Confirm dialog</h2>
+    <p class="mt-2 max-w-prose text-sm text-base-content/70">
+      Any form, button or link with <code class="font-mono">data-turbo-confirm</code> asks here instead of the browser's
+      confirm box. <code class="font-mono">data-confirm-button</code> sets the Confirm label.
+    </p>
+    <%= form_with url: admin_styleguide_path(anchor: "confirm-dialog-demo"), method: :get, class: "mt-4",
+                  data: { turbo_confirm: "Archive the Harbour Bakery project? It moves out of the active list.", confirm_button: "Archive" } do %>
+      <%= hidden_field_tag :demo, "confirmed", id: nil %>
+      <%= render "components/button", label: "Archive project", type: "submit", variant: "error" %>
+    <% end %>
+  </section>
 </div>
+

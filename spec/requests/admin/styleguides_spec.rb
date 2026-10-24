@@ -12,7 +12,7 @@ RSpec.describe "Admin styleguide", type: :request do
     expect(html.css("h1").map(&:text)).to eq([ "Styleguide" ])
     expect(html.css("main section > h2").map(&:text)).to eq(
       [ "Buttons", "Cards", "Badges", "Status badges", "Alerts", "Breadcrumbs", "Dropdown",
-        "Sidebar navigation", "Empty state", "Loading", "Forms" ]
+        "Sidebar navigation", "Empty state", "Loading", "Forms", "Toasts", "Modal", "Confirm dialog" ]
     )
     expect(html.css('nav[aria-label="Components"] a').map { |a| a["href"] })
       .to eq(html.css("main section").map { |section| "##{section["id"]}" })
@@ -25,6 +25,40 @@ RSpec.describe "Admin styleguide", type: :request do
     expect(html.at("label[for='sample_name']").text).to eq("Full name")
     expect(html.at("#sample_name")["aria-describedby"]).to eq("sample_name_hint")
     expect(html.at("[role=alert][autofocus]")).to be_nil
+  end
+
+  describe "demo flash messages" do
+    def live_toasts
+      html.css(".toast [data-controller=toast]").map { |toast| [ toast["role"], toast.text.strip ] }
+    end
+
+    it "shows a live notice and alert for demo=toasts" do
+      get admin_styleguide_path(demo: "toasts")
+
+      expect(live_toasts).to eq([ [ "status", "Sample notice: your changes are saved." ],
+                                  [ "alert", "Sample alert: something went wrong." ] ])
+    end
+
+    it "shows the confirmed notice for demo=confirmed" do
+      get admin_styleguide_path(demo: "confirmed")
+
+      expect(live_toasts).to eq([ [ "status", "Action confirmed." ] ])
+    end
+
+    it "ignores any other demo value" do
+      get admin_styleguide_path(demo: "anything")
+
+      expect(live_toasts).to be_empty
+    end
+  end
+
+  it "renders one confirmation dialog for data-turbo-confirm" do
+    get admin_styleguide_path
+
+    dialog = html.at("dialog#confirm-dialog[data-controller=confirm]")
+    expect(dialog["role"]).to eq("alertdialog")
+    expect(html.at("##{dialog["aria-labelledby"]}").text).to eq("Are you sure?")
+    expect(html.css("dialog#confirm-dialog").size).to eq(1)
   end
 
   describe "PATCH" do

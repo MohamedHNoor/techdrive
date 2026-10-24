@@ -1,0 +1,14 @@
+<%# Flash toast. Notices are polite (role="status") and dismiss themselves after a delay; alerts
+    (role="alert") stay until dismissed. `live: false` renders a static example without the controller. %>
+<%# locals: (message:, type: "notice", live: true) -%>
+<% styles = { "notice" => [ "status", "alert-success", "success" ], "alert" => [ "alert", "alert-error", "error" ] } %>
+<% role, css, icon_name = styles.fetch(type) %>
+<% data = live ? { controller: "toast", action: "mouseenter->toast#pause mouseleave->toast#resume focusin->toast#pause focusout->toast#resume turbo:before-cache@document->toast#remove" } : {} %>
+<% data[:toast_delay_value] = 5000 if live && type == "notice" %>
+<%= tag.div role: role, class: "toast-item alert #{css} items-center", data: data do %>
+  <%= icon icon_name %>
+  <span><%= message %></span>
+  <button type="button" class="btn btn-ghost btn-sm btn-square -my-1 -mr-2" aria-label="Dismiss" data-action="toast#dismiss">
+    <%= icon "close", css_class: "size-4" %>
+  </button>
+<% end %>

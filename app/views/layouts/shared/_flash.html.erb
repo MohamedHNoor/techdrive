@@ -2,9 +2,7 @@
 <% if messages.any? %>
   <div class="toast toast-top toast-end top-18 z-25">
     <% messages.each do |type, message| %>
-      <div role="<%= type == "alert" ? "alert" : "status" %>" class="alert <%= type == "alert" ? "alert-error" : "alert-success" %>">
-        <span><%= message %></span>
-      </div>
+      <%= render "components/toast", message: message, type: type %>
     <% end %>
   </div>
 <% end %>

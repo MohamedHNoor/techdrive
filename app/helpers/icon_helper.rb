@@ -22,7 +22,8 @@ module IconHelper
     "success" => '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
     "warning" => '<path d="M12 3l10 18H2zM12 10v5M12 18h0"/>',
     "error" => '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
-    "chevron-down" => '<path d="M6 9l6 6 6-6"/>'
+    "chevron-down" => '<path d="M6 9l6 6 6-6"/>',
+    "close" => '<path d="M6 6l12 12M18 6L6 18"/>'
   }.freeze
 
   # Decorative inline SVG icon; the surrounding control carries the accessible name.
