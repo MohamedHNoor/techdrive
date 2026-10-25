@@ -231,7 +231,7 @@ store the requested path (validated as internal before redirecting back).
 | Invitation | Signed, purpose-scoped token valid 7 days, single use (invalidated by `invitation_accepted_at`) |
 | Password reset | Generator flow with generic responses; resets destroy all other sessions |
 | MFA | Emailed 6-digit code required for administrators on every new session before any `/admin` page loads (ADR-010): digest only, 10-minute expiry, 5 attempts, rate-limited resend |
-| Session expiry | Proposal: 14 days of inactivity for staff and clients, 12 hours for administrators; absolute maximum 30 days (confirm in P1) |
+| Session expiry | 14 days of inactivity for staff and clients, 12 hours for administrators; absolute maximum 30 days (confirmed 2026-10-25) |
 | Session revocation | Users can see and end their sessions; administrators can end any user's sessions; deactivation ends all sessions |
 | Cookies | Signed permanent cookie from the generator, `httponly`, `same_site: :lax`, `secure` in production |
 | CSRF | Rails default for all non-webhook controllers |

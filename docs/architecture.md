@@ -35,7 +35,7 @@ process. There is no separate frontend application (ADR-001).
 | Area | Namespace | Mount | Layout | Theme | Who |
 |---|---|---|---|---|---|
 | Public website | `Public::` | `/` | `public` | `nodeva-dark` | Everyone |
-| Authentication | top level (`SessionsController`, `PasswordsController`, `InvitationsController`, `Mfa::`) | `/session`, `/passwords`, `/invitations`, `/mfa` | `auth` | `nodeva-light` | Everyone |
+| Authentication | top level (`SessionsController`, `PasswordsController`, `InvitationsController`, `Mfa::`) | `/login`, `/logout`, `/forgot-password`, `/reset-password/:token`, `/invitations`, `/mfa` | `auth` | `nodeva-light` | Everyone |
 | Internal dashboard | `Admin::` | `/admin` | `admin` | `nodeva-light` | Administrators and staff (ADR-005) |
 | Client portal | `Client::` | `/portal` | `portal` | `nodeva-light` | Client users |
 | Webhooks | `Webhooks::` | `/webhooks/stripe` (later `/webhooks/resend`) | none | none | Stripe, Resend |
@@ -364,7 +364,7 @@ Due dates and issue dates are `date` columns evaluated in the agency time zone
 | Missing authorization on a new action | `verify_authorized` / `verify_policy_scoped` after actions in base controllers; policy tests; authorization request tests for every client-facing route | P1 onward |
 | Mass assignment of `role`, `organization_id`, `status`, amounts | Strong params never permit role, ownership or financial fields from client-facing forms; status changes go through transition methods | All |
 | Account takeover of an administrator | Emailed MFA code required (ADR-010; administrator mailboxes must have their own strong MFA because mailbox access defeats this factor), sign-in rate limiting (generator default), code attempt limits, session revocation on password change, admin session list | P1 |
-| Session theft | `secure`, `httponly`, `same_site: :lax` cookies; `force_ssl` in production; sessions expire after inactivity (proposal: 14 days, 12 hours for admins) | P1 |
+| Session theft | `secure`, `httponly`, `same_site: :lax` cookies; `force_ssl` in production; sessions expire after 14 days of inactivity (12 hours for admins) and 30 days after sign-in | P1 |
 | Invitation or proposal token leakage | Purpose-scoped `generates_token_for` tokens that expire and are invalidated by state changes (token embeds `accepted_at`/`status`) | P3 |
 | Private files exposed through permanent Active Storage URLs | ADR-017: authorized download controllers and short-lived URLs; no `rails_blob_path` for private files | P4 |
 | Stored XSS in CMS, messages, proposals | Plain text with `simple_format` or a restricted Markdown subset sanitized with Rails `sanitize` allow-lists; no raw HTML fields (PRD §15) | P2 |

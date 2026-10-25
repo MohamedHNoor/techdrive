@@ -3,6 +3,19 @@ Rails.application.routes.draw do
 
   root "pages#home"
 
+  controller :sessions do
+    get "login" => :new, as: :login
+    post "login" => :create
+    delete "logout" => :destroy, as: :logout
+  end
+
+  controller :passwords do
+    get "forgot-password" => :new, as: :forgot_password
+    post "forgot-password" => :create
+  end
+
+  resources :passwords, path: "reset-password", param: :token, only: %i[ edit update ]
+
   # Layout previews and the component styleguide for development and test only;
   # never drawn in production.
   if Rails.env.local?

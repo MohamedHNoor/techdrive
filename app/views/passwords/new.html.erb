@@ -1,0 +1,16 @@
+<% content_for :title, "Reset your password | Nodeva Digital" %>
+
+<h1 class="font-heading text-2xl font-semibold">Forgot your password?</h1>
+<p class="text-sm text-base-content/70">Enter your email address and we'll send you a link to choose a new password.</p>
+
+<%= form_with url: forgot_password_path, class: "grid gap-3" do |form| %>
+  <%= form.email_field :email_address, label: "Email address", required: true, autofocus: true,
+                                       autocomplete: "username", value: params[:email_address] %>
+  <div class="mt-2">
+    <%= render "components/button", label: "Email reset instructions", type: "submit", class: "w-full" %>
+  </div>
+<% end %>
+
+<p class="text-sm">
+  <%= link_to "Back to sign in", login_path, class: "link link-hover inline-flex min-h-11 items-center" %>
+</p>

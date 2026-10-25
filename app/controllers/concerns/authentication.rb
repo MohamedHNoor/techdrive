@@ -1,0 +1,83 @@
+module Authentication
+  extend ActiveSupport::Concern
+
+  SESSION_ENDED_MESSAGE = "Your session has ended. Please sign in again."
+
+  included do
+    before_action :set_current_request_details
+    before_action :require_authentication
+    helper_method :authenticated?
+  end
+
+  class_methods do
+    def allow_unauthenticated_access(**options)
+      skip_before_action :require_authentication, **options
+    end
+  end
+
+  private
+    # Request context for AuditLog.record!.
+    def set_current_request_details
+      Current.ip_address = request.remote_ip
+      Current.user_agent = request.user_agent
+      Current.request_id = request.request_id
+    end
+
+    def authenticated?
+      resume_session
+    end
+
+    def require_authentication
+      resume_session || request_authentication
+    end
+
+    def resume_session
+      Current.session ||= find_session_by_cookie
+    end
+
+    # Ends a session whose user is deactivated or that has expired; otherwise
+    # records activity and returns it.
+    def find_session_by_cookie
+      return unless cookies.signed[:session_id]
+
+      session = Session.includes(user: :staff_membership).find_by(id: cookies.signed[:session_id])
+      return unless session
+
+      if (reason = ("deactivated" if session.user.deactivated?) || ("expired" if session.expired?))
+        session.revoke!(reason: reason)
+        cookies.delete(:session_id)
+        @session_ended = true
+        nil
+      else
+        session.record_activity
+        session
+      end
+    end
+
+    def request_authentication
+      # Only a GET (or HEAD) can be replayed after sign-in; anything else returns home.
+      session[:return_to_after_authenticating] = request.url if request.get? || request.head?
+      redirect_to login_path, alert: (SESSION_ENDED_MESSAGE if @session_ended)
+    end
+
+    def after_authentication_url
+      session.delete(:return_to_after_authenticating) || root_url
+    end
+
+    def start_new_session_for(user)
+      Session.transaction do
+        user.update_column(:last_sign_in_at, Time.current)
+        user.sessions.create!(user_agent: request.user_agent, ip_address: request.remote_ip, last_active_at: Time.current).tap do |session|
+          AuditLog.record!(action: "session.created", actor: user, auditable: user, metadata: { session_id: session.id })
+        end
+      end.tap do |session|
+        Current.session = session
+        cookies.signed.permanent[:session_id] = { value: session.id, httponly: true, same_site: :lax }
+      end
+    end
+
+    def terminate_session
+      Current.session.revoke!(reason: "signed_out")
+      cookies.delete(:session_id)
+    end
+end

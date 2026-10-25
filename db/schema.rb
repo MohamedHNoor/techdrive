@@ -1,17 +1,71 @@
-# This file is auto-generated from the current state of the database. Instead
-# of editing this file, please use the migrations feature of Active Record to
-# incrementally modify your database, and then regenerate this schema definition.
-#
-# This file is the source Rails uses to define your schema when running `bin/rails
-# db:schema:load`. When creating a new database, `bin/rails db:schema:load` tends to
-# be faster and is potentially less error prone than running all of your
-# migrations from scratch. Old migrations may fail to apply correctly if those
-# migrations use external dependencies or application code.
-#
-# It's strongly recommended that you check this file into your version control system.
-
-ActiveRecord::Schema[8.1].define(version: 0) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_25_033000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
+  create_table "audit_logs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "actor_id"
+    t.string "actor_label", null: false
+    t.string "action", null: false
+    t.string "auditable_type"
+    t.uuid "auditable_id"
+    t.string "visibility", default: "internal", null: false
+    t.jsonb "metadata", default: {}, null: false
+    t.inet "ip_address"
+    t.string "user_agent"
+    t.string "request_id"
+    t.datetime "created_at", null: false
+    t.index ["action"], name: "index_audit_logs_on_action"
+    t.index ["actor_id", "created_at"], name: "index_audit_logs_on_actor_id_and_created_at"
+    t.index ["auditable_type", "auditable_id", "created_at"], name: "idx_on_auditable_type_auditable_id_created_at_32105c5b9d"
+    t.check_constraint "actor_label::text = ANY (ARRAY['user'::character varying, 'system'::character varying, 'stripe'::character varying, 'resend'::character varying]::text[])", name: "audit_logs_actor_label_check"
+    t.check_constraint "visibility::text = ANY (ARRAY['internal'::character varying, 'client'::character varying]::text[])", name: "audit_logs_visibility_check"
+  end
+
+  create_table "sessions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "user_id", null: false
+    t.string "ip_address"
+    t.string "user_agent"
+    t.datetime "last_active_at", null: false
+    t.string "mfa_code_digest"
+    t.datetime "mfa_code_sent_at"
+    t.integer "mfa_code_attempts", default: 0, null: false
+    t.datetime "mfa_verified_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "last_active_at"], name: "index_sessions_on_user_id_and_last_active_at"
+  end
+
+  create_table "staff_memberships", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "user_id", null: false
+    t.string "role", null: false
+    t.string "job_title"
+    t.boolean "can_manage_leads", default: false, null: false
+    t.boolean "can_manage_content", default: false, null: false
+    t.boolean "can_view_finance", default: false, null: false
+    t.boolean "can_manage_finance", default: false, null: false
+    t.datetime "deactivated_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_staff_memberships_on_user_id", unique: true
+    t.check_constraint "NOT can_manage_finance OR can_view_finance", name: "staff_memberships_manage_finance_requires_view_finance"
+    t.check_constraint "role::text = ANY (ARRAY['admin'::character varying, 'staff'::character varying]::text[])", name: "staff_memberships_role_check"
+  end
+
+  create_table "users", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "email_address", null: false
+    t.string "password_digest", null: false
+    t.string "name", null: false
+    t.string "time_zone", default: "Pacific/Auckland", null: false
+    t.datetime "invitation_sent_at"
+    t.datetime "invitation_accepted_at"
+    t.datetime "last_sign_in_at"
+    t.datetime "deactivated_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "lower((email_address)::text)", name: "index_users_on_lower_email_address", unique: true
+  end
+
+  add_foreign_key "audit_logs", "users", column: "actor_id"
+  add_foreign_key "sessions", "users", on_delete: :cascade
+  add_foreign_key "staff_memberships", "users"
 end

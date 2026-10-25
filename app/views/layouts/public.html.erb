@@ -79,8 +79,16 @@
           <% end %>
           <p class="mt-3 max-w-[22rem]">Digital products. Built to perform.</p>
         </div>
-        <div class="border-t pt-6" style="border-color: var(--footer-border)">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-t pt-6" style="border-color: var(--footer-border)">
           <p>&copy; <%= Date.current.year %> Nodeva Digital</p>
+          <% if authenticated? %>
+            <%= button_to "Sign out", logout_path, method: :delete, form_class: "inline",
+                          class: "inline-flex min-h-11 cursor-pointer items-center underline-offset-4 hover:underline",
+                          style: "color: var(--footer-text)" %>
+          <% else %>
+            <%= link_to "Sign in", login_path, class: "inline-flex min-h-11 items-center underline-offset-4 hover:underline",
+                                                     style: "color: var(--footer-text)" %>
+          <% end %>
         </div>
       </div>
     </footer>

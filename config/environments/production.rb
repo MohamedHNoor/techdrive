@@ -7,6 +7,11 @@ if app_host.nil? && ENV["SECRET_KEY_BASE_DUMMY"].blank?
   raise "APP_HOST must be set in production (the public host name, e.g. nodeva.example)"
 end
 
+# The default email sender (docs/integrations.md §1), checked the same way.
+if ENV["MAIL_FROM"].blank? && ENV["SECRET_KEY_BASE_DUMMY"].blank?
+  raise "MAIL_FROM must be set in production (an address on the verified sending domain)"
+end
+
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
 

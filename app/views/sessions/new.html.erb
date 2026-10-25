@@ -1,0 +1,20 @@
+<% content_for :title, "Sign in | Nodeva Digital" %>
+
+<h1 class="font-heading text-2xl font-semibold">Sign in</h1>
+
+<% if @failed %>
+  <%= render "components/alert", message: SessionsController::FAILURE_MESSAGE, variant: "error" %>
+<% end %>
+
+<%= form_with url: login_path, class: "grid gap-3" do |form| %>
+  <%= form.email_field :email_address, label: "Email address", required: true, autofocus: true,
+                                       autocomplete: "username", value: @email_address %>
+  <%= form.password_field :password, label: "Password", required: true, autocomplete: "current-password", maxlength: 72 %>
+  <div class="mt-2">
+    <%= render "components/button", label: "Sign in", type: "submit", class: "w-full" %>
+  </div>
+<% end %>
+
+<p class="text-sm">
+  <%= link_to "Forgot password?", forgot_password_path, class: "link link-hover inline-flex min-h-11 items-center" %>
+</p>

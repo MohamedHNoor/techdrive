@@ -1,0 +1,14 @@
+<% content_for :title, "Choose a new password | Nodeva Digital" %>
+
+<h1 class="font-heading text-2xl font-semibold">Choose a new password</h1>
+
+<%= form_with model: @user, url: password_path(params[:token]), method: :put, class: "grid gap-3" do |form| %>
+  <%= form.error_summary %>
+  <%= form.password_field :password, label: "New password", required: true, autocomplete: "new-password", maxlength: 72,
+                                     hint: "At least #{User::MINIMUM_PASSWORD_LENGTH} characters", value: nil %>
+  <%= form.password_field :password_confirmation, label: "Repeat new password", required: true,
+                                                  autocomplete: "new-password", maxlength: 72, value: nil %>
+  <div class="mt-2">
+    <%= render "components/button", label: "Save password", type: "submit", class: "w-full" %>
+  </div>
+<% end %>

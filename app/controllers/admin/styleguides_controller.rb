@@ -2,6 +2,7 @@
 # data, for checking in both themes. Feature 6 moves this under
 # Admin::BaseController and makes it admin-only.
 class Admin::StyleguidesController < ApplicationController
+  allow_unauthenticated_access
   layout "admin"
 
   # In-memory sample for the Forms section; nothing is stored.

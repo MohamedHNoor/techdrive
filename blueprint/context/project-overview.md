@@ -177,7 +177,7 @@ Not a product for sale. The platform helps the agency win and bill client work (
 - Amounts always show the currency code (`NZD 1,250.00`). Tables become cards on mobile; drawer navigation collapses.
 - Main routes:
   - `/`, `/about`, `/services`, `/portfolio`, `/process`, `/pricing`, `/contact`, `/privacy`, `/terms` - public site (dark by default).
-  - `/session`, `/passwords`, `/invitations/:token`, `/mfa/challenge`, `/proposal_reviews/:token` - auth and signed links (light by default).
+  - `/login`, `/logout`, `/forgot-password`, `/reset-password/:token`, `/invitations/:token`, `/mfa/challenge`, `/proposal_reviews/:token` - auth and signed links (light by default).
   - `/admin` - dashboard, leads (pipeline), client organisations, proposals, projects, tasks, time, invoices, payments, messages, staff, content, reports, settings.
   - `/portal` - dashboard, projects, conversations, files, milestones, change requests, proposals, invoices, payments, organisation members, profile.
   - `/webhooks/stripe`, `/up`.
