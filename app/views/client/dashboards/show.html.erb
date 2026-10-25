@@ -1,0 +1,12 @@
+<% content_for :title, "Dashboard · Nodeva Digital" %>
+<% content_for :page_title, "Dashboard" %>
+
+<div class="grid max-w-3xl gap-6">
+  <div>
+    <h1 class="font-heading text-3xl font-semibold">Welcome, <%= Current.user.name %></h1>
+    <p class="mt-1 text-base-content/70"><%= @organizations.map(&:name).to_sentence %></p>
+  </div>
+
+  <%= render "components/empty_state", icon: "home", title: "Nothing here yet",
+             message: "Your projects, messages and invoices will appear here." %>
+</div>

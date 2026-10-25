@@ -2,6 +2,7 @@ module Authentication
   extend ActiveSupport::Concern
 
   SESSION_ENDED_MESSAGE = "Your session has ended. Please sign in again."
+  NO_AREA_MESSAGE = "Your account has no area to open yet. Contact Nodeva Digital."
 
   included do
     before_action :set_current_request_details
@@ -55,13 +56,36 @@ module Authentication
     end
 
     def request_authentication
-      # Only a GET (or HEAD) can be replayed after sign-in; anything else returns home.
-      session[:return_to_after_authenticating] = request.url if request.get? || request.head?
+      # Only a GET (or HEAD) can be replayed after sign-in; anything else goes to the user's area.
+      session[:return_to_after_authenticating] = request.fullpath if request.get? || request.head?
       redirect_to login_path, alert: (SESSION_ENDED_MESSAGE if @session_ended)
     end
 
     def after_authentication_url
-      session.delete(:return_to_after_authenticating) || root_url
+      internal_path(session.delete(:return_to_after_authenticating)) || area_url
+    end
+
+    # ADR-024: staff land in /admin and client users in /portal.
+    def area_url
+      if Current.user.staff?
+        admin_root_url
+      elsif Current.user.client?
+        client_root_url
+      else
+        flash[:notice] = NO_AREA_MESSAGE
+        root_url
+      end
+    end
+
+    # Accepts only a path on this site, never another host (including the
+    # protocol-relative "//host" and "/\host" forms browsers follow).
+    def internal_path(path)
+      return unless path.is_a?(String) && path.start_with?("/") && !path.start_with?("//", "/\\")
+
+      uri = URI.parse(path)
+      path if uri.scheme.nil? && uri.host.nil?
+    rescue URI::InvalidURIError
+      nil
     end
 
     def start_new_session_for(user)

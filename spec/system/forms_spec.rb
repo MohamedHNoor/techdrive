@@ -1,6 +1,9 @@
 require "rails_helper"
 
 RSpec.describe "Forms", type: :system do
+  # The styleguide is for administrators only.
+  before { sign_in_through_browser(create(:user, :admin)) }
+
   def focused_id
     page.evaluate_script("document.activeElement.id")
   end

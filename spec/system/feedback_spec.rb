@@ -1,6 +1,9 @@
 require "rails_helper"
 
 RSpec.describe "Feedback components", type: :system do
+  # The styleguide is for administrators only.
+  before { sign_in_through_browser(create(:user, :admin)) }
+
   def wait_until(&condition)
     Timeout.timeout(Capybara.default_max_wait_time) { sleep 0.05 until condition.call }
   end

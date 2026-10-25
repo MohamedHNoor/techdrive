@@ -11,6 +11,12 @@ RSpec.describe AuditLog do
         visibility: "internal", metadata: { "session_id" => "abc" })
     end
 
+    it "records the client organisation for timelines" do
+      organization = create(:client_organization)
+
+      expect(AuditLog.record!(action: "x.y", client_organization: organization).client_organization).to eq(organization)
+    end
+
     it "labels an action without an actor as system" do
       log = AuditLog.record!(action: "staff.created")
 

@@ -1,6 +1,9 @@
 require "rails_helper"
 
 RSpec.describe "Components", type: :system do
+  # The styleguide is for administrators only.
+  before { sign_in_through_browser(create(:user, :admin)) }
+
   def console_errors
     page.driver.browser.logs.get(:browser).select { |entry| entry.level == "SEVERE" }.map(&:message)
   end

@@ -62,28 +62,28 @@ RSpec.describe User, "role helpers" do
   it "treats a user without a staff membership as neither staff nor admin" do
     user = create(:user)
 
-    expect(user).not_to be_staff_member
+    expect(user).not_to be_staff
     expect(user).not_to be_admin
   end
 
   it "recognises active staff" do
     user = create(:user, :staff)
 
-    expect(user).to be_staff_member
+    expect(user).to be_staff
     expect(user).not_to be_admin
   end
 
   it "recognises active administrators" do
     user = create(:user, :admin)
 
-    expect(user).to be_staff_member
+    expect(user).to be_staff
     expect(user).to be_admin
   end
 
   it "grants nothing to a deactivated user" do
     user = create(:user, :admin, :deactivated)
 
-    expect(user).not_to be_staff_member
+    expect(user).not_to be_staff
     expect(user).not_to be_admin
   end
 
@@ -91,7 +91,7 @@ RSpec.describe User, "role helpers" do
     user = create(:user, :admin)
     user.staff_membership.update!(deactivated_at: Time.current)
 
-    expect(user).not_to be_staff_member
+    expect(user).not_to be_staff
     expect(user).not_to be_admin
   end
 
@@ -157,5 +157,86 @@ RSpec.describe User, "#reset_password" do
 
     expect(User.find(user.id).authenticate("correct-horse-battery")).to be_truthy
     expect(user.sessions.count).to eq(1)
+  end
+end
+
+RSpec.describe User, "client and capability helpers" do
+  it "is active until deactivated" do
+    expect(build(:user)).to be_active
+    expect(build(:user, :deactivated)).not_to be_active
+  end
+
+  describe "#client?" do
+    it "is true with an active organisation membership" do
+      expect(create(:user, :client)).to be_client
+    end
+
+    it "is false without one, for a deactivated membership, or for a deactivated user" do
+      expect(create(:user)).not_to be_client
+
+      user = create(:user, :client)
+      user.organization_memberships.first.update!(deactivated_at: Time.current)
+      expect(user).not_to be_client
+
+      expect(create(:user, :client, :deactivated)).not_to be_client
+    end
+  end
+
+  describe "#staff_can?" do
+    it "grants every flag to administrators" do
+      admin = create(:user, :admin)
+
+      expect(User::STAFF_FLAGS).to all(satisfy { admin.staff_can?(it) })
+    end
+
+    it "follows the membership flags for staff" do
+      staff = create(:user, :staff)
+      staff.staff_membership.update!(can_manage_leads: true)
+
+      expect(staff.staff_can?(:manage_leads)).to be(true)
+      expect(staff.staff_can?(:view_finance)).to be(false)
+    end
+
+    it "grants nothing to clients or deactivated staff" do
+      expect(create(:user, :client).staff_can?(:manage_leads)).to be(false)
+
+      staff = create(:user, :staff)
+      staff.staff_membership.update!(can_manage_leads: true, deactivated_at: Time.current)
+      expect(staff.staff_can?(:manage_leads)).to be(false)
+    end
+
+    it "rejects an unknown flag" do
+      expect { create(:user, :admin).staff_can?(:delete_everything) }.to raise_error(ArgumentError)
+    end
+  end
+
+  describe "#organization_membership_for" do
+    let(:user) { create(:user, :client) }
+    let(:membership) { user.organization_memberships.first }
+
+    it "returns the active membership for that organisation" do
+      expect(user.organization_membership_for(membership.client_organization)).to eq(membership)
+    end
+
+    it "returns nil for another organisation, a deactivated membership or a deactivated user" do
+      expect(user.organization_membership_for(create(:client_organization))).to be_nil
+
+      membership.update!(deactivated_at: Time.current)
+      expect(user.organization_membership_for(membership.client_organization)).to be_nil
+    end
+
+    it "returns nil once the user is deactivated" do
+      user.update!(deactivated_at: Time.current)
+
+      expect(user.organization_membership_for(membership.client_organization)).to be_nil
+    end
+  end
+
+  it "lists only active organisation memberships" do
+    user = create(:user, :client)
+    inactive = create(:organization_membership, user: user, deactivated_at: Time.current)
+
+    expect(user.active_organization_memberships).not_to include(inactive)
+    expect(user.active_organization_memberships.count).to eq(1)
   end
 end

@@ -6,6 +6,7 @@ class SessionsController < ApplicationController
   rate_limit to: 10, within: 3.minutes, only: :create, with: -> { redirect_to login_path, alert: "Try again later." }
 
   def new
+    redirect_to area_url if authenticated?
   end
 
   # Unknown, deactivated and wrong-password attempts get the same response.

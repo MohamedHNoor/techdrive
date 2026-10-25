@@ -5,6 +5,25 @@ RSpec.describe "Admin styleguide", type: :request do
     Nokogiri::HTML(response.body)
   end
 
+  describe "access" do
+    it "redirects signed-out visitors to sign in" do
+      get admin_styleguide_path
+
+      expect(response).to redirect_to(login_path)
+    end
+
+    it "refuses staff who are not administrators" do
+      sign_in_as(create(:user, :staff))
+
+      get admin_styleguide_path
+
+      expect(response).to have_http_status(:forbidden)
+    end
+  end
+
+  context "as an administrator" do
+  before { sign_in_as(create(:user, :admin)) }
+
   it "shows a section for every component in the admin layout" do
     get admin_styleguide_path
 
@@ -89,5 +108,6 @@ RSpec.describe "Admin styleguide", type: :request do
 
       expect(response).to have_http_status(:see_other)
     end
+  end
   end
 end

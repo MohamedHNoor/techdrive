@@ -4,6 +4,8 @@ class User < ApplicationRecord
   has_secure_password
   has_many :sessions, dependent: :destroy
   has_one :staff_membership
+  has_many :organization_memberships
+  has_many :client_organizations, through: :organization_memberships
 
   scope :active, -> { where(deactivated_at: nil) }
 
@@ -17,7 +19,10 @@ class User < ApplicationRecord
   # has_secure_password ignores a blank password on update; a reset must set one.
   validates :password, presence: true, on: :password_reset
 
+  STAFF_FLAGS = %i[ manage_leads manage_content view_finance manage_finance ].freeze
+
   def deactivated? = deactivated_at.present?
+  def active? = !deactivated?
 
   # Saves the new password, ends every session and records the reset together;
   # returns false with errors when the password is invalid.
@@ -45,8 +50,21 @@ class User < ApplicationRecord
     end
   end
 
-  # Staff and administrators need an active account and an active membership.
-  def staff_member? = !deactivated? && staff_membership&.active? == true
+  # Roles need an active account and an active membership (docs/authorization.md §2).
+  def staff? = active? && staff_membership&.active? == true
+  def admin? = staff? && staff_membership.admin?
+  def client? = active? && active_organization_memberships.exists?
 
-  def admin? = staff_member? && staff_membership.admin?
+  # Administrators have every capability; staff need the flag.
+  def staff_can?(flag)
+    raise ArgumentError, "unknown staff flag: #{flag}" unless STAFF_FLAGS.include?(flag.to_sym)
+
+    admin? || (staff? && staff_membership.public_send(:"can_#{flag}?"))
+  end
+
+  def active_organization_memberships = organization_memberships.active
+
+  def organization_membership_for(organization)
+    active_organization_memberships.find_by(client_organization: organization) if active?
+  end
 end

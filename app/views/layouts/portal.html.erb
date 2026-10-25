@@ -5,5 +5,12 @@
     <%= render "layouts/shared/head" %>
   </head>
 
+  <% unless content_for?(:sidebar) %>
+    <% content_for :sidebar do %>
+      <%= render "components/sidebar_nav", current: ("Dashboard" if current_page?(client_root_path)),
+                 groups: [ [ nil, [ [ "Dashboard", client_root_path, "home" ] ] ] ] %>
+    <% end %>
+  <% end %>
+
   <%= render "layouts/shared/app_shell", theme: theme, area: "Client portal", nav_label: "Portal navigation" %>
 </html>

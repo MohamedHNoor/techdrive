@@ -136,6 +136,7 @@ memoized per request:
 ```ruby
 user.admin?                     # active staff membership with role admin
 user.staff?                     # any active staff membership
+user.client?                    # any active organisation membership
 user.staff_can?(:manage_leads)  # admin or flag
 user.member_of_project?(project)
 user.organization_membership_for(organization)  # active membership or nil

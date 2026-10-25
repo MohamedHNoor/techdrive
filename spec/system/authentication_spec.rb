@@ -20,6 +20,13 @@ RSpec.describe "Authentication", type: :system do
     expect(page).to have_text("You have signed out.")
   end
 
+  it "takes staff to the admin dashboard" do
+    sign_in_through_browser(create(:user, :staff, name: "Sam Staff"))
+
+    expect(page).to have_current_path(admin_root_path)
+    expect(page).to have_css("h1", text: "Welcome, Sam Staff")
+  end
+
   it "shows one generic error for a wrong password" do
     visit login_path
 

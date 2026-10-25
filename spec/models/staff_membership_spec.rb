@@ -46,6 +46,22 @@ RSpec.describe StaffMembership do
     end
   end
 
+  it "cannot be given to a user with an active organisation membership (ADR-024)" do
+    client = create(:user, :client)
+
+    membership = build(:staff_membership, user: client)
+
+    expect(membership).not_to be_valid
+    expect(membership.errors[:user]).to be_present
+  end
+
+  it "can be given once the organisation membership is deactivated" do
+    client = create(:user, :client)
+    client.organization_memberships.first.update!(deactivated_at: Time.current)
+
+    expect(build(:staff_membership, user: client.reload)).to be_valid
+  end
+
   it "allows one membership per user" do
     existing = create(:staff_membership)
 

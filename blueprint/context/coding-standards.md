@@ -70,7 +70,12 @@
 - Schema changes only through migrations (`bin/rails generate migration`, then
   `bin/rails db:migrate`); commit `db/schema.rb` with the migration
 - Never edit a migration that has already been merged; add a new one
-- Avoid N+1 queries: use `includes` / `preload` when rendering collections
+- No N+1 queries. Every association a view, serializer, job or loop reads
+  per record is loaded up front with `includes`, `preload` or `eager_load`
+  in the controller, query or service, never lazily one record at a time.
+  Counts and sums over a collection use a grouped query or a counter, not a
+  query per row. A collection spec should fail when the preload is removed
+  (for example by counting queries), and reviews treat an N+1 as a defect.
 
 ## Authentication and authorization
 

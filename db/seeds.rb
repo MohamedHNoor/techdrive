@@ -16,4 +16,12 @@ DEVELOPMENT_PASSWORD = "development-only-password"
   StaffMembership.find_or_create_by!(user: user) { |membership| membership.role = attributes[:role] }
 end
 
-puts "Seeded admin@example.test and staff@example.test (password: #{DEVELOPMENT_PASSWORD})."
+organization = ClientOrganization.find_or_create_by!(name: "Example Client Ltd") { |new_organization| new_organization.country = "NZ" }
+client = User.find_or_create_by!(email_address: "client@example.test") do |new_user|
+  new_user.name = "Casey Client"
+  new_user.password = DEVELOPMENT_PASSWORD
+  new_user.invitation_accepted_at = Time.current
+end
+OrganizationMembership.find_or_create_by!(user: client, client_organization: organization) { |membership| membership.role = "owner" }
+
+puts "Seeded admin@example.test, staff@example.test and client@example.test (password: #{DEVELOPMENT_PASSWORD})."

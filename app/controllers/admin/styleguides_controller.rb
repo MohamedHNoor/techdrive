@@ -1,10 +1,6 @@
 # Development and test only (see config/routes.rb): every component with sample
-# data, for checking in both themes. Feature 6 moves this under
-# Admin::BaseController and makes it admin-only.
-class Admin::StyleguidesController < ApplicationController
-  allow_unauthenticated_access
-  layout "admin"
-
+# data, for checking in both themes. Administrators only.
+class Admin::StyleguidesController < Admin::BaseController
   # In-memory sample for the Forms section; nothing is stored.
   class SampleForm
     include ActiveModel::Model
@@ -29,6 +25,7 @@ class Admin::StyleguidesController < ApplicationController
   end
 
   def show
+    authorize [ :admin, :styleguide ]
     @sample = SampleForm.new
 
     case params[:demo]
@@ -41,6 +38,7 @@ class Admin::StyleguidesController < ApplicationController
   end
 
   def update
+    authorize [ :admin, :styleguide ]
     @sample = SampleForm.new(params.expect(sample: %i[ name email password plan notes terms updates ]))
 
     if @sample.valid?

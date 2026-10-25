@@ -73,3 +73,6 @@ group :development do
   # Use console on exceptions pages [https://github.com/rails/web-console]
   gem "web-console"
 end
+
+# Authorization policies, default deny [https://github.com/varvet/pundit]
+gem "pundit", "~> 2.5"

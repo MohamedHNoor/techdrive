@@ -32,6 +32,12 @@ columns in a later phase; that is noted per table.
 - **Enums:** stored as `string` with a check constraint listing allowed values,
   mapped with Rails `enum ... validate: true` (ADR-008).
 - **Countries:** ISO 3166-1 alpha-2 codes, `char(2)`, upper case.
+- **Code columns (`char(2)`, `char(3)`):** in the tables below these mean a
+  `string` (`varchar`) column whose check constraint fixes the format, for
+  example `country ~ '^[A-Z]{2}$'` or `currency IN ('NZD','USD')`. They are
+  not PostgreSQL `char(n)`, because `db/schema.rb` cannot record that type and
+  databases built from it would differ from migrated ones (decided
+  2026-10-26, feature 6).
 - **Email addresses:** `string`, normalised to lower case in the model
   (`normalizes`), with a unique index on `lower(email_address)` where unique.
 - **Soft archive:** operational records use `archived_at timestamptz` instead
@@ -989,4 +995,5 @@ Each phase's migrations must run cleanly up and down (`db:migrate`,
 
 Schema format: the check constraints, composite foreign keys and generated
 columns are all supported by `db/schema.rb` in Rails 8.1, so `schema.rb` is
-kept. Switch to `structure.sql` only if the optional `audit_logs` trigger (last row) is added.
+kept, and code columns are `string` with check constraints (see Conventions).
+Switch to `structure.sql` only if the optional `audit_logs` trigger (last row) is added.

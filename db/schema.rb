@@ -1,4 +1,16 @@
-ActiveRecord::Schema[8.1].define(version: 2026_10_25_033000) do
+# This file is auto-generated from the current state of the database. Instead
+# of editing this file, please use the migrations feature of Active Record to
+# incrementally modify your database, and then regenerate this schema definition.
+#
+# This file is the source Rails uses to define your schema when running `bin/rails
+# db:schema:load`. When creating a new database, `bin/rails db:schema:load` tends to
+# be faster and is potentially less error prone than running all of your
+# migrations from scratch. Old migrations may fail to apply correctly if those
+# migrations use external dependencies or application code.
+#
+# It's strongly recommended that you check this file into your version control system.
+
+ActiveRecord::Schema[8.1].define(version: 2026_10_26_010200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -14,11 +26,41 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_25_033000) do
     t.string "user_agent"
     t.string "request_id"
     t.datetime "created_at", null: false
+    t.uuid "client_organization_id"
     t.index ["action"], name: "index_audit_logs_on_action"
     t.index ["actor_id", "created_at"], name: "index_audit_logs_on_actor_id_and_created_at"
     t.index ["auditable_type", "auditable_id", "created_at"], name: "idx_on_auditable_type_auditable_id_created_at_32105c5b9d"
+    t.index ["client_organization_id", "created_at"], name: "index_audit_logs_on_client_organization_id_and_created_at"
     t.check_constraint "actor_label::text = ANY (ARRAY['user'::character varying, 'system'::character varying, 'stripe'::character varying, 'resend'::character varying]::text[])", name: "audit_logs_actor_label_check"
     t.check_constraint "visibility::text = ANY (ARRAY['internal'::character varying, 'client'::character varying]::text[])", name: "audit_logs_visibility_check"
+  end
+
+  create_table "client_organizations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "name", null: false
+    t.string "country", null: false
+    t.string "default_currency", null: false
+    t.string "status", default: "active", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "lower((name)::text)", name: "index_client_organizations_on_lower_name"
+    t.index ["status"], name: "index_client_organizations_on_status"
+    t.check_constraint "country::text ~ '^[A-Z]{2}$'::text", name: "client_organizations_country_check"
+    t.check_constraint "default_currency::text = ANY (ARRAY['NZD'::character varying, 'USD'::character varying]::text[])", name: "client_organizations_default_currency_check"
+    t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'inactive'::character varying, 'archived'::character varying]::text[])", name: "client_organizations_status_check"
+  end
+
+  create_table "organization_memberships", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "user_id", null: false
+    t.uuid "client_organization_id", null: false
+    t.string "role", null: false
+    t.boolean "billing_contact", default: false, null: false
+    t.boolean "approver", default: false, null: false
+    t.datetime "deactivated_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["client_organization_id", "role"], name: "idx_on_client_organization_id_role_873c5d4191"
+    t.index ["user_id", "client_organization_id"], name: "idx_on_user_id_client_organization_id_6c363ad9b0", unique: true
+    t.check_constraint "role::text = ANY (ARRAY['owner'::character varying, 'collaborator'::character varying]::text[])", name: "organization_memberships_role_check"
   end
 
   create_table "sessions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -65,7 +107,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_25_033000) do
     t.index "lower((email_address)::text)", name: "index_users_on_lower_email_address", unique: true
   end
 
+  add_foreign_key "audit_logs", "client_organizations"
   add_foreign_key "audit_logs", "users", column: "actor_id"
+  add_foreign_key "organization_memberships", "client_organizations"
+  add_foreign_key "organization_memberships", "users"
   add_foreign_key "sessions", "users", on_delete: :cascade
   add_foreign_key "staff_memberships", "users"
 end

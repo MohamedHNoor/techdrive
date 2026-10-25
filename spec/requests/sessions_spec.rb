@@ -214,3 +214,73 @@ RSpec.describe "Sessions", type: :request do
     expect(Session.exists?(session.id)).to be(false)
   end
 end
+
+RSpec.describe "Sessions: landing area after sign-in", type: :request do
+  it "sends staff to the admin dashboard" do
+    sign_in_as(create(:user, :staff))
+
+    expect(response).to redirect_to(admin_root_url)
+  end
+
+  it "sends client users to the portal" do
+    sign_in_as(create(:user, :client))
+
+    expect(response).to redirect_to(client_root_url)
+  end
+
+  it "sends a user with no active membership home with a notice" do
+    sign_in_as(create(:user))
+
+    expect(response).to redirect_to(root_url)
+    expect(flash[:notice]).to eq(Authentication::NO_AREA_MESSAGE)
+  end
+
+  it "returns to the page that asked for sign-in" do
+    get admin_styleguide_path(demo: "toasts")
+    expect(response).to redirect_to(login_path)
+
+    sign_in_as(create(:user, :admin))
+
+    expect(response).to redirect_to("http://www.example.com/admin/styleguide?demo=toasts")
+  end
+
+  it "sends a signed-in visitor of /login to their area" do
+    sign_in_as(create(:user, :client))
+
+    get login_path
+
+    expect(response).to redirect_to(client_root_url)
+  end
+
+  # A stored return-to only ever comes from request.fullpath, so a crafted value
+  # is injected into the session to prove sign-in still ignores it.
+  [ "//evil.example/x", "https://evil.example/x" ].each do |crafted|
+    it "ignores a crafted return-to of #{crafted} when signing in" do
+      injected = false
+      allow_any_instance_of(SessionsController).to receive(:session).and_wrap_original do |original|
+        original.call.tap do |session|
+          session[:return_to_after_authenticating] = crafted unless injected
+          injected = true
+        end
+      end
+
+      sign_in_as(create(:user, :staff))
+
+      expect(response).to redirect_to(admin_root_url)
+    end
+  end
+
+  describe "return-to validation" do
+    let(:controller) { SessionsController.new }
+
+    it "accepts an internal path with a query" do
+      expect(controller.send(:internal_path, "/admin?tab=1")).to eq("/admin?tab=1")
+    end
+
+    it "rejects other hosts and anything that is not a path" do
+      [ "//evil.example/x", "/\\evil.example/x", "https://evil.example/x", "evil.example", "", nil, [ "/admin" ] ].each do |value|
+        expect(controller.send(:internal_path, value)).to be_nil, "accepted #{value.inspect}"
+      end
+    end
+  end
+end

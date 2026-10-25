@@ -1,7 +1,9 @@
 Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
 
-  root "pages#home"
+  scope module: :public do
+    root "pages#home"
+  end
 
   controller :sessions do
     get "login" => :new, as: :login
@@ -15,6 +17,14 @@ Rails.application.routes.draw do
   end
 
   resources :passwords, path: "reset-password", param: :token, only: %i[ edit update ]
+
+  namespace :admin do
+    root "dashboards#show"
+  end
+
+  namespace :client, path: "portal" do
+    root "dashboards#show"
+  end
 
   # Layout previews and the component styleguide for development and test only;
   # never drawn in production.
