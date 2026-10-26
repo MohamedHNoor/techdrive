@@ -1,0 +1,21 @@
+<% content_for :title, "Enter your sign-in code | Nodeva Digital" %>
+
+<h1 class="font-heading text-2xl font-semibold">Enter your sign-in code</h1>
+
+<% if @error %>
+  <%= render "components/alert", message: @error, variant: "error" %>
+<% end %>
+
+<%= form_with url: mfa_challenge_path, method: :patch, class: "grid gap-3" do |form| %>
+  <%= form.text_field :code, label: "Verification code", required: true, autofocus: true, value: nil,
+                             autocomplete: "one-time-code", inputmode: "numeric", maxlength: 6,
+                             hint: "We emailed a 6-digit code to #{Current.user.email_address}. It expires in 10 minutes." %>
+  <div class="mt-2">
+    <%= render "components/button", label: "Verify", type: "submit", class: "w-full" %>
+  </div>
+<% end %>
+
+<div class="flex flex-wrap gap-3">
+  <%= button_to "Send a new code", mfa_code_path, class: "btn btn-ghost" %>
+  <%= button_to "Sign out", logout_path, method: :delete, class: "btn btn-ghost" %>
+</div>

@@ -1,0 +1,7 @@
+Hello <%= @user.name %>,
+
+Your sign-in code is: <%= @code %>
+
+It expires in <%= distance_of_time_in_words(0, Session::MFA_CODE_LIFETIME) %>.
+
+If you didn't just sign in to Nodeva Digital, ignore this email and change your password.

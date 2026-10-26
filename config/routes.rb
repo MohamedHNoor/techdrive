@@ -19,6 +19,12 @@ Rails.application.routes.draw do
   resources :passwords, path: "reset-password", param: :token, only: %i[ edit update ]
   resources :invitations, param: :token, only: %i[ show update ]
 
+  # Administrator sign-in codes (ADR-010).
+  namespace :mfa do
+    resource :challenge, only: %i[ show update ]
+    resource :code, only: :create
+  end
+
   namespace :admin do
     root "dashboards#show"
 

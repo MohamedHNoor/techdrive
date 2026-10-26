@@ -249,7 +249,7 @@ store the requested path (validated as internal before redirecting back).
 | No public sign-up | Staff created by administrators; clients by invitation (ADR-009) |
 | Invitation | Signed, purpose-scoped token valid 7 days, single use (invalidated by `invitation_accepted_at`), replaced on resend, and killed when a pending invitee is reactivated (resend to send a new one). Tokens are filtered from the "Started" request log line |
 | Password reset | Generator flow with generic responses; resets destroy all other sessions |
-| MFA | Emailed 6-digit code required for administrators on every new session before any `/admin` page loads (ADR-010): digest only, 10-minute expiry, 5 attempts, rate-limited resend |
+| MFA | Emailed 6-digit code required for administrators on every new session before any authenticated page loads (ADR-010): HMAC digest bound to the session, 10-minute expiry, 5 attempts, a new code replaces the old one, resend at most 1 per minute and 5 per hour. Routes: `GET`/`PATCH /mfa/challenge`, `POST /mfa/code` |
 | Session expiry | 14 days of inactivity for staff and clients, 12 hours for administrators; absolute maximum 30 days (confirmed 2026-10-25) |
 | Session revocation | Users can see and end their sessions; administrators can end any user's sessions; deactivation ends all sessions |
 | Cookies | Signed permanent cookie from the generator, `httponly`, `same_site: :lax`, `secure` in production |

@@ -72,4 +72,27 @@ RSpec.describe Session do
         metadata: { "session_id" => session.id, "reason" => "signed_out" })
     end
   end
+
+  describe "MFA" do
+    it "is required for administrators only" do
+      expect(build(:session, user: create(:user, :admin))).to be_mfa_required
+      expect(build(:session, user: create(:user, :staff))).not_to be_mfa_required
+      expect(build(:session, user: create(:user, :client))).not_to be_mfa_required
+    end
+
+    it "is pending until verified" do
+      session = build(:session, user: create(:user, :admin))
+
+      expect(session).to be_mfa_pending
+      session.mfa_verified_at = Time.current
+      expect(session).not_to be_mfa_pending
+    end
+
+    it "binds a code's digest to its session" do
+      first, second = create_list(:session, 2)
+
+      expect(first.mfa_digest_for("123456")).to match(/\A\h{64}\z/)
+      expect(first.mfa_digest_for("123456")).not_to eq(second.mfa_digest_for("123456"))
+    end
+  end
 end

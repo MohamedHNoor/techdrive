@@ -46,9 +46,11 @@ gate:
 
 - `Public::BaseController` allows unauthenticated access.
 - `Admin::BaseController` requires a signed-in user with an active staff
-  membership, requires a verified emailed MFA code on the session for
-  administrators (ADR-010), and enforces
-  `verify_authorized` / `verify_policy_scoped`.
+  membership and enforces `verify_authorized` / `verify_policy_scoped`.
+- The emailed MFA code for administrators (ADR-010) is enforced one level up,
+  in the `Authentication` concern (`require_mfa_verification`), so every
+  authenticated controller is covered, not only `/admin`. An unverified
+  administrator session reaches only `/mfa/challenge`, `/mfa/code` and sign-out.
 - `Client::BaseController` requires a signed-in user with at least one active
   organisation membership and enforces the same Pundit checks.
 - `Webhooks::BaseController` skips CSRF and session authentication and

@@ -7,6 +7,7 @@ module Authentication
   included do
     before_action :set_current_request_details
     before_action :require_authentication
+    before_action :require_mfa_verification
     helper_method :authenticated?
   end
 
@@ -30,6 +31,12 @@ module Authentication
 
     def require_authentication
       resume_session || request_authentication
+    end
+
+    # ADR-010: until an administrator enters the emailed code, the session can
+    # reach only the challenge and sign-out.
+    def require_mfa_verification
+      redirect_to mfa_challenge_path if Current.session&.mfa_pending?
     end
 
     def resume_session

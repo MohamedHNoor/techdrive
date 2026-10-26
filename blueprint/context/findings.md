@@ -7,18 +7,18 @@
 > finding is `open` or `fixed`, then archives resolved findings with the work
 > and resets this file.
 
-### F-16 [P3] fixed - No spec pins the request logger to the configured log tags
+### F-18 [P2] open - The emailed sign-in code is written to the log by the mail delivery debug dump
 
-**File:** config/initializers/token_path_log_filter.rb:12, spec/config/token_path_log_filter_spec.rb:9
-**Found:** 2026-10-26 by /audit independent (scope: current; lens: tests)
-**Why it matters:** The swap passes `Rails.application.config.log_tags` as the logger's taggers, and today
-that is right: in production the middleware gets `[[:request_id]]`, the same arguments as Rails' default
-`middleware.use ::Rails::Rack::Logger, config.log_tags`. A production-env runner confirmed this, and a tagged
-logger printed `[rid-1] Started GET "/invitations/[FILTERED]..."`. But the spec builds the logger with `[]` and
-only checks the class in the stack. If the third argument were dropped or changed, every spec would still
-pass, and production logs would silently lose their `request_id` tags. The test env sets no log tags, so
-nothing else would notice.
-**Suggested fix:** In the middleware example, add
-`expect(Rails.application.middleware.find { it.klass == described_class }.args).to eq([ Rails.application.config.log_tags ])`.
-No current requirement is lost.
-**Resolution:** Fixed by fix/pin-the-request-logger-s-log-tags: `spec/config/token_path_log_filter_spec.rb` now expects the `TokenPathFilteringLogger` middleware args to equal `[ Rails.application.config.log_tags ]`. Removing the argument from the swap makes it fail (expected `[nil]`, got `[]` in test). Awaiting re-review.
+**File:** app/services/mfa/send_code.rb:13
+**Found:** 2026-10-26 by /audit independent (scope: current; lens: security)
+**Why it matters:** The spec's data contract says the code "is never stored, logged, or put in audit metadata or flash". `MfaMailer.code(...).deliver_now` fires Action Mailer's `deliver` notification. Its log subscriber prints `Delivered mail ...` at info level, then the whole encoded message at debug level, including `Your sign-in code is: NNNNNN`. After a full-suite run, `log/test.log` holds 93 such lines with real codes. Development and test log at debug. Production defaults to `RAILS_LOG_LEVEL=info`, so production logs carry the code only when someone raises the level to debug, for example while troubleshooting. Anyone who can read such a log and knows the password can finish an administrator sign-in within the 10-minute lifetime. This is P2 rather than P1 because the default production level does not expose the code.
+**Suggested fix:** Deliver at no lower than info level, for example `Rails.logger.silence(Logger::INFO) { MfaMailer.code(session.user, code).deliver_now }`. This keeps the info-level `Delivered mail` line and drops only the debug body dump. Add a spec that attaches a debug-level `StringIO` logger, calls `Mfa::SendCode`, and expects the output to exclude the sent code. No current requirement is lost. Development file delivery under `tmp/mails` still holds the code by design.
+**Resolution:**
+
+### F-19 [P3] open - The challenge says a code was emailed when none was sent for this session
+
+**File:** app/views/mfa/challenges/show.html.erb:12, app/controllers/concerns/authentication.rb:39
+**Found:** 2026-10-26 by /audit independent (scope: current; lens: quality)
+**Why it matters:** The gate redirects any pending administrator session to the challenge, but only `SessionsController#create` sends a code. Two reachable sessions become pending without one. The first is every administrator session that already exists when this ships, since `mfa_verified_at` is nil and there is no migration. The second is a staff session whose user is promoted to administrator. In both cases the page says "We emailed a 6-digit code to ...", but no email exists. Any entry returns "That code has expired. Send a new code." The admin can recover with "Send a new code" (`mfa_code_sent_at` is nil, so the 1-minute check passes), but the first message is wrong, and they may wait for an email that never comes.
+**Suggested fix:** In the view, show the "We emailed..." hint only when `Current.session.mfa_code_sent_at` is present. Otherwise show "Send a code to your email address to continue." Add a request spec for a pending session with no code. No current requirement is lost.
+**Resolution:**
