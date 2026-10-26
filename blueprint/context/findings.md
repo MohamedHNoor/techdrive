@@ -7,7 +7,7 @@
 > finding is `open` or `fixed`, then archives resolved findings with the work
 > and resets this file.
 
-### F-16 [P3] open - No spec pins the request logger to the configured log tags
+### F-16 [P3] fixed - No spec pins the request logger to the configured log tags
 
 **File:** config/initializers/token_path_log_filter.rb:12, spec/config/token_path_log_filter_spec.rb:9
 **Found:** 2026-10-26 by /audit independent (scope: current; lens: tests)
@@ -21,4 +21,4 @@ nothing else would notice.
 **Suggested fix:** In the middleware example, add
 `expect(Rails.application.middleware.find { it.klass == described_class }.args).to eq([ Rails.application.config.log_tags ])`.
 No current requirement is lost.
-**Resolution:**
+**Resolution:** Fixed by fix/pin-the-request-logger-s-log-tags: `spec/config/token_path_log_filter_spec.rb` now expects the `TokenPathFilteringLogger` middleware args to equal `[ Rails.application.config.log_tags ]`. Removing the argument from the swap makes it fail (expected `[nil]`, got `[]` in test). Awaiting re-review.

@@ -11,6 +11,12 @@ RSpec.describe TokenPathFilteringLogger do
     expect(Rails.application.middleware.map(&:klass)).not_to include(Rails::Rack::Logger)
   end
 
+  it "keeps the configured log tags, so production lines stay tagged with the request id" do
+    logger = Rails.application.middleware.find { it.klass == described_class }
+
+    expect(logger.args).to eq([ Rails.application.config.log_tags ])
+  end
+
   it "hides invitation and password-reset tokens" do
     expect(started_line("/invitations/secret-token")).to include(%("/invitations/[FILTERED]"))
     expect(started_line("/invitations/secret-token")).not_to include("secret-token")
