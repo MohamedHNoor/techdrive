@@ -1,0 +1,9 @@
+<p>Hello <%= @user.name %>,</p>
+
+<p>
+  <%= @invited_by.name %> has invited you to join the Nodeva Digital team. To set up your account, choose a password on
+  <%= link_to "this invitation page", invitation_url(@token) %>.
+</p>
+
+<p>This link will expire in <%= distance_of_time_in_words(0, User::INVITATION_LIFETIME) %>.
+If you weren't expecting this invitation, you can ignore this email.</p>

@@ -4,7 +4,7 @@
 <div class="grid max-w-3xl gap-6">
   <div>
     <h1 class="font-heading text-3xl font-semibold">Welcome, <%= Current.user.name %></h1>
-    <p class="mt-1 text-base-content/70"><%= Current.user.admin? ? "Administrator" : "Staff" %></p>
+    <p class="mt-1 text-base-content/70"><%= Current.user.staff_membership.role_label %></p>
   </div>
 
   <%= render "components/empty_state", icon: "home", title: "Nothing here yet",

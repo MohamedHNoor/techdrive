@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_26_010200) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_26_020200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -88,9 +88,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_26_010200) do
     t.datetime "deactivated_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "can_access_support", default: false, null: false
+    t.boolean "can_manage_projects", default: false, null: false
+    t.boolean "can_approve_time", default: false, null: false
+    t.boolean "can_view_reports", default: false, null: false
     t.index ["user_id"], name: "index_staff_memberships_on_user_id", unique: true
     t.check_constraint "NOT can_manage_finance OR can_view_finance", name: "staff_memberships_manage_finance_requires_view_finance"
-    t.check_constraint "role::text = ANY (ARRAY['admin'::character varying, 'staff'::character varying]::text[])", name: "staff_memberships_role_check"
+    t.check_constraint "role::text = ANY (ARRAY['admin'::character varying, 'staff'::character varying, 'developer'::character varying, 'customer_support'::character varying, 'bookkeeper'::character varying]::text[])", name: "staff_memberships_role_check"
   end
 
   create_table "users", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -105,6 +109,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_26_010200) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index "lower((email_address)::text)", name: "index_users_on_lower_email_address", unique: true
+    t.index ["email_address"], name: "index_users_on_email_address"
   end
 
   add_foreign_key "audit_logs", "client_organizations"

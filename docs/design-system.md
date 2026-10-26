@@ -365,8 +365,8 @@ every list page gets the mobile presentation automatically (PRD §20.5).
 
 | Status group | Badge | Examples |
 |---|---|---|
-| Neutral / not started | `badge-ghost` | draft, pending, todo, new |
-| In progress | `badge-info` | in_progress, contacted, sent, under_review, planning |
+| Neutral / not started | `badge-ghost` | draft, pending, todo, new, deactivated (staff accounts) |
+| In progress | `badge-info` | in_progress, contacted, sent, under_review, planning, invited (staff accounts) |
 | Needs attention | `badge-warning` | submitted, awaiting_client, awaiting_approval, changes_requested, overdue, blocked, on_hold, quoted |
 | Positive / done | `badge-success` | approved, completed, paid, accepted, won, active |
 | Negative | `badge-error` | rejected, lost, failed, voided, cancelled |

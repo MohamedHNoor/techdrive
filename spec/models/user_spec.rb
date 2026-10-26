@@ -240,3 +240,173 @@ RSpec.describe User, "client and capability helpers" do
     expect(user.active_organization_memberships.count).to eq(1)
   end
 end
+
+RSpec.describe User, "#reset_password for a pending invitation" do
+  it "marks the invitation accepted" do
+    freeze_time
+    user = create(:user, :invited)
+
+    user.reset_password(password: "new-password-123", password_confirmation: "new-password-123")
+
+    expect(user.reload.invitation_accepted_at).to eq(Time.current)
+  end
+
+  it "keeps an earlier acceptance time" do
+    user = create(:user, invitation_accepted_at: 3.days.ago.round)
+
+    expect { user.reset_password(password: "new-password-123", password_confirmation: "new-password-123") }
+      .not_to change { user.reload.invitation_accepted_at }
+  end
+end
+
+RSpec.describe User, "invitation token" do
+  let(:user) { create(:user, :invited) }
+
+  it "finds the user within #{User::INVITATION_LIFETIME.inspect}" do
+    token = user.generate_token_for(:invitation)
+
+    travel User::INVITATION_LIFETIME - 1.minute
+
+    expect(User.find_by_token_for(:invitation, token)).to eq(user)
+  end
+
+  it "expires after #{User::INVITATION_LIFETIME.inspect}" do
+    token = user.generate_token_for(:invitation)
+
+    travel User::INVITATION_LIFETIME + 1.minute
+
+    expect(User.find_by_token_for(:invitation, token)).to be_nil
+  end
+
+  it "stops working once the invitation is accepted" do
+    token = user.generate_token_for(:invitation)
+
+    user.accept_invitation(password: "new-password-123", password_confirmation: "new-password-123")
+
+    expect(User.find_by_token_for(:invitation, token)).to be_nil
+  end
+
+  it "stops working when the invitation is sent again" do
+    token = user.generate_token_for(:invitation)
+
+    travel 1.minute
+    user.update!(invitation_sent_at: Time.current)
+
+    expect(User.find_by_token_for(:invitation, token)).to be_nil
+    expect(User.find_by_token_for(:invitation, user.generate_token_for(:invitation))).to eq(user)
+  end
+
+  it "still works after the user is reloaded from the database" do
+    token = user.generate_token_for(:invitation)
+
+    expect(User.find_by_token_for(:invitation, token)).to eq(User.find(user.id))
+    expect(User.find_by_token_for(:invitation, User.find(user.id).generate_token_for(:invitation))).to eq(user)
+  end
+end
+
+RSpec.describe User, "#accept_invitation" do
+  # Loaded fresh, as the controller does, so no password is held in memory.
+  let(:user) { User.find(create(:user, :invited).id) }
+
+  it "sets the password and acceptance time and records the acceptance" do
+    freeze_time
+
+    expect(user.accept_invitation(password: "new-password-123", password_confirmation: "new-password-123")).to be(true)
+
+    expect(user.reload.authenticate("new-password-123")).to be_truthy
+    expect(user.invitation_accepted_at).to eq(Time.current)
+    expect(AuditLog.last).to have_attributes(action: "user.invitation_accepted", actor: user, auditable: user)
+  end
+
+  it "rejects a blank password" do
+    expect(user.accept_invitation(password: "", password_confirmation: "")).to be(false)
+
+    expect(user.errors[:password]).to include("can't be blank")
+    expect(User.find(user.id).invitation_accepted_at).to be_nil
+  end
+
+  it "rejects a mismatched confirmation" do
+    expect(user.accept_invitation(password: "new-password-123", password_confirmation: "other-password-123")).to be(false)
+
+    expect(user.errors[:password_confirmation]).to be_present
+    expect(AuditLog.where(action: "user.invitation_accepted")).to be_empty
+  end
+end
+
+RSpec.describe User, "#reactivate!" do
+  let(:admin) { create(:user, :admin) }
+  let(:user) { create(:user, :deactivated) }
+
+  it "clears the deactivation and records who reactivated the user" do
+    user.reactivate!(by: admin)
+
+    expect(user.reload).to be_active
+    expect(AuditLog.last).to have_attributes(action: "user.reactivated", actor: admin, auditable: user)
+  end
+
+  it "kills a pending invitation's old link so a new one has to be sent" do
+    invitee = create(:user, :invited)
+    token = invitee.generate_token_for(:invitation)
+    invitee.deactivate!(by: admin)
+
+    invitee.reactivate!(by: admin)
+
+    expect(User.find_by_token_for(:invitation, token)).to be_nil
+    expect(invitee.reload).to be_invitation_pending
+  end
+
+  it "keeps the sent time of an accepted invitation" do
+    sent_at = user.invitation_sent_at
+
+    user.reactivate!(by: admin)
+
+    expect(user.reload.invitation_sent_at).to eq(sent_at)
+  end
+
+  it "does nothing for an active user" do
+    user.reactivate!(by: admin)
+
+    expect { user.reactivate!(by: admin) }.not_to change(AuditLog, :count)
+  end
+end
+
+RSpec.describe User, "#account_status" do
+  it "is invited until the invitation is accepted" do
+    expect(build(:user, :invited).account_status).to eq("invited")
+  end
+
+  it "is active once accepted" do
+    expect(build(:user).account_status).to eq("active")
+  end
+
+  it "is deactivated when deactivated, even before acceptance" do
+    expect(build(:user, :invited, :deactivated).account_status).to eq("deactivated")
+  end
+end
+
+RSpec.describe User, "#client?" do
+  it "asks the database once per instance and again after reload" do
+    user = create(:user, :client)
+    queries = []
+    counter = ->(*, payload) { queries << payload[:sql] if payload[:sql].include?("organization_memberships") }
+
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") do
+      2.times { user.client? }
+      user.reload
+      user.client?
+    end
+
+    expect(queries.size).to eq(2)
+  end
+end
+
+RSpec.describe User, "email lookups" do
+  it "can use an index on email_address" do
+    plan = User.transaction do
+      User.connection.execute("SET LOCAL enable_seqscan = off")
+      User.connection.select_values("EXPLAIN #{User.where(email_address: 'ana@example.test').to_sql}").join("\n")
+    end
+
+    expect(plan).to include("index_users_on_email_address")
+  end
+end

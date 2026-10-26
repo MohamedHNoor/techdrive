@@ -30,13 +30,18 @@ Authentication and MFA decisions: ADR-009, ADR-010, ADR-024. Pundit: ADR-011.
 | Actor | How it is determined |
 |---|---|
 | Visitor | No session |
-| Administrator | Active `staff_memberships` row with `role = admin` |
-| Staff | Active `staff_memberships` row with `role = staff` |
+| Administrator | Active `staff_memberships` row with `role = admin`. There is exactly one, created by `bin/rails nodeva:create_admin`; it has full control (decided 2026-10-26) |
+| Staff | Active `staff_memberships` row with any other role: `staff`, `developer`, `customer_support` or `bookkeeper`. These roles are job labels only; access comes from the flags in §2.1 |
 | Client user | One or more active `organization_memberships` rows |
 | System | Jobs, webhooks; acts without a user and is logged as `actor_label` `system`/`stripe`/`resend` |
 
 A deactivated user (`users.deactivated_at`) or membership (`deactivated_at`)
 grants nothing. A user is never both staff and a client contact (ADR-024).
+
+The app never grants or removes the administrator role: staff management
+offers only the job roles above, refuses `admin` from any request, and the
+administrator cannot deactivate their own account. New job roles need a
+migration that widens `staff_memberships_role_check`.
 
 ### 2.1 Staff capability flags (A-04, OD-09)
 
@@ -46,6 +51,19 @@ grants nothing. A user is never both staff and a client contact (ADR-024).
 | `can_manage_content` | CMS: pages, services, portfolio, testimonials, FAQs, navigation, media | false |
 | `can_view_finance` | Read invoices, payments, receipts, financial reports | false |
 | `can_manage_finance` | Create and issue invoices, record bank transfers, issue credit notes, refunds | false (requires `can_view_finance`) |
+| `can_access_support` | Read-only view of every client organisation, project and conversation, for customer support. Enforced from feature 31 (project conversations); feature 17 should also honour it for organisation records | false |
+| `can_manage_projects` | Create projects, assign staff, change billing terms (otherwise administrator-only). Enforced from feature 24 | false |
+| `can_approve_time` | Approve time entries before invoicing. Enforced from feature 27 | false |
+| `can_view_reports` | Workload and project reports without money figures; financial reports stay under `can_view_finance`. Enforced from feature 42 | false |
+
+The last four were added in feature 7 (2026-10-26) and are stored and editable
+now; until their features ship they open nothing. Each of those features must
+read its flag through `user.staff_can?` in its policies.
+
+Picking a job role in the staff forms pre-ticks its usual flags
+(`StaffMembership::ROLE_DEFAULT_FLAGS`: customer support gets
+`can_access_support`; bookkeeper gets `can_view_finance` and
+`can_manage_finance`). Roles never grant anything; only the saved flags do.
 
 Administrators have every capability implicitly. Staff management, agency
 settings, audit log and webhook/email logs are administrator-only and have no
@@ -229,7 +247,7 @@ store the requested path (validated as internal before redirecting back).
 |---|---|
 | Sign-in | Email and password, `rate_limit to: 10, within: 3.minutes` on `SessionsController#create` (generator default) |
 | No public sign-up | Staff created by administrators; clients by invitation (ADR-009) |
-| Invitation | Signed, purpose-scoped token valid 7 days, single use (invalidated by `invitation_accepted_at`) |
+| Invitation | Signed, purpose-scoped token valid 7 days, single use (invalidated by `invitation_accepted_at`), replaced on resend, and killed when a pending invitee is reactivated (resend to send a new one). Tokens are filtered from the "Started" request log line |
 | Password reset | Generator flow with generic responses; resets destroy all other sessions |
 | MFA | Emailed 6-digit code required for administrators on every new session before any `/admin` page loads (ADR-010): digest only, 10-minute expiry, 5 attempts, rate-limited resend |
 | Session expiry | 14 days of inactivity for staff and clients, 12 hours for administrators; absolute maximum 30 days (confirmed 2026-10-25) |
@@ -244,7 +262,7 @@ Written through `AuditLog.record!(action:, actor:, auditable:, ...)`.
 
 | Category | Events |
 |---|---|
-| Security | `session.created`, `session.failed`, `session.revoked`, `password.reset`, `mfa.code_sent`, `mfa.verified`, `mfa.failed`, `user.invited`, `user.deactivated` |
+| Security | `session.created`, `session.failed`, `session.revoked`, `password.reset`, `mfa.code_sent`, `mfa.verified`, `mfa.failed`, `user.invited` (also on resend, with `resent: true`), `user.invitation_accepted`, `user.deactivated`, `user.reactivated` |
 | Permissions | `staff.created`, `staff.permissions_changed`, `organization_membership.changed`, `project_membership.changed` |
 | Commercial | `proposal.issued`, `proposal.viewed`, `proposal.accepted`, `proposal.rejected`, `lead.converted`, `change_request.quoted`, `change_request.approved`, `milestone.approved`, `milestone.changes_requested` |
 | Financial | `invoice.issued`, `invoice.voided`, `payment.recorded`, `payment.allocated`, `payment.refunded`, `credit_note.issued`, `receipt.issued`, `stripe.event_failed`, `payment.unallocated` |

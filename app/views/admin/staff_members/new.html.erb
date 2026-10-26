@@ -1,0 +1,22 @@
+<% content_for :title, "Invite staff member · Nodeva Digital" %>
+<% content_for :page_title, "Staff" %>
+
+<div class="grid max-w-2xl gap-6">
+  <div>
+    <%= link_to "Back to staff", admin_staff_members_path, class: "link link-hover inline-flex min-h-11 items-center text-sm" %>
+    <h1 class="font-heading text-3xl font-semibold">Invite staff member</h1>
+    <p class="mt-1 text-sm text-base-content/70">We'll email them a link to choose a password. The link expires in 7 days.</p>
+  </div>
+
+  <%= render "components/card" do %>
+    <%= form_with model: @invite, url: admin_staff_members_path, class: "grid gap-4" do |form| %>
+      <%= form.error_summary %>
+      <%= form.text_field :name, label: "Name", required: true, autocomplete: "off" %>
+      <%= form.email_field :email_address, label: "Email address", required: true, autocomplete: "off" %>
+      <%= render "permission_fields", form: form %>
+      <div>
+        <%= render "components/button", label: "Send invitation", type: "submit" %>
+      </div>
+    <% end %>
+  <% end %>
+</div>

@@ -1,0 +1,22 @@
+<%# Role, job title and the staff flags (docs/authorization.md §2.1), shared by the invite and edit forms.
+    The administrator's own page passes flags: false: their role is fixed and they already have every permission.
+    Picking a role pre-ticks its usual flags (role-defaults controller); only the saved flags grant access. %>
+<%# locals: (form:, flags: true) -%>
+<div class="grid gap-4" data-controller="role-defaults"
+     data-role-defaults-flags-value="<%= StaffMembership::ROLE_DEFAULT_FLAGS.to_json %>">
+  <% if flags %>
+    <%= form.select :role, StaffMembership::ASSIGNABLE_ROLES.map { [ it.humanize, it ] },
+                    { label: "Role", hint: "A job label. Picking one ticks its usual permissions; access comes only from the permissions below." },
+                    { data: { role_defaults_target: "role", action: "role-defaults#apply" } } %>
+  <% end %>
+  <%= form.text_field :job_title, label: "Job title", autocomplete: "organization-title" %>
+
+  <% if flags %>
+    <fieldset class="grid gap-2">
+      <legend class="pb-1 text-sm font-semibold">Permissions</legend>
+      <% StaffMembersHelper::STAFF_PERMISSIONS.each do |flag, (label, hint)| %>
+        <%= form.check_box :"can_#{flag}", label: label, hint: hint %>
+      <% end %>
+    </fieldset>
+  <% end %>
+</div>

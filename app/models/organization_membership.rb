@@ -16,8 +16,18 @@ class OrganizationMembership < ApplicationRecord
   def approver? = owner? || super
 
   private
-    # ADR-024: one account is never both staff and a client contact.
+    # ADR-024: one account is never both staff and a client contact. For a saved
+    # user the check locks the user row first, so it serializes with a concurrent
+    # staff membership for the same user (StaffMembership does the same).
     def user_is_not_staff
-      errors.add(:user, "is a staff member and cannot belong to a client organisation") if user&.staff_membership.present?
+      return unless user
+
+      staff = if user.new_record?
+        user.staff_membership.present?
+      else
+        User.where(id: user_id).lock.pick(:id)
+        StaffMembership.exists?(user_id: user_id)
+      end
+      errors.add(:user, "is a staff member and cannot belong to a client organisation") if staff
     end
 end

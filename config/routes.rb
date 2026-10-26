@@ -17,9 +17,17 @@ Rails.application.routes.draw do
   end
 
   resources :passwords, path: "reset-password", param: :token, only: %i[ edit update ]
+  resources :invitations, param: :token, only: %i[ show update ]
 
   namespace :admin do
     root "dashboards#show"
+
+    resources :staff_members, path: "staff", only: %i[ index new create edit update ] do
+      scope module: :staff_members do
+        resource :deactivation, only: %i[ create destroy ]
+        resource :invitation, only: :create
+      end
+    end
   end
 
   namespace :client, path: "portal" do

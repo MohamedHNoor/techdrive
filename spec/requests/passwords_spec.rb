@@ -41,9 +41,9 @@ RSpec.describe "Passwords", type: :request do
     end
   end
 
-  describe "GET /passwords/:token/edit" do
+  describe "GET /reset-password/:token/edit" do
     it "shows the new-password form for a valid token" do
-      get edit_password_path(user.password_reset_token)
+      get "/reset-password/#{user.password_reset_token}/edit"
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("Choose a new password")
@@ -76,7 +76,7 @@ RSpec.describe "Passwords", type: :request do
     end
   end
 
-  describe "PUT /passwords/:token" do
+  describe "PUT /reset-password/:token" do
     def reset(password, confirmation = password, token: user.password_reset_token)
       put password_path(token), params: { user: { password: password, password_confirmation: confirmation } }
     end

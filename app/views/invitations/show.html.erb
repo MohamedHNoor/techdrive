@@ -1,0 +1,17 @@
+<% content_for :title, "Accept your invitation | Nodeva Digital" %>
+
+<h1 class="font-heading text-2xl font-semibold">Welcome, <%= @user.name %></h1>
+<p class="text-sm text-base-content/70">
+  Choose a password to finish setting up your account for <span class="font-medium"><%= @user.email_address %></span>.
+</p>
+
+<%= form_with model: @user, url: invitation_path(params[:token]), method: :patch, class: "grid gap-3" do |form| %>
+  <%= form.error_summary %>
+  <%= form.password_field :password, label: "Password", required: true, autocomplete: "new-password", maxlength: 72,
+                                     hint: "At least #{User::MINIMUM_PASSWORD_LENGTH} characters", value: nil %>
+  <%= form.password_field :password_confirmation, label: "Repeat password", required: true,
+                                                  autocomplete: "new-password", maxlength: 72, value: nil %>
+  <div class="mt-2">
+    <%= render "components/button", label: "Set password", type: "submit", class: "w-full" %>
+  </div>
+<% end %>

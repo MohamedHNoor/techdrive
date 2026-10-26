@@ -53,3 +53,25 @@ RSpec.describe OrganizationMembership do
     expect(membership.errors[:user]).to be_present
   end
 end
+
+RSpec.describe OrganizationMembership, "and staff memberships (ADR-024)" do
+  it "sees a staff membership saved after the user was loaded" do
+    user = create(:user)
+    user.staff_membership
+    create(:staff_membership, user: User.find(user.id))
+
+    expect(build(:organization_membership, user: user)).not_to be_valid
+  end
+
+  it "locks the user row before checking" do
+    user = create(:user)
+    statements = []
+    collector = ->(*, payload) { statements << payload[:sql] }
+
+    ActiveSupport::Notifications.subscribed(collector, "sql.active_record") { create(:organization_membership, user: user) }
+
+    lock = statements.index { it.match?(/FROM "users".*FOR UPDATE/m) }
+    check = statements.index { it.include?(%(FROM "staff_memberships")) }
+    expect(lock).to be < check
+  end
+end

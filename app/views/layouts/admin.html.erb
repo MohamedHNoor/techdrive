@@ -7,8 +7,10 @@
 
   <% unless content_for?(:sidebar) %>
     <% content_for :sidebar do %>
-      <%= render "components/sidebar_nav", current: ("Dashboard" if current_page?(admin_root_path)),
+      <% current = ("Dashboard" if current_page?(admin_root_path)) || ("Staff" if controller_path.start_with?("admin/staff_members")) %>
+      <%= render "components/sidebar_nav", current: current,
                  groups: [ [ nil, [ [ "Dashboard", admin_root_path, "home" ],
+                                    ([ "Staff", admin_staff_members_path, "team" ] if Current.user && policy([ :admin, StaffMembership ]).index?),
                                     ([ "Styleguide", admin_styleguide_path, "layout" ] if Rails.env.local? && Current.user&.admin?) ].compact ] ] %>
     <% end %>
   <% end %>

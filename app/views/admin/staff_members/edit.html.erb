@@ -1,0 +1,46 @@
+<% user = @staff_membership.user %>
+<% staff_policy = policy([ :admin, @staff_membership ]) %>
+<% content_for :title, "#{user.name} · Staff · Nodeva Digital" %>
+<% content_for :page_title, "Staff" %>
+
+<div class="grid max-w-2xl gap-6">
+  <div>
+    <%= link_to "Back to staff", admin_staff_members_path, class: "link link-hover inline-flex min-h-11 items-center text-sm" %>
+    <div class="flex flex-wrap items-center gap-3">
+      <h1 class="font-heading text-3xl font-semibold"><%= user.name %></h1>
+      <%= status_badge user.account_status %>
+    </div>
+    <p class="mt-1 text-sm text-base-content/70"><%= user.email_address %></p>
+    <% if @staff_membership.admin? %>
+      <p class="mt-1 text-sm">Administrator · every permission</p>
+    <% end %>
+  </div>
+
+  <%= render "components/card" do %>
+    <%= form_with model: @staff_membership, scope: :staff_member, url: admin_staff_member_path(@staff_membership),
+                  method: :patch, class: "grid gap-4" do |form| %>
+      <%= form.error_summary %>
+      <%= render "permission_fields", form: form, flags: !@staff_membership.admin? %>
+      <div>
+        <%= render "components/button", label: "Save changes", type: "submit" %>
+      </div>
+    <% end %>
+  <% end %>
+
+  <% if staff_policy.resend_invitation? || staff_policy.deactivate? || staff_policy.reactivate? %>
+    <%= render "components/card", title: "Account" do %>
+      <div class="flex flex-wrap gap-3">
+        <% if staff_policy.resend_invitation? %>
+          <%= button_to "Resend invitation", admin_staff_member_invitation_path(@staff_membership), class: "btn btn-outline" %>
+        <% end %>
+        <% if staff_policy.deactivate? %>
+          <%= button_to "Deactivate", admin_staff_member_deactivation_path(@staff_membership), class: "btn btn-error btn-outline",
+                        form: { data: { turbo_confirm: "Deactivate #{user.name}? They will be signed out everywhere and can't sign in until reactivated." } } %>
+        <% end %>
+        <% if staff_policy.reactivate? %>
+          <%= button_to "Reactivate", admin_staff_member_deactivation_path(@staff_membership), method: :delete, class: "btn btn-outline" %>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+</div>

@@ -92,12 +92,16 @@ Index: `(user_id, last_active_at)`.
 | Column | Type | Rules |
 |---|---|---|
 | user_id | uuid ! | FK -> users, U |
-| role | string ! | `admin`, `staff` |
+| role | string ! | `admin` (exactly one, from `nodeva:create_admin`), `staff`, `developer`, `customer_support`, `bookkeeper`; job roles are labels only |
 | job_title | string | |
 | can_manage_leads | boolean ! | default false (A-04) |
 | can_manage_content | boolean ! | default false |
 | can_view_finance | boolean ! | default false |
 | can_manage_finance | boolean ! | default false; check: implies `can_view_finance` |
+| can_access_support | boolean ! | default false |
+| can_manage_projects | boolean ! | default false |
+| can_approve_time | boolean ! | default false |
+| can_view_reports | boolean ! | default false |
 | deactivated_at | timestamptz | |
 
 ### client_organizations (P1 minimal, P3 complete)

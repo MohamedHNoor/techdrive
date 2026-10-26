@@ -1,6 +1,8 @@
 class User < ApplicationRecord
   MINIMUM_PASSWORD_LENGTH = 8
 
+  INVITATION_LIFETIME = 7.days
+
   has_secure_password
   has_many :sessions, dependent: :destroy
   has_one :staff_membership
@@ -9,6 +11,12 @@ class User < ApplicationRecord
 
   scope :active, -> { where(deactivated_at: nil) }
 
+  # Single use and replaced on resend: accepting or resending changes the
+  # embedded values, which invalidates every earlier link.
+  generates_token_for :invitation, expires_in: INVITATION_LIFETIME do
+    [ invitation_sent_at, invitation_accepted_at ]
+  end
+
   normalizes :email_address, with: ->(e) { e.strip.downcase }
 
   validates :name, presence: true
@@ -16,25 +24,52 @@ class User < ApplicationRecord
     uniqueness: { case_sensitive: false }
   validates :time_zone, inclusion: { in: ActiveSupport::TimeZone::MAPPING.values.uniq }
   validates :password, length: { minimum: MINIMUM_PASSWORD_LENGTH }, allow_nil: true
-  # has_secure_password ignores a blank password on update; a reset must set one.
-  validates :password, presence: true, on: :password_reset
+  # has_secure_password ignores a blank password on update; a reset or an
+  # accepted invitation must set one.
+  validates :password, presence: true, on: %i[ password_reset invitation ]
 
-  STAFF_FLAGS = %i[ manage_leads manage_content view_finance manage_finance ].freeze
+  # docs/authorization.md §2.1. The last four are enforced by the features that build their screens.
+  STAFF_FLAGS = %i[ manage_leads manage_content view_finance manage_finance
+                   access_support manage_projects approve_time view_reports ].freeze
 
   def deactivated? = deactivated_at.present?
   def active? = !deactivated?
+  def invitation_pending? = invitation_accepted_at.nil?
+
+  def account_status
+    if deactivated? then "deactivated"
+    elsif invitation_pending? then "invited"
+    else "active"
+    end
+  end
 
   # Saves the new password, ends every session and records the reset together;
   # returns false with errors when the password is invalid.
   def reset_password(password:, password_confirmation:)
     self.password = password
     self.password_confirmation = password_confirmation
+    # Choosing a password from the emailed link proves the address, as an invitation would.
+    self.invitation_accepted_at ||= Time.current
 
     transaction do
       next false unless save(context: :password_reset)
 
       sessions.destroy_all
       AuditLog.record!(action: "password.reset", actor: self, auditable: self)
+      true
+    end
+  end
+
+  # Sets the invitee's first password; returns false with errors when it is invalid.
+  def accept_invitation(password:, password_confirmation:)
+    self.password = password
+    self.password_confirmation = password_confirmation
+    self.invitation_accepted_at = Time.current
+
+    transaction do
+      next false unless save(context: :invitation)
+
+      AuditLog.record!(action: "user.invitation_accepted", actor: self, auditable: self)
       true
     end
   end
@@ -50,10 +85,27 @@ class User < ApplicationRecord
     end
   end
 
+  # A second call changes nothing. A pending invitation's link stays dead: the
+  # cleared sent time no longer matches it, so the administrator resends a new one.
+  def reactivate!(by:)
+    return if active?
+
+    transaction do
+      update!(deactivated_at: nil, invitation_sent_at: (invitation_sent_at unless invitation_pending?))
+      AuditLog.record!(action: "user.reactivated", actor: by, auditable: self)
+    end
+  end
+
   # Roles need an active account and an active membership (docs/authorization.md §2).
   def staff? = active? && staff_membership&.active? == true
   def admin? = staff? && staff_membership.admin?
-  def client? = active? && active_organization_memberships.exists?
+  # Memoized: the portal gate and every portal policy ask this in one request.
+  def client? = @client.nil? ? (@client = active? && active_organization_memberships.exists?) : @client
+
+  def reload(...)
+    @client = nil
+    super
+  end
 
   # Administrators have every capability; staff need the flag.
   def staff_can?(flag)

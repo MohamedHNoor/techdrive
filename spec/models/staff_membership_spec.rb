@@ -22,8 +22,7 @@ RSpec.describe StaffMembership do
   it "defaults every capability flag to false" do
     membership = StaffMembership.new
 
-    expect(membership.attributes.values_at("can_manage_leads", "can_manage_content", "can_view_finance", "can_manage_finance"))
-      .to all(be(false))
+    expect(membership.attributes.values_at(*User::STAFF_FLAGS.map { "can_#{it}" })).to all(be(false))
   end
 
   describe "finance flags" do
@@ -66,5 +65,73 @@ RSpec.describe StaffMembership do
     existing = create(:staff_membership)
 
     expect(build(:staff_membership, user: existing.user)).not_to be_valid
+  end
+
+  it "stores a blank job title as nil" do
+    expect(build(:staff_membership, job_title: "  ").job_title).to be_nil
+    expect(build(:staff_membership, job_title: " Designer ").job_title).to eq("Designer")
+  end
+
+  describe "staff management context" do
+    it "accepts each job role" do
+      StaffMembership::ASSIGNABLE_ROLES.each do |role|
+        expect(build(:staff_membership, role: role).valid?(:staff_management)).to be(true)
+      end
+    end
+
+    it "refuses making someone the administrator" do
+      membership = create(:staff_membership, role: "staff")
+      membership.role = "admin"
+
+      expect(membership.valid?(:staff_management)).to be(false)
+      expect(membership.errors[:role]).to include("is not included in the list")
+    end
+
+    it "lets the administrator's own membership save other changes" do
+      membership = create(:staff_membership, role: "admin")
+      membership.job_title = "Founder"
+
+      expect(membership.valid?(:staff_management)).to be(true)
+    end
+  end
+
+  it "labels the roles for display" do
+    expect(StaffMembership.new(role: "admin").role_label).to eq("Administrator")
+    expect(StaffMembership.new(role: "customer_support").role_label).to eq("Customer support")
+  end
+
+  it "has role defaults for exactly the assignable roles, using known flags" do
+    expect(StaffMembership::ROLE_DEFAULT_FLAGS.keys).to eq(StaffMembership::ASSIGNABLE_ROLES)
+    expect(StaffMembership::ROLE_DEFAULT_FLAGS.values.flatten.map(&:to_sym)).to all(be_in(User::STAFF_FLAGS))
+  end
+
+  it "grants each newer flag through staff_can?" do
+    user = create(:user, :staff)
+    user.staff_membership.update!(can_approve_time: true)
+
+    expect(user.staff_can?(:approve_time)).to be(true)
+    expect(user.staff_can?(:view_reports)).to be(false)
+  end
+end
+
+RSpec.describe StaffMembership, "and client memberships (ADR-024)" do
+  it "sees a client membership saved after the user was loaded" do
+    user = create(:user)
+    user.organization_memberships.load
+    create(:organization_membership, user: User.find(user.id))
+
+    expect(build(:staff_membership, user: user)).not_to be_valid
+  end
+
+  it "locks the user row before checking" do
+    user = create(:user)
+    statements = []
+    collector = ->(*, payload) { statements << payload[:sql] }
+
+    ActiveSupport::Notifications.subscribed(collector, "sql.active_record") { create(:staff_membership, user: user) }
+
+    lock = statements.index { it.match?(/FROM "users".*FOR UPDATE/m) }
+    check = statements.index { it.include?(%(FROM "organization_memberships")) }
+    expect(lock).to be < check
   end
 end
