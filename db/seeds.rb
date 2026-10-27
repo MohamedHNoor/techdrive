@@ -26,5 +26,6 @@ OrganizationMembership.find_or_create_by!(user: client, client_organization: org
 
 SiteSetting.instance
 Page.ensure_system_pages!
+Service.seed_defaults!
 
 puts "Seeded admin@example.test, staff@example.test and client@example.test (password: #{DEVELOPMENT_PASSWORD})."

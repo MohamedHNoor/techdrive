@@ -1,0 +1,31 @@
+<% content_for :title, "Services · Nodeva Digital" %>
+<% if (description = SiteSetting.current.default_seo_description).present? %>
+  <% content_for :head, tag.meta(name: "description", content: description) %>
+<% end %>
+
+<div class="mx-auto grid max-w-[1200px] gap-10 px-4 py-16 md:px-6">
+  <h1 class="font-heading text-4xl font-semibold md:text-5xl">Services</h1>
+
+  <% if @services.any? %>
+    <ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-label="Services">
+      <% @services.each do |service| %>
+        <li class="flex flex-col overflow-hidden rounded-box border border-base-content/10 bg-base-200">
+          <% if service.image.attached? %>
+            <div class="aspect-video overflow-hidden bg-base-300">
+              <%= image_tag url_for(service.image), alt: service.image_alt, loading: "lazy", class: "size-full object-cover" %>
+            </div>
+          <% end %>
+          <div class="flex flex-1 flex-col gap-3 p-6">
+            <h2 class="break-words font-heading text-xl font-semibold"><%= service.name %></h2>
+            <p class="text-base-content/80"><%= service.summary %></p>
+            <%= link_to service_path(service.slug), class: "link link-primary mt-auto inline-flex min-h-11 items-center font-medium" do %>
+              Read more<span class="sr-only"> about <%= service.name %></span>
+            <% end %>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="text-lg text-base-content/80">Our services will be listed here soon.</p>
+  <% end %>
+</div>

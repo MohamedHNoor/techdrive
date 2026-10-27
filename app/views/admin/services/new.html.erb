@@ -1,0 +1,12 @@
+<% content_for :title, "Add service · Nodeva Digital" %>
+<% content_for :page_title, "Services" %>
+
+<div class="grid w-full max-w-3xl gap-6">
+  <div>
+    <%= link_to "All services", admin_services_path, class: "link link-hover inline-flex min-h-11 items-center text-sm" %>
+    <h1 class="font-heading text-3xl font-semibold">Add service</h1>
+  </div>
+  <%= render "components/card" do %>
+    <%= render "form", service: @service %>
+  <% end %>
+</div>

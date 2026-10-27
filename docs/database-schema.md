@@ -247,18 +247,21 @@ system pages are created by the `create_pages` migration and by
 ### services
 | Column | Type | Rules |
 |---|---|---|
-| name | string ! | |
+| name | string ! | at most 80 |
 | slug | string ! | U |
-| summary | string ! | |
-| description | rich text | `has_rich_text :description` (no column) |
-| image_alt | string | |
+| summary | string ! | default `''`; at most 200; required to publish |
+| description | rich text | `has_rich_text :description` (no column); required to publish |
+| image_alt | string | at most 250; required when there is an image, cleared without one |
 | position | integer ! | |
 | status | string ! | `draft`, `published` |
 | published_at | timestamptz | |
-| seo_title, seo_description | string | |
+| seo_title, seo_description | string | at most 70 and 160 |
 
-`has_one_attached :image` (public service). Seeded with the seven PRD service
-names as **drafts** with no descriptions (content is the agency's to write).
+Index on `(status, position)`. `has_one_attached :image` (public service, checked
+by `PublicImage`). A published service must have a summary and a description;
+drafts may have neither. The migration inserts the seven PRD service names as
+**drafts** with no summary or description (content is the agency's to write);
+`Service.seed_defaults!` does the same for a schema-loaded database with no services.
 
 ### portfolio_projects
 | Column | Type | Rules |

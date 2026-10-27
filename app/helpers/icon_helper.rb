@@ -8,6 +8,7 @@ module IconHelper
     "doc" => '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>',
     "users" => '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5a3 3 0 010 6M21 20c0-2.5-1.5-4.6-3.5-5.5"/>',
     "folder" => '<path d="M3 6h6l2 2h10v11H3z"/>',
+    "briefcase" => '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M3 13h18"/>',
     "check" => '<path d="M4 12l5 5L20 6"/>',
     "chat" => '<path d="M4 5h16v11H9l-5 4z"/>',
     "receipt" => '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',

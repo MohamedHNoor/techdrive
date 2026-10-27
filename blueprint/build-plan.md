@@ -29,7 +29,7 @@ Do not renumber completed features; their archived specs refer to those IDs.
 
 - [x] 10. **CMS foundation** - Active Storage, publish/draft, slugs, ordering, Action Text rich text, site settings, media library [P2-01 to P2-05]
 - [x] 11. **Pages, sections and navigation** - editable pages and homepage sections, header and footer links [P2-06, P2-07]
-- [ ] 12. **Services** - admin-managed services with images and SEO, public index and detail [P2-08]
+- [x] 12. **Services** - admin-managed services with images and SEO, public index and detail [P2-08]
 - [ ] 13. **Portfolio and case studies** - entries with gallery, technologies and SEO, public portfolio and case study pages [P2-09]
 - [ ] 14. **Testimonials and FAQs** - permission-gated testimonials, FAQs [P2-10, P2-11]
 - [ ] 15. **Public site pages and SEO** - homepage assembly with hidden empty sections, about, process, pricing, privacy, terms, meta tags, sitemap, image variants [P2-12, P2-13, P2-18, P2-19]

@@ -3,6 +3,7 @@ Rails.application.routes.draw do
 
   scope module: :public do
     root "pages#home"
+    resources :services, only: %i[ index show ], param: :slug
   end
 
   controller :sessions do
@@ -50,6 +51,12 @@ Rails.application.routes.draw do
           resource :publication, only: %i[ create destroy ]
           resource :position, only: :update
         end
+      end
+    end
+    resources :services, only: %i[ index new create edit update destroy ] do
+      scope module: :services do
+        resource :publication, only: %i[ create destroy ]
+        resource :position, only: :update
       end
     end
     resources :navigation_links, only: %i[ index new create edit update destroy ] do

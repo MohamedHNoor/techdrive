@@ -4,16 +4,18 @@ RSpec.describe "Admin content publishing and ordering", type: :request do
   let(:page) { create(:page) }
   let(:section) { create(:page_section, page:) }
   let(:link) { create(:navigation_link) }
+  let(:service) { create(:service) }
 
   def publish_path_for(record)
     case record
     when Page then admin_page_publication_path(record)
     when PageSection then admin_page_section_publication_path(record.page, record)
     when NavigationLink then admin_navigation_link_publication_path(record)
+    when Service then admin_service_publication_path(record)
     end
   end
 
-  { "page" => :page, "section" => :section, "navigation link" => :link }.each do |name, record_name|
+  { "page" => :page, "section" => :section, "navigation link" => :link, "service" => :service }.each do |name, record_name|
     describe "a #{name}" do
       let(:record) { public_send(record_name) }
 

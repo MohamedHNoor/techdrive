@@ -1,0 +1,38 @@
+<%# locals: (service:, stored_image: nil) -%>
+<%= form_with model: service, url: service.persisted? ? admin_service_path(service) : admin_services_path, class: "grid gap-4" do |form| %>
+  <%= form.error_summary %>
+
+  <%= form.text_field :name, required: true, maxlength: 80 %>
+  <%= form.text_field :slug, label: "Address", maxlength: 100, autocomplete: "off",
+                             hint: service.persisted? ? "The page is at /services/#{service.slug_was}. Changing this changes the page address." :
+                                                        "Leave empty to make it from the name, like /services/business-websites." %>
+  <%= form.text_area :summary, rows: 2, maxlength: 200, hint: "One or two sentences for the services list. Needed to publish." %>
+  <%= form.rich_textarea :description, hint: "The full service page. Needed to publish." %>
+
+  <fieldset class="grid gap-4 rounded-box border border-base-content/10 p-4">
+    <legend class="px-1 font-semibold">Image</legend>
+    <% if stored_image&.attached? %>
+      <div class="overflow-hidden rounded-box border border-base-content/10 bg-base-200">
+        <%= image_tag url_for(stored_image), alt: "Current image", class: "max-h-64 w-full object-contain" %>
+      </div>
+    <% end %>
+    <%= form.file_field :image, label: stored_image&.attached? ? "Replace image" : "Image",
+                                accept: PublicImage::CONTENT_TYPES.join(","),
+                                hint: "Optional. PNG, JPEG, WebP or GIF, up to 10 MB.#{" Leave empty to keep the current image." if stored_image&.attached?}" %>
+    <%= form.text_field :image_alt, label: "Image alt text", maxlength: 250,
+                                    hint: "Describe the image for people who can't see it. Needed when there is an image." %>
+    <% if stored_image&.attached? %>
+      <%= form.check_box :remove_image, label: "Remove image", hint: "Ignored when you choose a new image." %>
+    <% end %>
+  </fieldset>
+
+  <%= form.text_field :seo_title, label: "Search title", maxlength: 70,
+                                  hint: "Shown in search results and the browser tab. Up to 70 characters; the name is used when empty." %>
+  <%= form.text_area :seo_description, label: "Search description", rows: 2, maxlength: 160,
+                                       hint: "Shown under the title in search results. Up to 160 characters; the summary is used when empty." %>
+
+  <div class="flex flex-wrap gap-3">
+    <%= render "components/button", label: service.persisted? ? "Save service" : "Add service", type: "submit" %>
+    <%= render "components/button", label: "Cancel", href: admin_services_path, variant: "ghost" %>
+  </div>
+<% end %>

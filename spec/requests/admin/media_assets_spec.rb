@@ -107,6 +107,21 @@ RSpec.describe "Admin media library", type: :request do
       expect(other.file.blob.attachments.count).to eq(1)
     end
 
+    it "refuses a forged string in place of a file with the form errors" do
+      expect { post admin_media_assets_path, params: { media_asset: { title: "x", alt_text: "y", file: "garbage" } } }
+        .not_to change(ActiveStorage::Blob, :count)
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(html.at("[role=alert]").text).to include("File must be a PNG, JPEG, WebP or GIF image")
+      expect(MediaAsset.count).to eq(0)
+
+      asset = create(:media_asset)
+      blob = asset.file.blob
+      patch admin_media_asset_path(asset), params: { media_asset: { file: "garbage" } }
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(html.at("[role=alert]").text).to include("File must be a PNG, JPEG, WebP or GIF image")
+      expect(asset.reload.file.blob).to eq(blob)
+    end
+
     it "gives 404 for an unknown image" do
       get edit_admin_media_asset_path(SecureRandom.uuid)
       expect(response).to have_http_status(:not_found)
