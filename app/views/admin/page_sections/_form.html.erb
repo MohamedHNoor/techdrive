@@ -1,0 +1,55 @@
+<%# Section editor: only the fields PageSection::KINDS lists for this kind. %>
+<%# locals: (page:, section:) -%>
+<%= form_with model: section, scope: :page_section,
+              url: section.persisted? ? admin_page_section_path(page, section) : admin_page_sections_path(page, kind: section.kind),
+              method: section.persisted? ? :patch : :post, class: "grid gap-4" do |form| %>
+  <%= form.error_summary %>
+
+  <% if section.uses?(:heading) %>
+    <%= form.text_field :heading, required: section.kind != "text", maxlength: 120,
+                                  hint: ("Optional for text sections." if section.kind == "text") %>
+  <% end %>
+  <% if section.uses?(:subheading) %>
+    <%= form.text_area :subheading, label: "Short text", rows: 2, maxlength: 300 %>
+  <% end %>
+  <% if section.uses?(:body) %>
+    <%= form.rich_text_area :body, label: "Text", hint: "Headings, lists and links. Images come from the media library." %>
+  <% end %>
+
+  <% [ [ :cta, "Button" ], [ :secondary_cta, "Second button" ] ].each do |field, name| %>
+    <% next unless section.uses?(field) %>
+    <% label_attribute, url_attribute = PageSection::CTA_PAIRS.fetch(field) %>
+    <fieldset class="grid gap-3 rounded-box border border-base-content/10 p-4">
+      <legend class="px-1 font-medium"><%= name %></legend>
+      <%= form.text_field label_attribute, label: "#{name} label", maxlength: 40 %>
+      <%= form.text_field url_attribute, label: "#{name} link", maxlength: 255, inputmode: "url",
+                                         hint: "A path like /contact or a full https:// address." %>
+    </fieldset>
+  <% end %>
+
+  <% if section.uses?(:media_asset) %>
+    <%= form.select :media_asset_id, MediaAsset.newest_first.pluck(:title, :id), { include_blank: "No image", label: "Image",
+                    hint: "Shown on desktop screens only. Upload images in the media library." } %>
+  <% end %>
+
+  <% if section.uses?(:items) %>
+    <fieldset id="<%= form.field_id(:items) %>" tabindex="-1" class="grid gap-4 focus:outline-none">
+      <legend class="font-medium">Items</legend>
+      <p class="text-sm text-base-content/70">Up to <%= PageSection::MAX_ITEMS %>. Leave a row empty to skip it.</p>
+      <% section.item_rows.each_with_index do |item, index| %>
+        <div class="grid gap-3 rounded-box border border-base-content/10 p-4" role="group" aria-labelledby="item-<%= index %>-heading">
+          <p id="item-<%= index %>-heading" class="text-sm font-medium">Item <%= index + 1 %></p>
+          <%= form.fields_for :item_rows, nil, index: do |row| %>
+            <%= row.text_field :title, label: "Item #{index + 1} title", maxlength: 80, value: item["title"] %>
+            <%= row.text_area :description, label: "Item #{index + 1} description", rows: 2, maxlength: 300, value: item["description"] %>
+          <% end %>
+        </div>
+      <% end %>
+    </fieldset>
+  <% end %>
+
+  <div class="flex flex-wrap gap-3">
+    <%= render "components/button", label: section.persisted? ? "Save section" : "Add section", type: "submit" %>
+    <%= render "components/button", label: "Cancel", href: edit_admin_page_path(page, anchor: "sections"), variant: "ghost" %>
+  </div>
+<% end %>

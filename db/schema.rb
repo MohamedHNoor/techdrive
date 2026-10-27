@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_27_051924) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_27_054910) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -98,6 +98,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_27_051924) do
     t.index ["uploaded_by_id"], name: "index_media_assets_on_uploaded_by_id"
   end
 
+  create_table "navigation_links", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "location", null: false
+    t.string "label", null: false
+    t.string "url", null: false
+    t.integer "position", null: false
+    t.boolean "new_tab", default: false, null: false
+    t.string "status", default: "draft", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["location", "position"], name: "index_navigation_links_on_location_and_position"
+    t.check_constraint "location::text = ANY (ARRAY['header'::character varying, 'footer'::character varying]::text[])", name: "navigation_links_location_check"
+    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'published'::character varying]::text[])", name: "navigation_links_status_check"
+  end
+
   create_table "organization_memberships", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "user_id", null: false
     t.uuid "client_organization_id", null: false
@@ -110,6 +124,41 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_27_051924) do
     t.index ["client_organization_id", "role"], name: "idx_on_client_organization_id_role_873c5d4191"
     t.index ["user_id", "client_organization_id"], name: "idx_on_user_id_client_organization_id_6c363ad9b0", unique: true
     t.check_constraint "role::text = ANY (ARRAY['owner'::character varying, 'collaborator'::character varying]::text[])", name: "organization_memberships_role_check"
+  end
+
+  create_table "page_sections", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "page_id", null: false
+    t.string "kind", null: false
+    t.integer "position", null: false
+    t.string "status", default: "draft", null: false
+    t.string "heading"
+    t.string "subheading"
+    t.string "cta_label"
+    t.string "cta_url"
+    t.string "secondary_cta_label"
+    t.string "secondary_cta_url"
+    t.uuid "media_asset_id"
+    t.jsonb "items", default: [], null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["media_asset_id"], name: "index_page_sections_on_media_asset_id"
+    t.index ["page_id", "position"], name: "index_page_sections_on_page_id_and_position"
+    t.check_constraint "kind::text = ANY (ARRAY['hero'::character varying, 'intro'::character varying, 'highlights'::character varying, 'services'::character varying, 'featured_portfolio'::character varying, 'process_steps'::character varying, 'reasons'::character varying, 'testimonials'::character varying, 'faqs'::character varying, 'cta'::character varying, 'text'::character varying]::text[])", name: "page_sections_kind_check"
+    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'published'::character varying]::text[])", name: "page_sections_status_check"
+  end
+
+  create_table "pages", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "slug", null: false
+    t.string "title", null: false
+    t.string "status", default: "draft", null: false
+    t.datetime "published_at"
+    t.string "seo_title"
+    t.string "seo_description"
+    t.boolean "system", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["slug"], name: "index_pages_on_slug", unique: true
+    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'published'::character varying]::text[])", name: "pages_status_check"
   end
 
   create_table "sessions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -186,6 +235,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_27_051924) do
   add_foreign_key "media_assets", "users", column: "uploaded_by_id", on_delete: :restrict
   add_foreign_key "organization_memberships", "client_organizations"
   add_foreign_key "organization_memberships", "users"
+  add_foreign_key "page_sections", "media_assets", on_delete: :restrict
+  add_foreign_key "page_sections", "pages", on_delete: :cascade
   add_foreign_key "sessions", "users", on_delete: :cascade
   add_foreign_key "staff_memberships", "users"
 end

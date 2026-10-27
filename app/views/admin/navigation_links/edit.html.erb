@@ -1,0 +1,12 @@
+<% content_for :title, "Edit link · Nodeva Digital" %>
+<% content_for :page_title, "Navigation" %>
+
+<div class="grid w-full max-w-2xl gap-6">
+  <div>
+    <%= link_to "All links", admin_navigation_links_path, class: "link link-hover inline-flex min-h-11 items-center text-sm" %>
+    <h1 class="font-heading text-3xl font-semibold">Edit link</h1>
+  </div>
+  <%= render "components/card" do %>
+    <%= render "form", navigation_link: @navigation_link %>
+  <% end %>
+</div>

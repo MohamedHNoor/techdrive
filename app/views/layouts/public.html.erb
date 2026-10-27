@@ -18,12 +18,13 @@
           <%= render "layouts/shared/logo" %>
         <% end %>
 
-        <nav aria-label="Primary" class="ml-10 hidden gap-6 lg:flex">
-          <% public_nav_links.each do |label, path| %>
-            <%= link_to label, path, class: "text-sm font-medium text-base-content/80 hover:text-primary aria-[current=page]:text-primary",
-                                     aria: { current: (current_page?(path) ? "page" : nil) } %>
-          <% end %>
-        </nav>
+        <% if public_nav_links.any? %>
+          <nav aria-label="Primary" class="ml-10 hidden gap-6 lg:flex">
+            <% public_nav_links.each do |link| %>
+              <%= public_link_to link, class: "text-sm font-medium text-base-content/80 hover:text-primary aria-[current=page]:text-primary" %>
+            <% end %>
+          </nav>
+        <% end %>
 
         <div class="ml-auto flex items-center gap-1">
           <%= render "layouts/shared/theme_toggle", theme: theme %>
@@ -51,14 +52,16 @@
           </button>
         </div>
 
-        <ul class="mt-2">
-          <% public_nav_links.each_with_index do |(label, path), index| %>
-            <li class="nav-item" style="--stagger: <%= 80 + index * 40 %>ms">
-              <%= link_to label, path, class: "flex min-h-13 items-center justify-between border-b border-base-content/10 font-medium aria-[current=page]:text-primary",
-                                       aria: { current: (current_page?(path) ? "page" : nil) }, data: { action: "drawer#follow" } %>
-            </li>
-          <% end %>
-        </ul>
+        <% if public_nav_links.any? %>
+          <ul class="mt-2">
+            <% public_nav_links.each_with_index do |link, index| %>
+              <li class="nav-item" style="--stagger: <%= 80 + index * 40 %>ms">
+                <%= public_link_to link, class: "flex min-h-13 items-center justify-between border-b border-base-content/10 font-medium aria-[current=page]:text-primary",
+                                         data: { action: "drawer#follow" } %>
+              </li>
+            <% end %>
+          </ul>
+        <% end %>
 
         <p class="mt-auto pt-6 text-center text-xs text-base-content/70">Digital products. Built to perform.</p>
       </nav>
@@ -73,14 +76,61 @@
 
     <footer class="pb-8 pt-12 text-sm" style="background: var(--footer-bg); color: var(--footer-muted)">
       <div class="mx-auto grid max-w-[1200px] gap-8 px-4 md:px-6" data-controller="reveal">
-        <div>
-          <%= link_to root_path, class: "inline-flex min-h-11 items-center", style: "color: var(--footer-text)", aria: { label: "Nodeva Digital home" } do %>
-            <%= render "layouts/shared/logo" %>
+        <% settings = SiteSetting.current %>
+        <div class="grid gap-8 md:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))]">
+          <div>
+            <%= link_to root_path, class: "inline-flex min-h-11 items-center", style: "color: var(--footer-text)", aria: { label: "#{settings.agency_name} home" } do %>
+              <%= render "layouts/shared/logo" %>
+            <% end %>
+            <p class="mt-3 max-w-[22rem]"><%= settings.tagline.presence || "Digital products. Built to perform." %></p>
+            <% if settings.footer_text.present? %>
+              <p class="mt-3 max-w-[22rem] whitespace-pre-line"><%= settings.footer_text %></p>
+            <% end %>
+          </div>
+          <% if public_footer_links.any? %>
+            <nav aria-labelledby="footer-links-heading">
+              <h2 id="footer-links-heading" class="font-heading text-sm font-semibold" style="color: var(--footer-text)">Explore</h2>
+              <ul class="mt-2">
+                <% public_footer_links.each do |link| %>
+                  <li><%= public_link_to link, class: "inline-flex min-h-11 items-center underline-offset-4 hover:underline" %></li>
+                <% end %>
+              </ul>
+            </nav>
           <% end %>
-          <p class="mt-3 max-w-[22rem]">Digital products. Built to perform.</p>
+          <% if settings.contact_email.present? || settings.phone.present? || settings.address.present? %>
+            <div>
+              <h2 class="font-heading text-sm font-semibold" style="color: var(--footer-text)">Contact</h2>
+              <ul class="mt-2">
+                <% if settings.contact_email.present? %>
+                  <li><%= mail_to settings.contact_email, class: "inline-flex min-h-11 items-center break-all underline-offset-4 hover:underline" %></li>
+                <% end %>
+                <% if settings.phone.present? %>
+                  <li><%= link_to settings.phone, "tel:#{settings.phone.gsub(/[^\d+]/, "")}", class: "inline-flex min-h-11 items-center underline-offset-4 hover:underline" %></li>
+                <% end %>
+                <% if settings.address.present? %>
+                  <li><address class="mt-2 whitespace-pre-line not-italic"><%= settings.address %></address></li>
+                <% end %>
+              </ul>
+            </div>
+          <% end %>
+          <% if settings.social_links.any? %>
+            <div>
+              <h2 class="font-heading text-sm font-semibold" style="color: var(--footer-text)">Follow</h2>
+              <ul class="mt-2">
+                <% settings.social_links.each do |social| %>
+                  <li>
+                    <%= link_to social["url"], target: "_blank", rel: "noopener noreferrer me",
+                                               class: "inline-flex min-h-11 items-center underline-offset-4 hover:underline" do %>
+                      <%= SiteSetting::SOCIAL_LABELS.fetch(social["network"], social["network"]) %><span class="sr-only"> (opens in a new tab)</span>
+                    <% end %>
+                  </li>
+                <% end %>
+              </ul>
+            </div>
+          <% end %>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-4 border-t pt-6" style="border-color: var(--footer-border)">
-          <p>&copy; <%= Date.current.year %> Nodeva Digital</p>
+          <p>&copy; <%= Date.current.year %> <%= settings.agency_name %></p>
           <% if authenticated? %>
             <%= button_to "Sign out", logout_path, method: :delete, form_class: "inline",
                           class: "inline-flex min-h-11 cursor-pointer items-center underline-offset-4 hover:underline",

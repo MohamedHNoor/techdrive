@@ -113,6 +113,29 @@ RSpec.describe "Admin media library", type: :request do
     end
   end
 
+  it "refuses to delete an image that a section uses" do
+    sign_in_as(world.admin)
+    asset = create(:media_asset)
+    create(:page_section, kind: "hero", heading: "Hero", media_asset: asset)
+
+    expect { delete admin_media_asset_path(asset) }.not_to change(MediaAsset, :count)
+    expect(response).to redirect_to(admin_media_assets_path)
+    expect(flash[:alert]).to eq("This image is used by 1 section. Choose another image there first.")
+    expect(asset.reload.file).to be_attached
+  end
+
+  it "refuses cleanly when a section picks the image during the delete" do
+    sign_in_as(world.admin)
+    asset = create(:media_asset)
+    allow(PageSection).to receive(:where).and_call_original
+    allow(PageSection).to receive(:where).with(media_asset: asset).and_return(PageSection.none, PageSection.where(id: nil))
+    allow_any_instance_of(MediaAsset).to receive(:destroy!).and_raise(ActiveRecord::InvalidForeignKey)
+
+    delete admin_media_asset_path(asset)
+    expect(response).to redirect_to(admin_media_assets_path)
+    expect(flash[:alert]).to start_with("This image is used by")
+  end
+
   describe "staff without the content permission" do
     it "are refused every action and change nothing" do
       asset = create(:media_asset)

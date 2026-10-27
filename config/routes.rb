@@ -43,6 +43,21 @@ Rails.application.routes.draw do
     end
 
     resources :media_assets, only: %i[ index new create edit update destroy ]
+    resources :pages, only: %i[ index edit update ] do
+      resource :publication, only: %i[ create destroy ], module: :pages
+      resources :sections, controller: "page_sections", only: %i[ new create edit update destroy ] do
+        scope module: :page_sections do
+          resource :publication, only: %i[ create destroy ]
+          resource :position, only: :update
+        end
+      end
+    end
+    resources :navigation_links, only: %i[ index new create edit update destroy ] do
+      scope module: :navigation_links do
+        resource :publication, only: %i[ create destroy ]
+        resource :position, only: :update
+      end
+    end
     resource :settings, only: %i[ show update ]
   end
 

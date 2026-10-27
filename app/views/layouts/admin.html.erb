@@ -7,11 +7,15 @@
 
   <% unless content_for?(:sidebar) %>
     <% content_for :sidebar do %>
-      <% sections = { "admin/staff_members" => "Staff", "admin/media_assets" => "Media", "admin/settings" => "Settings" } %>
+      <% sections = { "admin/staff_members" => "Staff", "admin/media_assets" => "Media", "admin/settings" => "Settings",
+                      "admin/page" => "Pages", "admin/navigation_links" => "Navigation" } %>
+      <% manages_content = Current.user && Admin::ContentPolicy.new(Current.user, Page).index? %>
       <% current = ("Dashboard" if current_page?(admin_root_path)) || sections.find { |path, _| controller_path.start_with?(path) }&.last %>
       <%= render "components/sidebar_nav", current: current,
                  groups: [ [ nil, [ [ "Dashboard", admin_root_path, "home" ],
-                                    ([ "Media", admin_media_assets_path, "folder" ] if Current.user && Admin::ContentPolicy.new(Current.user, MediaAsset).index?),
+                                    ([ "Pages", admin_pages_path, "doc" ] if manages_content),
+                                    ([ "Navigation", admin_navigation_links_path, "layout" ] if manages_content),
+                                    ([ "Media", admin_media_assets_path, "folder" ] if manages_content),
                                     ([ "Staff", admin_staff_members_path, "team" ] if Current.user && policy([ :admin, StaffMembership ]).index?),
                                     ([ "Settings", admin_settings_path, "cog" ] if Current.user && policy([ :admin, :settings ]).show?),
                                     ([ "Styleguide", admin_styleguide_path, "layout" ] if Rails.env.local? && Current.user&.admin?) ].compact ] ] %>

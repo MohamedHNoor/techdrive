@@ -1,5 +1,6 @@
 # Display order for CMS records: `positionable scope: :page_id` (scope optional).
-# New records go last in their scope; moves swap with the neighbour. Equal
+# New records, and records moved to another scope, go last in their scope;
+# moves swap with the neighbour. Equal
 # positions can only arise from concurrent writes and sort by creation time.
 module Positionable
   extend ActiveSupport::Concern
@@ -7,7 +8,7 @@ module Positionable
   included do
     scope :ordered, -> { order(:position, :created_at) }
 
-    before_validation :append_position, on: :create, if: -> { position.blank? }
+    before_validation :append_position, if: -> { position.blank? || moved_to_another_scope? }
   end
 
   class_methods do
@@ -26,6 +27,11 @@ module Positionable
       relation = self.class.where.not(id: id)
       column = self.class.position_scope
       column ? relation.where(column => public_send(column)) : relation
+    end
+
+    def moved_to_another_scope?
+      column = self.class.position_scope
+      persisted? && column.present? && will_save_change_to_attribute?(column)
     end
 
     def append_position

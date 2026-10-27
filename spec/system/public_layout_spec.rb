@@ -1,6 +1,9 @@
 require "rails_helper"
 
 RSpec.describe "Public layout", type: :system do
+  # The header shows published navigation links (feature 11).
+  before { create(:navigation_link, label: "Home", url: "/", status: "published") }
+
   def theme
     page.evaluate_script("document.documentElement.dataset.theme")
   end

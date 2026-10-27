@@ -26,6 +26,9 @@ class SiteSetting < ApplicationRecord
     find_by!(singleton: true)
   end
 
+  # For reading on public pages without writing: the saved row, or the defaults.
+  def self.current = find_by(singleton: true) || new(agency_name: "Nodeva Digital")
+
   # One URL field per network on the form; blanks are dropped and the stored
   # list keeps network order.
   SOCIAL_NETWORKS.each do |network|

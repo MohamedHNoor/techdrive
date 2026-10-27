@@ -208,6 +208,22 @@ raises can be added in P8 if stricter guarantees are wanted.
 
 Index: `(page_id, position)`.
 
+Fields by kind (feature 11, `PageSection::KINDS`). Fields a kind does not use
+must be blank, and a heading is required except for `text`:
+
+| Kind | Fields |
+|---|---|
+| `hero` | heading, subheading, CTA, secondary CTA, media asset |
+| `intro`, `text` | heading, body |
+| `cta` | heading, body, CTA |
+| `highlights`, `process_steps`, `reasons` | heading, subheading, items |
+| `services`, `featured_portfolio`, `testimonials`, `faqs` | heading, subheading |
+
+`items` is `[{"title": "...", "description": "..."}]`, at most 8, plain text
+(title required, up to 80 characters; description up to 300). The seven
+system pages are created by the `create_pages` migration and by
+`Page.ensure_system_pages!` for databases loaded from `schema.rb`.
+
 ### navigation_links
 | Column | Type | Rules |
 |---|---|---|

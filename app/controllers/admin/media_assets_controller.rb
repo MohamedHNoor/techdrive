@@ -40,12 +40,25 @@ class Admin::MediaAssetsController < Admin::BaseController
     end
   end
 
+  # Sections hold the image with a RESTRICT foreign key; the rescue covers a
+  # section picking it between the check and the delete.
   def destroy
+    if (uses = PageSection.where(media_asset: @media_asset).count).positive?
+      return refuse_destroy(uses)
+    end
+
     @media_asset.destroy!
     redirect_to admin_media_assets_path, notice: "Image deleted.", status: :see_other
+  rescue ActiveRecord::InvalidForeignKey
+    refuse_destroy(PageSection.where(media_asset: @media_asset).count)
   end
 
   private
+    def refuse_destroy(uses)
+      redirect_to admin_media_assets_path, status: :see_other,
+        alert: "This image is used by #{helpers.pluralize(uses, "section")}. Choose another image there first."
+    end
+
     def scoped_assets = policy_scope(MediaAsset, policy_scope_class: Admin::ContentPolicy::Scope)
 
     def set_media_asset

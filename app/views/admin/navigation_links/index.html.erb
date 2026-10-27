@@ -1,0 +1,57 @@
+<% content_for :title, "Navigation · Nodeva Digital" %>
+<% content_for :page_title, "Navigation" %>
+
+<div class="grid max-w-4xl gap-6">
+  <div>
+    <h1 class="font-heading text-3xl font-semibold">Navigation</h1>
+    <p class="mt-1 text-sm text-base-content/70">Links in the public header and footer. Only published links appear on the site.</p>
+  </div>
+
+  <% { "header" => "Header", "footer" => "Footer" }.each do |location, name| %>
+    <% links = @navigation_links.fetch(location, []) %>
+    <section id="<%= location %>" aria-labelledby="<%= location %>-heading" class="grid scroll-mt-20 gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="<%= location %>-heading" class="font-heading text-xl font-semibold"><%= name %></h2>
+        <%= render "components/button", label: "Add #{name.downcase} link", href: new_admin_navigation_link_path(location:), variant: "outline" %>
+      </div>
+
+      <% if links.any? %>
+        <ol class="grid gap-3" aria-label="<%= name %> links in order">
+          <% links.each_with_index do |link, index| %>
+            <li class="rounded-box border border-base-content/10 bg-(--app-surface) p-4">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="break-words font-semibold"><%= link.label %></p>
+                  <p class="break-all font-mono text-sm text-base-content/70"><%= link.url %></p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <% if link.new_tab? %><%= render "components/badge", label: "New tab" %><% end %>
+                  <%= status_badge link.status %>
+                </div>
+              </div>
+              <div class="mt-3 flex flex-wrap gap-2">
+                <%= render "components/button", label: "Edit", href: edit_admin_navigation_link_path(link), variant: "outline", size: "sm",
+                                                aria: { label: "Edit #{link.label}" } %>
+                <%= render "admin/shared/publication_button", record: link, size: "sm", name: link.label,
+                           path: admin_navigation_link_publication_path(link) %>
+                <% unless index.zero? %>
+                  <%= button_to "Move up", admin_navigation_link_position_path(link), method: :patch, params: { direction: "up" },
+                                form_class: "inline", class: "btn btn-ghost btn-sm min-h-11", aria: { label: "Move #{link.label} up" } %>
+                <% end %>
+                <% unless index == links.size - 1 %>
+                  <%= button_to "Move down", admin_navigation_link_position_path(link), method: :patch, params: { direction: "down" },
+                                form_class: "inline", class: "btn btn-ghost btn-sm min-h-11", aria: { label: "Move #{link.label} down" } %>
+                <% end %>
+                <%= button_to "Delete", admin_navigation_link_path(link), method: :delete, form_class: "inline",
+                              class: "btn btn-ghost btn-sm min-h-11 text-error", aria: { label: "Delete #{link.label}" },
+                              form: { data: { turbo_confirm: "Delete this link?" } } %>
+              </div>
+            </li>
+          <% end %>
+        </ol>
+      <% else %>
+        <p class="rounded-box border border-dashed border-base-content/20 p-6 text-center text-sm text-base-content/70">No <%= location %> links yet.</p>
+      <% end %>
+    </section>
+  <% end %>
+</div>

@@ -13,8 +13,25 @@ module ApplicationHelper
     cookies[:sidebar] == "collapsed"
   end
 
-  # Public navigation until the CMS navigation links arrive (feature 11).
-  def public_nav_links
-    [ [ "Home", root_path ] ]
+  # Published header links (feature 11). The header and footer links load in
+  # one query per request.
+  def public_nav_links = public_navigation.fetch("header", [])
+  def public_footer_links = public_navigation.fetch("footer", [])
+
+  # A navigation link's stored URL, already checked by LinkUrlValidator. Links
+  # to other tabs say so to screen readers; only site paths can be current.
+  def public_link_to(link, **options)
+    current = link.url.start_with?("/") && current_page?(link.url)
+    options[:aria] = (options[:aria] || {}).merge(current: ("page" if current))
+    options.merge!(target: "_blank", rel: "noopener noreferrer") if link.new_tab?
+
+    link_to link.url, **options do
+      safe_join([ link.label, (tag.span(" (opens in a new tab)", class: "sr-only") if link.new_tab?) ].compact)
+    end
   end
+
+  private
+    def public_navigation
+      @public_navigation ||= NavigationLink.published.ordered.group_by(&:location)
+    end
 end

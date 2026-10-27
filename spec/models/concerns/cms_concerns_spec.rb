@@ -128,6 +128,14 @@ RSpec.describe "Shared CMS concerns" do
       expect([ first, second, elsewhere ].map(&:position)).to eq([ 1, 2, 1 ])
     end
 
+    it "puts a record moved to another scope last there" do
+      record(group_id: other_group)
+      moving = record(group_id: group)
+
+      moving.update!(group_id: other_group)
+      expect(moving.reload.position).to eq(2)
+    end
+
     it "keeps an explicit position" do
       expect(record(group_id: group, position: 7).position).to eq(7)
     end
@@ -175,6 +183,19 @@ RSpec.describe "Shared CMS concerns" do
       expect(item.errors[:body]).to include("can't contain files or images")
     end
 
+    it "refuses raw images, which the sanitizer would keep" do
+      item = CmsTestRecord.new(title: "x", body: %(<p>Hi</p><img src="https://tracker.example/p.png">))
+
+      expect(item).not_to be_valid
+      expect(item.errors[:body]).to include("can't contain images; use the media library")
+    end
+
+    it "accepts text, headings, lists, quotes and links" do
+      body = %(<h2>Scope</h2><p>Plain <strong>text</strong></p><ul><li>One</li></ul><blockquote>Quote</blockquote><a href="https://example.test">Link</a>)
+
+      expect(CmsTestRecord.new(title: "x", body: body)).to be_valid
+    end
+
     it "validates presence when required" do
       draft = CmsTestDraft.new
 
@@ -182,8 +203,9 @@ RSpec.describe "Shared CMS concerns" do
       expect(draft.errors[:answer]).to include("can't be blank")
     end
 
+    # Validation refuses the <img>; rendering must still be safe for anything stored.
     it "sanitizes hostile markup when rendered" do
-      item = record(body: <<~HTML)
+      item = CmsTestRecord.new(title: "x", body: <<~HTML)
         <h2 style="color:red" onclick="alert(1)">Heading</h2>
         <script>alert("x")</script>
         <img src="x" onerror="alert(1)">
@@ -191,7 +213,7 @@ RSpec.describe "Shared CMS concerns" do
         <a href="https://example.test/ok">good link</a>
         <iframe src="https://evil.test"></iframe>
       HTML
-      html = item.reload.body.to_s
+      html = item.body.to_s
 
       expect(html).not_to include("<script", "onerror", "onclick", "javascript:", "<iframe", "style=")
       expect(html).to include("<h2>Heading</h2>", %(href="https://example.test/ok"))

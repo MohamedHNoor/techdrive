@@ -1,0 +1,14 @@
+<%# locals: (navigation_link:) -%>
+<%= form_with model: navigation_link, url: navigation_link.persisted? ? admin_navigation_link_path(navigation_link) : admin_navigation_links_path,
+              class: "grid gap-4" do |form| %>
+  <%= form.error_summary %>
+  <%= form.select :location, [ [ "Header", "header" ], [ "Footer", "footer" ] ], { label: "Where" } %>
+  <%= form.text_field :label, required: true, maxlength: 40 %>
+  <%= form.text_field :url, label: "Link", required: true, maxlength: 255, inputmode: "url",
+                            hint: "A path like /services or a full https:// address." %>
+  <%= form.check_box :new_tab, toggle: true, label: "Open in a new tab", hint: "Use for other websites only." %>
+  <div class="flex flex-wrap gap-3">
+    <%= render "components/button", label: navigation_link.persisted? ? "Save link" : "Add link", type: "submit" %>
+    <%= render "components/button", label: "Cancel", href: admin_navigation_links_path, variant: "ghost" %>
+  </div>
+<% end %>

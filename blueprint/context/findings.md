@@ -55,10 +55,10 @@
 **Suggested fix:** Normalize the optional string and text attributes to `nil` when blank, for example `normalizes :tagline, :phone, :address, :footer_text, :default_seo_title, :default_seo_description, with: -> { it.strip.presence }`, and make `contact_email` use `it.strip.downcase.presence`. Add a request example that saves the untouched form after `SiteSetting.instance` and expects only the edited key in the audit row. No current requirement is lost.
 **Resolution:**
 
-### F-24 [P3] open - CmsRichText refuses attachments but keeps raw <img> tags, so hot-linked images bypass the media library
+### F-25 [P3] open - Every section stores an empty Action Text row, even kinds that never use a body
 
-**File:** app/models/concerns/cms_rich_text.rb:12
-**Found:** 2026-10-27 by /audit independent (scope: current; lens: security)
-**Why it matters:** The concern states that "images come only from the media library". It only rejects Action Text attachments, and Action Text's sanitizer allows `<img src>`. A scratch model probe (run outside the repo and then deleted) showed that a body of `<p>Hi</p><img src="https://tracker.example/p.png">` is valid and renders the external image. Trix does not produce this markup, but a crafted POST to any future CMS form could. That would embed third-party tracking images on public pages and skip the media library's alt-text rule. No CMS form exists yet (feature 11 adds the first), and only authorized staff can write content, so this is a follow-up for feature 11 rather than a current exposure.
-**Suggested fix:** In `cms_rich_text`, also add the error when the body contains an `img` element (for example, `public_send(name)&.body&.fragment&.find_all("img")&.any?`). Alternatively, sanitize `img` out before save. Add an example next to the existing attachment-refused spec. No current requirement is lost.
+**File:** app/models/page_section.rb:96 (also app/models/concerns/cms_rich_text.rb:13)
+**Found:** 2026-10-27 by /audit independent (scope: current; lens: quality, performance)
+**Why it matters:** `has_rich_text :body` defines a `body` reader that builds an `ActionText::RichText` record when none exists, and the association autosaves it. Both `unused_fields_are_blank` (`body&.body.present?`) and the `cms_rich_text` validation (`public_send(name)&.body`) call that reader on every validation. As a result, saving a section of any of the eight kinds that have no body still inserts an empty `action_text_rich_texts` row. A scratch probe (rolled back) showed one row added when a `services` section was created. The cost is one wasted insert and row per section, plus a misleading "body exists" state for later public rendering (feature 15) and any eager loading. It is harmless today.
+**Suggested fix:** Read the association without building it: use `rich_text_body&.body` in `PageSection#unused_fields_are_blank`, and `public_send("rich_text_#{name}")&.body` in the `cms_rich_text` validation. Add a model example that a `services` section saves without creating an `ActionText::RichText`. No current requirement is lost.
 **Resolution:**
