@@ -262,7 +262,7 @@ Written through `AuditLog.record!(action:, actor:, auditable:, ...)`.
 
 | Category | Events |
 |---|---|
-| Security | `session.created`, `session.failed`, `session.revoked`, `password.reset`, `mfa.code_sent`, `mfa.verified`, `mfa.failed`, `user.invited` (also on resend, with `resent: true`), `user.invitation_accepted`, `user.deactivated`, `user.reactivated` |
+| Security | `session.created`, `session.failed`, `session.revoked` (reasons `signed_out`, `expired`, `deactivated`, `ended_by_user`), `password.reset`, `password.changed` (from `/account`, ends other sessions), `mfa.code_sent`, `mfa.verified`, `mfa.failed`, `user.invited` (also on resend, with `resent: true`), `user.invitation_accepted`, `user.deactivated`, `user.reactivated` |
 | Permissions | `staff.created`, `staff.permissions_changed`, `organization_membership.changed`, `project_membership.changed` |
 | Commercial | `proposal.issued`, `proposal.viewed`, `proposal.accepted`, `proposal.rejected`, `lead.converted`, `change_request.quoted`, `change_request.approved`, `milestone.approved`, `milestone.changes_requested` |
 | Financial | `invoice.issued`, `invoice.voided`, `payment.recorded`, `payment.allocated`, `payment.refunded`, `credit_note.issued`, `receipt.issued`, `stripe.event_failed`, `payment.unallocated` |

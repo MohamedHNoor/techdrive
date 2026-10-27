@@ -1,0 +1,31 @@
+<% content_for :title, "Where you're signed in · Nodeva Digital" %>
+<% content_for :page_title, "Account" %>
+
+<div class="grid w-full max-w-2xl gap-6">
+  <div>
+    <%= link_to "Back to your account", account_path, class: "link link-hover inline-flex min-h-11 items-center text-sm" %>
+    <h1 class="font-heading text-3xl font-semibold">Where you're signed in</h1>
+    <p class="mt-1 text-sm text-base-content/70">End any session you don't recognise, then change your password.</p>
+  </div>
+
+  <ul class="grid gap-3" aria-label="Sessions">
+    <% @sessions.each do |user_session| %>
+      <li class="flex flex-wrap items-start justify-between gap-3 rounded-box border border-base-content/10 bg-(--app-surface) p-4">
+        <div class="min-w-0">
+          <p class="break-words font-medium"><%= truncate(user_session.user_agent.presence || "Unknown device", length: 80) %></p>
+          <p class="text-sm text-base-content/70">
+            <%= user_session.ip_address.presence || "Unknown IP address" %> ·
+            signed in <%= l(user_session.created_at, format: :long) %> ·
+            last active <%= time_ago_in_words(user_session.last_active_at) %> ago
+          </p>
+        </div>
+        <% if user_session == Current.session %>
+          <%= render "components/badge", label: "This device", variant: "success" %>
+        <% else %>
+          <%= button_to "End session", account_session_path(user_session), method: :delete, class: "btn btn-outline btn-sm min-h-11",
+                        form: { data: { turbo_confirm: "End this session? That device will be signed out." } } %>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</div>

@@ -60,6 +60,26 @@ class User < ApplicationRecord
     end
   end
 
+  # Changes the password after checking the current one, then ends every other
+  # session; returns false with errors (current_password "is incorrect") otherwise.
+  def change_password(current_password:, password:, password_confirmation:, keep:)
+    unless authenticate(current_password.to_s)
+      errors.add(:current_password, "is incorrect")
+      return false
+    end
+
+    self.password = password
+    self.password_confirmation = password_confirmation
+
+    transaction do
+      next false unless save(context: :password_reset)
+
+      ended = sessions.where.not(id: keep.id).destroy_all.size
+      AuditLog.record!(action: "password.changed", actor: self, auditable: self, metadata: { sessions_ended: ended })
+      true
+    end
+  end
+
   # Sets the invitee's first password; returns false with errors when it is invalid.
   def accept_invitation(password:, password_confirmation:)
     self.password = password

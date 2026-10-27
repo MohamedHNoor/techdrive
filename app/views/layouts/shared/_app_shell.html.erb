@@ -43,7 +43,8 @@
         <p class="flex-1 truncate font-heading text-lg font-semibold"><%= content_for?(:page_title) ? yield(:page_title) : area %></p>
         <%= render "layouts/shared/theme_toggle", theme: theme %>
         <% if authenticated? %>
-          <span class="hidden max-w-48 truncate text-sm text-base-content/80 sm:inline"><%= Current.user.name %></span>
+          <%= link_to Current.user.name, account_path, title: "Your account",
+                      class: "link link-hover hidden max-w-48 truncate text-sm text-base-content/80 sm:inline" %>
           <%= button_to "Sign out", logout_path, method: :delete, form_class: "inline", class: "btn btn-ghost btn-sm min-h-11" %>
         <% end %>
       </header>

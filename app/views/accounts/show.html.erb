@@ -1,0 +1,36 @@
+<% content_for :title, "Your account · Nodeva Digital" %>
+<% content_for :page_title, "Account" %>
+
+<div class="grid w-full max-w-2xl gap-6">
+  <div>
+    <h1 class="font-heading text-3xl font-semibold">Your account</h1>
+    <p class="mt-1 text-sm text-base-content/70">
+      Signed in as <span class="font-medium"><%= Current.user.email_address %></span>.
+      <%= link_to "See where you're signed in", account_sessions_path, class: "link link-hover inline-flex min-h-11 items-center" %>
+    </p>
+  </div>
+
+  <%= render "components/card", title: "Profile" do %>
+    <%= form_with model: @user, scope: :user, url: account_path, method: :patch, class: "grid gap-4" do |form| %>
+      <%= form.error_summary %>
+      <%= form.text_field :name, label: "Name", required: true, autocomplete: "name" %>
+      <%= form.select :time_zone, ActiveSupport::TimeZone.all.map { [ it.to_s, it.tzinfo.name ] }.uniq(&:last),
+                      { label: "Time zone", hint: "Your local time zone." } %>
+      <div><%= render "components/button", label: "Save profile", type: "submit" %></div>
+    <% end %>
+  <% end %>
+
+  <%= render "components/card", title: "Password" do %>
+    <%= form_with model: (@password_user || User.new), scope: :user, url: account_password_path, method: :patch,
+                  id: "password-form", class: "grid gap-4" do |form| %>
+      <%= form.error_summary %>
+      <%= form.password_field :current_password, label: "Current password", required: true,
+                                                 autocomplete: "current-password", maxlength: 72, value: nil %>
+      <%= form.password_field :password, label: "New password", required: true, autocomplete: "new-password", maxlength: 72,
+                                         hint: "At least #{User::MINIMUM_PASSWORD_LENGTH} characters. Your other sessions will be signed out.", value: nil %>
+      <%= form.password_field :password_confirmation, label: "Repeat new password", required: true,
+                                                      autocomplete: "new-password", maxlength: 72, value: nil %>
+      <div><%= render "components/button", label: "Change password", type: "submit" %></div>
+    <% end %>
+  <% end %>
+</div>

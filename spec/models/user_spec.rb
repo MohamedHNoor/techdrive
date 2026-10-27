@@ -410,3 +410,42 @@ RSpec.describe User, "email lookups" do
     expect(plan).to include("index_users_on_email_address")
   end
 end
+
+RSpec.describe User, "#change_password" do
+  let(:user) { create(:user) }
+  let!(:current) { create(:session, user: user) }
+  let!(:other) { create(:session, user: user) }
+
+  def change(current_password, password = "brand-new-password", confirmation = password)
+    User.find(user.id).tap { @result = it.change_password(current_password:, password:, password_confirmation: confirmation, keep: current) }
+  end
+
+  it "changes the password, ends the other sessions and records it" do
+    change("correct-horse-battery")
+
+    expect(@result).to be(true)
+    expect(user.reload.authenticate("brand-new-password")).to be_truthy
+    expect(user.sessions).to contain_exactly(current)
+    expect(AuditLog.last).to have_attributes(action: "password.changed", actor: user, metadata: { "sessions_ended" => 1 })
+  end
+
+  it "refuses a wrong current password" do
+    changed = change("wrong-password")
+
+    expect(@result).to be(false)
+    expect(changed.errors[:current_password]).to eq([ "is incorrect" ])
+    expect(user.reload.authenticate("correct-horse-battery")).to be_truthy
+    expect(user.sessions.count).to eq(2)
+  end
+
+  it "refuses a blank or mismatched new password and changes nothing" do
+    change("correct-horse-battery", "")
+    expect(@result).to be(false)
+    change("correct-horse-battery", "brand-new-password", "other-password-1")
+    expect(@result).to be(false)
+
+    expect(user.reload.authenticate("correct-horse-battery")).to be_truthy
+    expect(user.sessions.count).to eq(2)
+    expect(AuditLog.where(action: "password.changed")).to be_empty
+  end
+end

@@ -19,6 +19,13 @@ Rails.application.routes.draw do
   resources :passwords, path: "reset-password", param: :token, only: %i[ edit update ]
   resources :invitations, param: :token, only: %i[ show update ]
 
+  # Every signed-in user's own profile, password and sessions.
+  resource :account, only: %i[ show update ]
+  namespace :account do
+    resource :password, only: :update
+    resources :sessions, only: %i[ index destroy ]
+  end
+
   # Administrator sign-in codes (ADR-010).
   namespace :mfa do
     resource :challenge, only: %i[ show update ]

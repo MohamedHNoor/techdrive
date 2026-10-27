@@ -23,7 +23,7 @@ Do not renumber completed features; their archived specs refer to those IDs.
 - [x] 6. **Authorization and application areas** - Pundit default deny, /admin, /portal and public areas, actor routing, minimal client organisations and memberships, route-walk security spec [P1-07, P1-10, P1-14, P1-20]
 - [x] 7. **Staff management and permissions** - admins invite staff, set role and four flags, deactivate and reactivate [P1-17]
 - [x] 8. **Administrator email MFA** - emailed 6-digit code on every new admin session, expiry, attempt limit, rate-limited resend [P1-16]
-- [ ] 9. **Account settings and sessions** - profile, password change, session list and revoke, session cleanup job, authenticated Action Cable [P1-18, P1-19]
+- [x] 9. **Account settings and sessions** - profile, password change, session list and revoke, session cleanup job, authenticated Action Cable [P1-18, P1-19]
 
 ## Phase 2 - Public website and CMS
 
