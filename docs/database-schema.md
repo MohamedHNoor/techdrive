@@ -43,8 +43,10 @@ columns in a later phase; that is noted per table.
 - **Soft archive:** operational records use `archived_at timestamptz` instead
   of deletion. Issued financial records are never deleted or archived away;
   they are voided (PRD §18.8).
-- **Text content:** plain text or a restricted Markdown subset; no raw HTML
-  columns (PRD §15).
+- **Text content:** plain text columns, or Action Text rich text
+  (`has_rich_text`, stored in `action_text_rich_texts` and sanitized on render,
+  ADR-026) where a field is marked "rich text". Rich text fields have no column
+  on their own table and never hold attachments. No raw HTML columns (PRD §15).
 - **Attachments:** Active Storage (`active_storage_blobs`,
   `active_storage_attachments`, `active_storage_variant_records`) with UUID
   keys. `has_one_attached` / `has_many_attached` are listed per model.
@@ -199,7 +201,7 @@ raises can be added in P8 if stricter guarantees are wanted.
 | position | integer ! | |
 | status | string ! | `draft`, `published` |
 | heading, subheading | string | |
-| body | text | restricted Markdown |
+| body | rich text | `has_rich_text :body` (no column) |
 | cta_label, cta_url, secondary_cta_label, secondary_cta_url | string | URLs must be relative paths or `https://` |
 | media_asset_id | uuid | FK -> media_assets |
 | items | jsonb ! | default `[]`; structured list for steps/reasons, validated per kind |
@@ -232,7 +234,7 @@ Index: `(page_id, position)`.
 | name | string ! | |
 | slug | string ! | U |
 | summary | string ! | |
-| description | text | restricted Markdown |
+| description | rich text | `has_rich_text :description` (no column) |
 | image_alt | string | |
 | position | integer ! | |
 | status | string ! | `draft`, `published` |
@@ -250,7 +252,7 @@ names as **drafts** with no descriptions (content is the agency's to write).
 | client_name | string | |
 | category | string | |
 | summary | string | |
-| description, challenge, solution | text | restricted Markdown |
+| description, challenge, solution | rich text | `has_rich_text` each (no columns) |
 | project_url | string | `https://` only |
 | completed_on | date | |
 | featured | boolean ! | default false |
@@ -300,7 +302,7 @@ enforces PRD §4.2 and §28.16 (no invented testimonials) at database level.
 | Column | Type | Rules |
 |---|---|---|
 | question | string ! | |
-| answer | text ! | restricted Markdown |
+| answer | rich text ! | `has_rich_text :answer`, presence validated (no column) |
 | position | integer ! | |
 | status | string ! | `draft`, `published` |
 
@@ -972,7 +974,7 @@ Each phase's migrations must run cleanly up and down (`db:migrate`,
 | 6 | P1 | `create_client_organizations` (minimal) |
 | 7 | P1 | `create_organization_memberships` (minimal) |
 | 8 | P1 | `create_audit_logs` |
-| 9 | P2 | `active_storage:install` (UUID keys via generator config) |
+| 9 | P2 | `active_storage:install`, `action_text:install` (UUID keys via generator config) |
 | 10 | P2 | `create_site_settings`, `create_pages`, `create_media_assets`, `create_page_sections`, `create_navigation_links` |
 | 11 | P2 | `create_services`, `create_portfolio_projects`, `create_portfolio_images`, `create_portfolio_technologies`, `create_testimonials`, `create_faqs` |
 | 12 | P2 | `create_leads`, `create_email_deliveries` |

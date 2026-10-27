@@ -1,6 +1,6 @@
 # Nodeva Digital - Project Overview
 
-<!-- blueprint:source-hash 9026937e681637f144bde6de4986aef440eaa27c0790ce5e78a2ada4260aa1c3 -->
+<!-- blueprint:source-hash 4efbaa1328812f95800ffe6f8c141698e1dfa5da3ebedc592844056bcdee65cc -->
 
 > One Rails 8.1 app that runs the Nodeva Digital agency end to end: public site, CRM and proposals, project delivery, client portal, billing and reports. Detailed references live in `docs/` (PRD, architecture, schema, authorization, design system, integrations, testing, deployment, decisions).
 
@@ -52,7 +52,7 @@ Build order from `build-plan.md`. Headline: the full agency lifecycle, with bill
 9. **Account settings and sessions** - profile, password, session revoke, authenticated Action Cable.
 
 **Phase 2 - Public website and CMS**
-10. **CMS foundation** - Active Storage, publish/draft, slugs, Markdown, site settings, media.
+10. **CMS foundation** - Active Storage, publish/draft, slugs, Action Text rich text, site settings, media.
 11. **Pages, sections and navigation** - editable pages and homepage sections.
 12. **Services** - managed services, public pages.
 13. **Portfolio and case studies** - entries, galleries, technologies.
@@ -158,11 +158,12 @@ All tables: `id uuid` PK, timestamps, real FKs (RESTRICT), enums as strings with
 - **Action Mailer + Resend** - queued, logged email.
 - **Stripe Checkout + webhooks** - payments, no Stripe.js.
 - **Active Storage** - private and public buckets.
+- **Action Text** - CMS rich text (ADR-026): Trix editor, in-text uploads off, sanitized on render.
 - **Prawn** (proposed) - PDFs rendered from snapshots.
 - **ERB partial components** - `app/views/components/` with strict locals.
 - **Services** - `app/services/<domain>/` for multi-model workflows only.
 - **RSpec, FactoryBot, Capybara, WebMock** - tests; GitHub Actions CI.
-- Proposed gems: pundit, pagy, commonmarker, prawn, stripe, resend, aws-sdk-s3, mission_control-jobs (optional).
+- Proposed gems: pundit, pagy, prawn, stripe, resend, aws-sdk-s3, mission_control-jobs (optional).
 
 ## Monetization
 
@@ -198,7 +199,6 @@ Not a product for sale. The platform helps the agency win and bill client work (
 
 | ID | Decision | Blocks |
 |---|---|---|
-| ADR-026 | Commonmarker for restricted Markdown | 10 |
 | OD-05 | PDF library (proposed Prawn) | 21 |
 | ADR-020 | Pagy pagination | 18 |
 | OD-04 | File storage provider | 28 (production), 46 |

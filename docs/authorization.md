@@ -91,7 +91,7 @@ contact, `Ap` = approver. Blank means no access.
 |---|---|---|
 | Dashboard | full | own workload, assigned projects and leads |
 | Staff accounts and permissions | manage | |
-| Agency settings | manage | |
+| Agency settings (`Admin::SettingsPolicy`, `/admin/settings`) | manage | |
 | Audit log, email log, webhook log, jobs | read | |
 | Leads: list/show | all | assigned to them; all with `can_manage_leads` |
 | Leads: edit, stage change, notes, follow-ups | all | assigned to them; all with `can_manage_leads` |
@@ -113,7 +113,7 @@ contact, `Ap` = approver. Blank means no access.
 | Change requests: review, quote | yes | `Sp` (quote amounts: `PM` or `can_manage_finance`) |
 | Invoices, payments, receipts: read | yes | `can_view_finance` |
 | Invoices: create, issue, void; credit notes; record bank transfers; refunds | yes | `can_manage_finance` |
-| CMS content | yes | `can_manage_content` |
+| CMS content and media library (`Admin::ContentPolicy`, used through `policy_class:` for every CMS record) | yes | `can_manage_content` |
 | Reports: financial | yes | `can_view_finance` |
 | Reports: CRM | yes | `can_manage_leads` |
 | Reports: projects and workload | yes | `PM` for their projects |
@@ -175,6 +175,12 @@ app/policies/
   content_policy.rb (headless, CMS), report_policy.rb (headless),
   settings_policy.rb (headless), audit_log_policy.rb
 ```
+
+Feature 10 placed the CMS and settings policies under `admin/`
+(`Admin::ContentPolicy`, `Admin::SettingsPolicy`) with the other internal
+screens. Active Storage's direct-upload endpoint answers 404 for everyone
+(`config/initializers/active_storage.rb`): uploads go only through the
+authorized media library form, which also identifies each file from its bytes.
 
 Portal controllers call namespaced policies explicitly
 (`authorize [:client, @project]`, `policy_scope([:client, Project])`) because

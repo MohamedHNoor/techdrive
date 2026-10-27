@@ -1,0 +1,45 @@
+<% content_for :title, "Media · Nodeva Digital" %>
+<% content_for :page_title, "Media" %>
+
+<div class="grid max-w-6xl gap-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h1 class="font-heading text-3xl font-semibold">Media library</h1>
+    <%= render "components/button", label: "Upload image", href: new_admin_media_asset_path, icon: "folder" %>
+  </div>
+
+  <% if @media_assets.any? %>
+    <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Images">
+      <% @media_assets.each do |media_asset| %>
+        <li class="flex flex-col overflow-hidden rounded-box border border-base-content/10 bg-(--app-surface)">
+          <div class="aspect-video overflow-hidden bg-base-200">
+            <%= image_tag url_for(media_asset.file), alt: media_asset.decorative? ? "" : media_asset.alt_text,
+                                                     loading: "lazy", class: "size-full object-contain" %>
+          </div>
+          <div class="flex flex-1 flex-col gap-2 p-4">
+            <div class="flex items-start justify-between gap-2">
+              <h2 class="min-w-0 break-words font-semibold"><%= media_asset.title %></h2>
+              <% if media_asset.decorative? %><%= render "components/badge", label: "Decorative" %><% end %>
+            </div>
+            <% unless media_asset.decorative? %>
+              <p class="text-sm text-base-content/70"><span class="sr-only">Alt text: </span><%= media_asset.alt_text %></p>
+            <% end %>
+            <p class="text-xs text-base-content/60">
+              Uploaded <%= l media_asset.created_at.to_date, format: :long %><%= " by #{media_asset.uploaded_by.name}" if media_asset.uploaded_by %>
+            </p>
+            <div class="mt-auto flex flex-wrap gap-2 pt-2">
+              <%= render "components/button", label: "Edit", href: edit_admin_media_asset_path(media_asset), variant: "outline", size: "sm",
+                                              aria: { label: "Edit #{media_asset.title}" } %>
+              <%= button_to "Delete", admin_media_asset_path(media_asset), method: :delete, form_class: "inline",
+                            class: "btn btn-ghost btn-sm min-h-11 text-error", aria: { label: "Delete #{media_asset.title}" },
+                            form: { data: { turbo_confirm: "Delete this image? Pages using it will lose it." } } %>
+            </div>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <%= render "components/empty_state", icon: "folder", title: "No images yet",
+                                         message: "Upload images here to use them on the public website.",
+                                         action_label: "Upload image", action_path: new_admin_media_asset_path %>
+  <% end %>
+</div>

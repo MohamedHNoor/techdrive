@@ -13,6 +13,7 @@ class Admin::StyleguidesController < Admin::BaseController
     attribute :password, :string
     attribute :plan, :string
     attribute :notes, :string
+    attribute :story, :string
     attribute :terms, :boolean, default: false
     attribute :updates, :boolean, default: false
 
@@ -39,7 +40,7 @@ class Admin::StyleguidesController < Admin::BaseController
 
   def update
     authorize [ :admin, :styleguide ]
-    @sample = SampleForm.new(params.expect(sample: %i[ name email password plan notes terms updates ]))
+    @sample = SampleForm.new(params.expect(sample: %i[ name email password plan notes story terms updates ]))
 
     if @sample.valid?
       redirect_to admin_styleguide_path(anchor: "forms"), notice: "Sample form is valid.", status: :see_other

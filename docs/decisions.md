@@ -222,14 +222,19 @@ One `users` table and one sign-in page. After sign-in, staff land in `/admin`
 and client users in `/portal`. A user may not be both staff and a client
 contact (validation and policy check). This avoids two authentication systems.
 
-### ADR-026 Restricted Markdown rendered with Commonmarker - Proposed (confirm before P2)
+### ADR-026 CMS rich text with Action Text - Accepted (product owner, 2026-10-27)
 Case studies, service descriptions, FAQs and the legal pages need headings,
-lists and links, which Rails cannot render from plain text. Recommendation:
-the `commonmarker` gem with raw HTML disabled, then Rails `sanitize` with an
-allow-list (headings, paragraphs, lists, emphasis, links with `https`/relative
-URLs, code). Structured section fields cover everything else. Alternative
-with no dependency: plain text with `simple_format` only, at the cost of no
-headings or lists on legal pages.
+lists and links, which Rails cannot render from plain text. Decision: Rails
+Action Text (`has_rich_text`) with the Trix editor, so administrators edit with
+a toolbar instead of Markdown. Rich text is stored as HTML in
+`action_text_rich_texts` and sanitized by Action Text's allow-list on every
+render, so no raw HTML column is ever output unsanitized. Restrictions:
+in-text file uploads are turned off in the editor and any attachment is
+refused by validation, so every image goes through the media library and its
+alt-text rules; the Trix heading renders as `<h2>` so each page keeps one
+`<h1>`. Trade-off accepted: one heading level inside rich text. Replaces the
+earlier proposal (Commonmarker restricted Markdown), which needed a gem and
+Markdown syntax.
 
 ### ADR-027 User light/dark mode across the whole site - Accepted (product owner, 2026-10-25)
 Every area (public, auth, admin, portal) supports both `nodeva-light` and

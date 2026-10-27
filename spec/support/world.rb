@@ -16,6 +16,7 @@ class SpecWorld
   def staff_alex = @staff_alex ||= staff_user("Alex Staff", "alex")
   def staff_sam = @staff_sam ||= staff_user("Sam Staff", "sam")
   def staff_finance = @staff_finance ||= staff_user("Fin Staff", "finance", can_view_finance: true, can_manage_finance: true)
+  def staff_content = @staff_content ||= staff_user("Cleo Content", "content", can_manage_content: true)
 
   def acme = @acme ||= create(:client_organization, name: "Acme Ltd", country: "NZ")
   def globex = @globex ||= create(:client_organization, name: "Globex Inc", country: "US")

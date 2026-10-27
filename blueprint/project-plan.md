@@ -179,7 +179,7 @@ on enquiries and acceptances. Retention rules are open (OD-12).
 - Testing: RSpec, FactoryBot, Capybara system specs, WebMock (ADR-002).
 - CI: GitHub Actions (existing scans plus a spec job).
 - Proposed extra gems, each with a reason in `docs/integrations.md`:
-  pundit, pagy (ADR-020), commonmarker (ADR-026), prawn, stripe, resend,
+  pundit, pagy (ADR-020), prawn, stripe, resend,
   aws-sdk-s3, mission_control-jobs (optional).
 
 Architecture, workflows and risk register: `docs/architecture.md`.
@@ -281,9 +281,8 @@ Full list with boundaries: `docs/decisions.md`.
 | OD-17 | Refund policy | Phase 6 |
 | OD-18 | Internal cost rates for profitability | Phase 7 |
 | ADR-020 | Pagy for pagination | Phase 3 |
-| ADR-026 | Commonmarker for restricted Markdown | Phase 2 |
 
 Resolved during planning: RSpec (ADR-002), single admin area (ADR-005),
 partial components (ADR-006), emailed admin MFA codes (ADR-010), self-hosted
-fonts (ADR-019), four staff flags off by default (A-04 / OD-09), signed-link
+fonts (ADR-019), Action Text for CMS rich text (ADR-026), four staff flags off by default (A-04 / OD-09), signed-link
 proposal acceptance (OD-06), launch all at once after Phase 8 (OD-11).

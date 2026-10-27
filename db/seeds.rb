@@ -24,4 +24,6 @@ client = User.find_or_create_by!(email_address: "client@example.test") do |new_u
 end
 OrganizationMembership.find_or_create_by!(user: client, client_organization: organization) { |membership| membership.role = "owner" }
 
+SiteSetting.instance
+
 puts "Seeded admin@example.test, staff@example.test and client@example.test (password: #{DEVELOPMENT_PASSWORD})."

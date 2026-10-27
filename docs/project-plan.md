@@ -16,7 +16,7 @@ Related documents: `architecture.md`, `database-schema.md`,
 | Phase | Name | Status | Blocking decisions |
 |---|---|---|---|
 | P1 | Foundation | Not started | none (all P1 decisions accepted 2026-10-25) |
-| P2 | Public website and CMS | Not started | ADR-026 |
+| P2 | Public website and CMS | Not started | none (ADR-026 accepted 2026-10-27) |
 | P3 | CRM and proposals | Not started | OD-05, ADR-020 |
 | P4 | Project management | Not started | OD-10 (A-06), OD-04 for production files |
 | P5 | Client portal | Not started | none new |
@@ -237,7 +237,7 @@ emails, SEO basics. No content is invented: seeded records are empty drafts
 and sections without published content are hidden.
 
 ### 2. Dependencies
-P1 complete. ADR-026 (Markdown rendering) confirmed. Launch is all at once
+P1 complete. ADR-026 (Action Text for CMS rich text) accepted. Launch is all at once
 after P8 (OD-11), so real sends, the domain and real content are P8 items.
 
 ### 3. Database migrations
@@ -290,7 +290,7 @@ Admin draft preview: public controllers render drafts when `?preview=1` and
 the signed-in user has `can_manage_content`.
 
 ### 6. Services and jobs
-- `MarkdownRenderer` (restricted Markdown to sanitized HTML, ADR-026).
+- `CmsRichText` model concern (`has_rich_text` with no attachments allowed, ADR-026).
 - `Enquiries::Submit` (spam checks, create lead, enqueue mail after commit).
 - Mailer concern `TracksDelivery` (creates `email_deliveries`, marks sent,
   stores provider ID); `EnquiryMailer.acknowledgement`,
@@ -353,9 +353,9 @@ Public-facing agency website and CMS (PRD §24 Phase 2); email pipeline ready
 for later phases.
 
 ### 12. Implementation tasks
-- [ ] **P2-01** Confirm ADR-026; install Active Storage with UUID keys; configure `local` and `local_public` services.
+- [ ] **P2-01** ADR-026 accepted (Action Text); install Active Storage with UUID keys; configure `local` and `local_public` services.
 - [ ] **P2-02** Shared concerns `Publishable`, `Sluggable`, `Positionable` with tests.
-- [ ] **P2-03** `MarkdownRenderer` with sanitize allow-list; tests including XSS payloads.
+- [ ] **P2-03** Action Text with Trix (uploads off, `<h2>` heading, both themes) and the `CmsRichText` concern; tests including XSS payloads.
 - [ ] **P2-04** `SiteSetting` singleton, admin settings form, `ContentPolicy`.
 - [ ] **P2-05** `MediaAsset` library with alt text rules and image validation.
 - [ ] **P2-06** `Page` and `PageSection` with per-kind editors; seeded system pages as empty drafts.

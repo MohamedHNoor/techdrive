@@ -139,6 +139,7 @@
           <%= f.password_field :password, hint: "Not checked in this sample", autocomplete: "new-password" %>
           <%= f.select :plan, Admin::StyleguidesController::SampleForm::PLANS, { include_blank: "Choose a plan" } %>
           <%= f.text_area :notes, rows: 3, hint: "Optional" %>
+          <%= f.rich_text_area :story, label: "Project story", hint: "Headings, lists and links. Images come from the media library." %>
           <%= f.check_box :terms, label: "I accept the terms" %>
           <%= f.check_box :updates, toggle: true, label: "Send me project updates", hint: "Monthly at most" %>
           <div>

@@ -1,0 +1,51 @@
+<% content_for :title, "Settings · Nodeva Digital" %>
+<% content_for :page_title, "Settings" %>
+
+<div class="grid w-full max-w-2xl gap-6">
+  <div>
+    <h1 class="font-heading text-3xl font-semibold">Agency settings</h1>
+    <p class="mt-1 text-sm text-base-content/70">Details the public website shows. Only you can change them.</p>
+  </div>
+
+  <%= form_with model: @site_setting, url: admin_settings_path, method: :patch, class: "grid gap-6" do |form| %>
+    <%= form.error_summary %>
+
+    <%= render "components/card", title: "Agency" do %>
+      <div class="grid gap-4">
+        <%= form.text_field :agency_name, label: "Agency name", required: true, maxlength: 255 %>
+        <%= form.text_field :tagline, maxlength: 255 %>
+        <%= form.select :time_zone, ActiveSupport::TimeZone.all.map { [ it.to_s, it.tzinfo.name ] }.uniq(&:last),
+                        { label: "Time zone", hint: "The agency's local time zone." } %>
+      </div>
+    <% end %>
+
+    <%= render "components/card", title: "Contact" do %>
+      <div class="grid gap-4">
+        <%= form.email_field :contact_email, label: "Contact email", maxlength: 255, autocomplete: "off" %>
+        <%= form.telephone_field :phone, maxlength: 255, autocomplete: "off" %>
+        <%= form.text_area :address, rows: 3, maxlength: 2_000 %>
+      </div>
+    <% end %>
+
+    <%= render "components/card", title: "Social links" do %>
+      <div class="grid gap-4">
+        <p class="text-sm text-base-content/70">Leave a network blank to hide it. Each link must start with https://.</p>
+        <% SiteSetting::SOCIAL_FIELDS.each do |field| %>
+          <%= form.url_field field, maxlength: 255, placeholder: "https://", autocomplete: "off" %>
+        <% end %>
+      </div>
+    <% end %>
+
+    <%= render "components/card", title: "Footer and search engines" do %>
+      <div class="grid gap-4">
+        <%= form.text_area :footer_text, label: "Footer text", rows: 3, maxlength: 2_000 %>
+        <%= form.text_field :default_seo_title, label: "Default page title", maxlength: 255,
+                                                hint: "Used when a page has no title of its own." %>
+        <%= form.text_field :default_seo_description, label: "Default description", maxlength: 255,
+                                                      hint: "Shown by search engines when a page has no description." %>
+      </div>
+    <% end %>
+
+    <div><%= render "components/button", label: "Save settings", type: "submit" %></div>
+  <% end %>
+</div>

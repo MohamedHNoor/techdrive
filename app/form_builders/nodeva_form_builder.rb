@@ -15,6 +15,22 @@ class NodevaFormBuilder < ActionView::Helpers::FormBuilder
     field(attribute, options, base: "textarea") { |html_options| super(attribute, html_options) }
   end
 
+  # Trix editor (ADR-026): the label targets the editor, which takes its
+  # accessible name from it; the rich-text controller loads Trix on demand.
+  def rich_textarea(attribute, options = {})
+    options = options.dup
+    data = (options.delete(:data) || {}).to_h.symbolize_keys
+    data[:controller] = [ data[:controller], "rich-text" ].compact.join(" ")
+    data[:action] = [ data[:action], "trix-file-accept->rich-text#refuseFile trix-attachment-add->rich-text#removeAttachment" ].compact.join(" ")
+    options[:class] = @template.token_list("trix-content", options[:class])
+    field(attribute, options.merge(data: data), base: "rich-text-editor") { |html_options| super(attribute, html_options) }
+  end
+  alias_method :rich_text_area, :rich_textarea
+
+  def file_field(attribute, options = {})
+    field(attribute, options, base: "file-input") { |html_options| super(attribute, html_options) }
+  end
+
   # Keeps Rails' signature: label: and hint: go in options, classes on html_options.
   def select(attribute, choices = nil, options = {}, html_options = {}, &block)
     options = options.dup

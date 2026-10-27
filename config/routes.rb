@@ -41,6 +41,9 @@ Rails.application.routes.draw do
         resource :invitation, only: :create
       end
     end
+
+    resources :media_assets, only: %i[ index new create edit update destroy ]
+    resource :settings, only: %i[ show update ]
   end
 
   namespace :client, path: "portal" do

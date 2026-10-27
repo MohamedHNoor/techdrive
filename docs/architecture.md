@@ -369,7 +369,7 @@ Due dates and issue dates are `date` columns evaluated in the agency time zone
 | Session theft | `secure`, `httponly`, `same_site: :lax` cookies; `force_ssl` in production; sessions expire after 14 days of inactivity (12 hours for admins) and 30 days after sign-in | P1 |
 | Invitation or proposal token leakage | Purpose-scoped `generates_token_for` tokens that expire and are invalidated by state changes (token embeds `accepted_at`/`status`) | P3 |
 | Private files exposed through permanent Active Storage URLs | ADR-017: authorized download controllers and short-lived URLs; no `rails_blob_path` for private files | P4 |
-| Stored XSS in CMS, messages, proposals | Plain text with `simple_format` or a restricted Markdown subset sanitized with Rails `sanitize` allow-lists; no raw HTML fields (PRD §15) | P2 |
+| Stored XSS in CMS, messages, proposals | Plain text with `simple_format`, or Action Text rich text sanitized by its allow-list on render with attachments refused (ADR-026); no raw HTML fields (PRD §15) | P2 |
 | CSV formula injection in exports | Prefix cells beginning with `=`, `+`, `-`, `@` with a single quote | P7 |
 | Webhook spoofing | Signature verification with `Stripe::Webhook.construct_event` on the raw body; reject on failure with 400 | P6 |
 | Email enumeration on password reset and invitations | Generic responses (generator default) | P1 |

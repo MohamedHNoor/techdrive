@@ -38,3 +38,27 @@
 **Why it matters:** The pages are new top-level controllers that inherit the global `require_mfa_verification` gate. A probe request spec confirmed that an administrator with a pending code is redirected to the challenge from `GET /account`, `GET /account/sessions`, `PATCH /account` and `PATCH /account/password`. No spec in the suite locks this in, so a later `skip_before_action` or a controller base-class change would go unnoticed. The spec also requires that connect records no activity, and the code does not, but no example asserts that `last_active_at` stays unchanged or that a rejected expired session is not deleted.
 **Suggested fix:** Add one request example that signs an admin in with `mfa: false` and expects each account route to redirect to `mfa_challenge_path`. Add one connection example that connects a session with an older `last_active_at` and expects it unchanged. No current requirement is lost.
 **Resolution:**
+
+### F-22 [P3] open - A forged string in the media `file` field raises an unhandled InvalidSignature (500)
+
+**File:** app/controllers/admin/media_assets_controller.rb:56
+**Found:** 2026-10-27 by /audit independent (scope: current; lens: security)
+**Why it matters:** `media_asset_params` permits `file` as a scalar, so a crafted form post can send a string. Active Storage treats it as a signed blob id and calls `find_signed!` while assigning, before `MediaAsset#new_file_type` can refuse it. A scratch request probe (run outside the repo and then deleted) showed that `POST /admin/media_assets` and `PATCH /admin/media_assets/:id` with `file: "garbage"` raise `ActiveSupport::MessageVerifier::InvalidSignature`. Test mode uses `show_exceptions = :rescuable` and still raised, so the exception is not mapped and production answers 500 instead of 422 with the form errors. Only an authorized content user can reach this, and nothing is stored. A valid signed id from another image is still refused correctly, as the existing spec shows.
+**Suggested fix:** Accept only an uploaded file before assigning. In `media_asset_params`, drop `file` unless it is an `ActionDispatch::Http::UploadedFile`. Alternatively, rescue `ActiveSupport::MessageVerifier::InvalidSignature` in `create`/`update` and add the existing "must be a PNG, JPEG, WebP or GIF image" error. Add a request example that posts a garbage string. No current requirement is lost.
+**Resolution:**
+
+### F-23 [P3] open - The first settings save stores empty strings and audits untouched fields as changed
+
+**File:** app/controllers/admin/settings_controller.rb:11
+**Found:** 2026-10-27 by /audit independent (scope: current; lens: quality)
+**Why it matters:** The spec requires a `settings.changed` row that lists only the changed keys. The settings form submits every field, and blank text fields are assigned as `""` over the seeded `nil` values, so ActiveRecord sees them as changed. A scratch probe (run outside the repo and then deleted) submitted the untouched form with only the agency name edited. The audit row listed `agency_name, tagline, contact_email, phone, address, footer_text, default_seo_title, default_seo_description`, and `tagline` and `contact_email` were stored as `""` instead of NULL. Later no-op saves are correct, which is why the existing "no change" spec passes. The effect is a noisy first audit row and mixed `""`/NULL values that later public rendering must treat as blank.
+**Suggested fix:** Normalize the optional string and text attributes to `nil` when blank, for example `normalizes :tagline, :phone, :address, :footer_text, :default_seo_title, :default_seo_description, with: -> { it.strip.presence }`, and make `contact_email` use `it.strip.downcase.presence`. Add a request example that saves the untouched form after `SiteSetting.instance` and expects only the edited key in the audit row. No current requirement is lost.
+**Resolution:**
+
+### F-24 [P3] open - CmsRichText refuses attachments but keeps raw <img> tags, so hot-linked images bypass the media library
+
+**File:** app/models/concerns/cms_rich_text.rb:12
+**Found:** 2026-10-27 by /audit independent (scope: current; lens: security)
+**Why it matters:** The concern states that "images come only from the media library". It only rejects Action Text attachments, and Action Text's sanitizer allows `<img src>`. A scratch model probe (run outside the repo and then deleted) showed that a body of `<p>Hi</p><img src="https://tracker.example/p.png">` is valid and renders the external image. Trix does not produce this markup, but a crafted POST to any future CMS form could. That would embed third-party tracking images on public pages and skip the media library's alt-text rule. No CMS form exists yet (feature 11 adds the first), and only authorized staff can write content, so this is a follow-up for feature 11 rather than a current exposure.
+**Suggested fix:** In `cms_rich_text`, also add the error when the body contains an `img` element (for example, `public_send(name)&.body&.fragment&.find_all("img")&.any?`). Alternatively, sanitize `img` out before save. Add an example next to the existing attachment-refused spec. No current requirement is lost.
+**Resolution:**

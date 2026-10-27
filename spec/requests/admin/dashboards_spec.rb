@@ -53,4 +53,37 @@ RSpec.describe "Admin dashboard", type: :request do
     expect(response.body).not_to include("<script>alert(1)</script>")
     expect(response.body).to include("&lt;script&gt;alert(1)&lt;/script&gt;")
   end
+
+  describe "sidebar entries" do
+    def sidebar_links = Nokogiri::HTML(response.body).css("#app-sidebar nav a").map { it.text.squish }
+
+    it "shows the administrator Media and Settings" do
+      sign_in_as(world.admin)
+      get admin_root_path
+
+      expect(sidebar_links).to include("Media", "Settings")
+    end
+
+    it "shows staff with the content permission Media only" do
+      sign_in_as(world.staff_content)
+      get admin_root_path
+
+      expect(sidebar_links).to include("Media")
+      expect(sidebar_links).not_to include("Settings")
+    end
+
+    it "shows other staff neither" do
+      sign_in_as(world.staff_sam)
+      get admin_root_path
+
+      expect(sidebar_links).not_to include("Media", "Settings")
+    end
+
+    it "highlights the current section" do
+      sign_in_as(world.admin)
+      get admin_settings_path
+
+      expect(Nokogiri::HTML(response.body).at("#app-sidebar nav a[aria-current=page]").text.squish).to eq("Settings")
+    end
+  end
 end

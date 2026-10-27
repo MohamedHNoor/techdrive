@@ -4,7 +4,7 @@ RSpec.describe NodevaFormBuilder, type: :helper do
   let(:sample_class) do
     Class.new do
       include ActiveModel::Model
-      attr_accessor :name, :email, :bio, :plan, :terms, :updates
+      attr_accessor :name, :email, :bio, :plan, :terms, :updates, :story, :photo
 
       def self.model_name = ActiveModel::Name.new(self, nil, "Sample")
       def self.human_attribute_name(attribute, *) = { "email" => "Email address" }.fetch(attribute.to_s) { super }
@@ -166,6 +166,42 @@ RSpec.describe NodevaFormBuilder, type: :helper do
       # Plain fragment links: a Turbo visit would re-render the page and drop the errors.
       expect(summary.css("li a").map { |a| a["data-turbo"] }).to all(eq("false"))
       expect(summary.to_html).not_to include("<b>")
+    end
+  end
+
+  describe "rich text area" do
+    it "labels the editor, describes it by its hint and loads Trix through the rich-text controller" do
+      html = form { |f| f.rich_text_area :story, label: "Project story", hint: "Headings and lists" }
+      editor = html.at("trix-editor")
+
+      expect(editor["id"]).to eq("sample_story")
+      expect(html.at("label[for='sample_story']").text).to eq("Project story")
+      expect(editor["aria-describedby"]).to eq("sample_story_hint")
+      expect(editor["class"].split).to include("trix-content", "rich-text-editor", "w-full")
+      expect(editor["data-controller"]).to eq("rich-text")
+      expect(editor["data-action"]).to include("trix-file-accept->rich-text#refuseFile", "trix-attachment-add->rich-text#removeAttachment")
+      expect(html.at("input[type=hidden][name='sample[story]']")["id"]).to eq(editor["input"])
+    end
+
+    it "marks an invalid editor and describes it by its errors" do
+      sample.errors.add(:story, :blank)
+      editor = form { |f| f.rich_textarea :story }.at("trix-editor")
+
+      expect(editor["aria-invalid"]).to eq("true")
+      expect(editor["aria-describedby"]).to eq("sample_story_error")
+      expect(editor["class"].split).to include("rich-text-editor-error")
+    end
+  end
+
+  describe "file field" do
+    it "labels the input and keeps the accept list" do
+      html = form { |f| f.file_field :photo, accept: "image/png", hint: "PNG only" }
+      input = html.at("input[type=file]")
+
+      expect(html.at("label[for='sample_photo']")).to be_present
+      expect(input["accept"]).to eq("image/png")
+      expect(input["aria-describedby"]).to eq("sample_photo_hint")
+      expect(input["class"].split).to include("file-input", "w-full")
     end
   end
 end
