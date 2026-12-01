@@ -19,7 +19,7 @@ Status as of 2026-10-25: planning baseline, nothing implemented.
 
 | Fact | Evidence |
 |---|---|
-| Rails 8.1.4, Ruby 3.4.4 | `Gemfile.lock`, `.ruby-version` |
+| Rails 8.1.4.1, Ruby 3.4.13 | `Gemfile.lock`, `.ruby-version` |
 | PostgreSQL with separate production databases for cache, queue and cable | `config/database.yml` |
 | Solid Cache, Solid Queue, Solid Cable installed | `Gemfile`, `db/*_schema.rb` |
 | Tailwind CSS v4 via `tailwindcss-rails` 4.6 / `tailwindcss-ruby` 4.3 | `Gemfile.lock` |

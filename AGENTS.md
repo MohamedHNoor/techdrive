@@ -320,7 +320,7 @@ checks do not make the Blueprint unusable.
 
 ## Commands
 
-Rails 8.1 on Ruby 3.4.4 with Bundler. Run from the project root.
+Rails 8.1 on Ruby 3.4.13 with Bundler. Run from the project root.
 
 - Setup: `bin/setup` (installs gems, prepares the database, starts the server; add `--skip-server` to only prepare)
 - Dev server: `bin/dev` (Rails on http://localhost:3000 plus `tailwindcss:watch`, via foreman and `Procfile.dev`)
