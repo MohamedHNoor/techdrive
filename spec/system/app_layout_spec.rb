@@ -63,7 +63,7 @@ RSpec.describe "App layout", type: :system do
       page.execute_script("Turbo.visit('#{dev_layout_preview_path(layout)}')")
       expect(page).to have_current_path(dev_layout_preview_path(layout))
       expect(page.evaluate_script("document.documentElement.dataset.theme")).to eq("nodeva-dark")
-      expect(page).to have_no_button(/Switch to/)
+      expect(page).to have_no_css("button[aria-label^='Switch to']", visible: :all)
     end
   end
 
