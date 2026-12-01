@@ -74,16 +74,12 @@ RSpec.describe "Admin content publishing and ordering", type: :request do
       expect(page.page_sections.reload).to eq([ second, first ])
     end
 
-    it "moves links within their location only" do
+    it "moves header links" do
       header_one = create(:navigation_link)
       header_two = create(:navigation_link)
-      footer = create(:navigation_link, location: "footer")
 
       patch admin_navigation_link_position_path(header_one), params: { direction: "down" }
       expect(NavigationLink.where(location: "header").ordered).to eq([ header_two, header_one ])
-
-      patch admin_navigation_link_position_path(footer), params: { direction: "up" }
-      expect(footer.reload.position).to eq(1)
     end
 
     it "refuses an unknown direction" do

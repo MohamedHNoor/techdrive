@@ -1,9 +1,9 @@
-# A link in the public header or footer (docs/database-schema.md §3), ordered
-# within its location. Only published links are rendered.
+# A link in the public header (docs/database-schema.md §3), in position order.
+# Only published links are rendered. Footer links were retired on 2026-12-02.
 class NavigationLink < ApplicationRecord
   include Publishable, Positionable
 
-  LOCATIONS = %w[ header footer ].freeze
+  LOCATIONS = %w[ header ].freeze
 
   positionable scope: :location
 

@@ -55,26 +55,16 @@ RSpec.describe "App layout", type: :system do
     expect(page).to have_no_css("button[aria-label='Open navigation']", visible: :visible)
   end
 
-  it "switches theme from the top bar" do
-    visit dev_layout_preview_path("admin")
-
-    click_button "Switch to dark mode"
-
-    expect(page.evaluate_script("document.documentElement.dataset.theme")).to eq("nodeva-dark")
-    expect(page).to have_button("Switch to light mode")
-  end
-
-  it "applies each layout's default theme across Turbo visits" do
+  it "keeps every layout dark across Turbo visits, with no theme toggle" do
     visit dev_layout_preview_path("public")
     expect(page.evaluate_script("document.documentElement.dataset.theme")).to eq("nodeva-dark")
 
-    page.execute_script("Turbo.visit('#{dev_layout_preview_path("admin")}')")
-    expect(page).to have_css("aside#app-sidebar", visible: :all)
-    expect(page.evaluate_script("document.documentElement.dataset.theme")).to eq("nodeva-light")
-
-    page.execute_script("Turbo.visit('#{dev_layout_preview_path("public")}')")
-    expect(page).to have_no_css("aside#app-sidebar", visible: :all)
-    expect(page.evaluate_script("document.documentElement.dataset.theme")).to eq("nodeva-dark")
+    %w[ portal admin auth public ].each do |layout|
+      page.execute_script("Turbo.visit('#{dev_layout_preview_path(layout)}')")
+      expect(page).to have_current_path(dev_layout_preview_path(layout))
+      expect(page.evaluate_script("document.documentElement.dataset.theme")).to eq("nodeva-dark")
+      expect(page).to have_no_button(/Switch to/)
+    end
   end
 
   context "collapsing the desktop sidebar" do

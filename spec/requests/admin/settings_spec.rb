@@ -4,9 +4,9 @@ RSpec.describe "Admin settings", type: :request do
   def html = Nokogiri::HTML(response.body)
 
   let(:valid_params) do
-    { site_setting: { agency_name: "Nodeva Digital", tagline: "Digital products that drive real business growth.",
+    { site_setting: { agency_name: "Nodeva Digital",
                       contact_email: "hello@nodeva.example", phone: "+64 9 000 0000", address: "Auckland",
-                      footer_text: "Made in Aotearoa", default_seo_title: "Nodeva Digital",
+                      default_seo_title: "Nodeva Digital",
                       default_seo_description: "Web and app development", time_zone: "Pacific/Auckland",
                       social_link_linkedin: "https://www.linkedin.com/company/nodeva", social_link_x: "" } }
   end
@@ -15,14 +15,15 @@ RSpec.describe "Admin settings", type: :request do
     before { sign_in_as(world.admin) }
 
     it "sees the form with the current values" do
-      SiteSetting.instance.update!(tagline: "Old <b>tagline</b>")
+      SiteSetting.instance.update!(default_seo_title: "Old <b>title</b>")
 
       get admin_settings_path
 
       expect(response).to have_http_status(:ok)
-      expect(html.at("#site_setting_tagline")["value"]).to eq("Old <b>tagline</b>")
+      expect(html.at("#site_setting_default_seo_title")["value"]).to eq("Old <b>title</b>")
       expect(html.at("label[for='site_setting_social_link_linkedin']").text).to eq("LinkedIn")
-      expect(response.body).not_to include("<b>tagline</b>")
+      expect(response.body).not_to include("<b>title</b>")
+      expect(html.at("#site_setting_tagline, #site_setting_footer_text")).to be_nil
     end
 
     it "saves the settings and audits only the changed column names" do
@@ -33,12 +34,12 @@ RSpec.describe "Admin settings", type: :request do
       expect(response).to redirect_to(admin_settings_path)
       expect(flash[:notice]).to eq("Settings saved.")
       setting = SiteSetting.instance
-      expect(setting.tagline).to eq("Digital products that drive real business growth.")
+      expect(setting.phone).to eq("+64 9 000 0000")
       expect(setting.social_links).to eq([ { "network" => "linkedin", "url" => "https://www.linkedin.com/company/nodeva" } ])
 
       audit = AuditLog.last
       expect(audit).to have_attributes(action: "settings.changed", actor: world.admin, auditable: setting)
-      expect(audit.metadata["changed"]).to match_array(%w[ tagline contact_email phone address footer_text default_seo_title
+      expect(audit.metadata["changed"]).to match_array(%w[ contact_email phone address default_seo_title
                                                           default_seo_description social_links ])
       expect(audit.metadata.to_json).not_to include("hello@nodeva.example", "linkedin.com")
     end

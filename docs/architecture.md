@@ -35,9 +35,9 @@ process. There is no separate frontend application (ADR-001).
 | Area | Namespace | Mount | Layout | Theme | Who |
 |---|---|---|---|---|---|
 | Public website | `Public::` | `/` | `public` | `nodeva-dark` | Everyone |
-| Authentication | top level (`SessionsController`, `PasswordsController`, `InvitationsController`, `Mfa::`) | `/login`, `/logout`, `/forgot-password`, `/reset-password/:token`, `/invitations`, `/mfa` | `auth` | `nodeva-light` | Everyone |
-| Internal dashboard | `Admin::` | `/admin` | `admin` | `nodeva-light` | Administrators and staff (ADR-005) |
-| Client portal | `Client::` | `/portal` | `portal` | `nodeva-light` | Client users |
+| Authentication | top level (`SessionsController`, `PasswordsController`, `InvitationsController`, `Mfa::`) | `/login`, `/logout`, `/forgot-password`, `/reset-password/:token`, `/invitations`, `/mfa` | `auth` | `nodeva-dark` | Everyone |
+| Internal dashboard | `Admin::` | `/admin` | `admin` | `nodeva-dark` | Administrators and staff (ADR-005) |
+| Client portal | `Client::` | `/portal` | `portal` | `nodeva-dark` | Client users |
 | Webhooks | `Webhooks::` | `/webhooks/stripe` (later `/webhooks/resend`) | none | none | Stripe, Resend |
 | Health | Rails | `/up` | none | none | Load balancer |
 

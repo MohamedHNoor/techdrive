@@ -2,7 +2,6 @@
 <%= form_with model: navigation_link, url: navigation_link.persisted? ? admin_navigation_link_path(navigation_link) : admin_navigation_links_path,
               class: "grid gap-4" do |form| %>
   <%= form.error_summary %>
-  <%= form.select :location, [ [ "Header", "header" ], [ "Footer", "footer" ] ], { label: "Where" } %>
   <%= form.text_field :label, required: true, maxlength: 40 %>
   <%= form.text_field :url, label: "Link", required: true, maxlength: 255, inputmode: "url",
                             hint: "A path like /services or a full https:// address." %>

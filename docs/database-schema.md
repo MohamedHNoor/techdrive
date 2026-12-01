@@ -164,12 +164,10 @@ raises can be added in P8 if stricter guarantees are wanted.
 |---|---|---|
 | singleton | boolean ! | default true, U, check `singleton = true` |
 | agency_name | string ! | |
-| tagline | string | |
 | contact_email | string | |
 | phone | string | |
 | address | text | |
 | social_links | jsonb ! | `[{"network":"linkedin","url":"https://..."}]`, validated https URLs |
-| footer_text | text | |
 | default_seo_title | string | |
 | default_seo_description | string | |
 | time_zone | string ! | default `Pacific/Auckland` |
@@ -227,7 +225,7 @@ system pages are created by the `create_pages` migration and by
 ### navigation_links
 | Column | Type | Rules |
 |---|---|---|
-| location | string ! | `header`, `footer` |
+| location | string ! | `header` (footer links were removed 2026-12-02) |
 | label | string ! | |
 | url | string ! | relative path or `https://` |
 | position | integer ! | |

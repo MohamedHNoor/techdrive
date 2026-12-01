@@ -1,0 +1,112 @@
+<%# Homepage hero demo: illustrative problems and how they look once solved (example data).
+    Elements marked data-state="problem" or "solved" show only in that view. %>
+<% scenarios = homepage_demo_scenarios %>
+<% services = Array(@services).index_by(&:slug) %>
+<div class="lp-demo hero-art" data-controller="demo" data-view="problem">
+  <div class="lp-demo-head">
+    <div class="lp-demo-tabs" role="tablist" aria-label="Example problems we solve">
+      <% scenarios.each_with_index do |scenario, index| %>
+        <button type="button" role="tab" id="demo-tab-<%= scenario[:key] %>" class="lp-demo-tab"
+                aria-controls="demo-panel-<%= scenario[:key] %>" aria-selected="<%= index.zero? %>" tabindex="<%= index.zero? ? 0 : -1 %>"
+                data-demo-target="tab" data-action="demo#select keydown->demo#navigate">
+          <span class="lp-demo-tab-label"><%= scenario[:label] %></span>
+          <span class="lp-demo-tab-sub"><%= scenario[:service] %></span>
+        </button>
+      <% end %>
+    </div>
+    <div class="lp-demo-picker" data-demo-target="picker" data-action="keydown->demo#pickerKeydown click@document->demo#closePickerOutside">
+      <button type="button" class="lp-demo-picker-toggle" aria-expanded="false" aria-controls="demo-picker-menu"
+              data-demo-target="pickerToggle" data-action="demo#togglePicker">
+        <span class="sr-only">Example problem:</span>
+        <% scenarios.each_with_index do |scenario, index| %>
+          <span class="lp-demo-picker-current" data-demo-target="pickerCurrent" <%= "hidden" unless index.zero? %>>
+            <span class="lp-demo-tab-label"><%= scenario[:label] %></span>
+            <span class="lp-demo-tab-sub"><%= scenario[:service] %></span>
+          </span>
+        <% end %>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <ul id="demo-picker-menu" class="lp-demo-picker-menu" data-demo-target="pickerMenu" hidden>
+        <% scenarios.each_with_index do |scenario, index| %>
+          <li>
+            <button type="button" class="lp-demo-picker-option" aria-current="<%= index.zero? %>" data-index="<%= index %>"
+                    data-demo-target="option" data-action="demo#pick">
+              <span>
+                <span class="lp-demo-tab-label"><%= scenario[:label] %></span>
+                <span class="lp-demo-tab-sub"><%= scenario[:service] %></span>
+              </span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+            </button>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+    <p class="lp-demo-caption">Interactive demo · example data</p>
+  </div>
+
+  <div class="lp-demo-window">
+    <div class="lp-demo-bar">
+      <span class="lp-demo-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+      <div class="lp-demo-switch" role="group" aria-label="Demo view">
+        <button type="button" aria-pressed="true" data-demo-target="view" data-demo-view="problem" data-action="demo#toggle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4m0 4h.01M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+          The problem
+        </button>
+        <button type="button" class="lp-demo-switch-fix" aria-pressed="false" data-demo-target="view" data-demo-view="solved" data-action="demo#toggle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+          With Nodeva
+        </button>
+      </div>
+    </div>
+    <p class="sr-only" aria-live="polite" data-demo-target="announce"></p>
+
+    <% scenarios.each_with_index do |scenario, index| %>
+      <% issues = scenario[:rows].count { |_label, problem, _solved| problem.last.in?(%w[ error warning ]) } %>
+      <% service = services[scenario[:service_slug]] %>
+      <div role="tabpanel" id="demo-panel-<%= scenario[:key] %>" aria-labelledby="demo-tab-<%= scenario[:key] %>" tabindex="0"
+           class="lp-demo-panel" data-demo-target="panel" <%= "hidden" unless index.zero? %>>
+        <div class="lp-demo-main">
+          <div class="lp-demo-title">
+            <div>
+              <p><%= scenario[:title] %></p>
+              <span class="lp-demo-path"><%= scenario[:path] %></span>
+            </div>
+            <span class="lp-demo-chip is-problem" data-state="problem"><%= issues %> need attention</span>
+            <span class="lp-demo-chip is-solved" data-state="solved">All on track</span>
+          </div>
+          <ul class="lp-demo-rows">
+            <% scenario[:rows].each_with_index do |(label, problem, solved), row| %>
+              <li style="--row: <%= row %>">
+                <span class="min-w-0">
+                  <span class="lp-demo-label"><%= label %></span>
+                  <span class="lp-demo-meta" data-state="problem"><%= problem[0] %></span>
+                  <span class="lp-demo-meta" data-state="solved"><%= solved[0] %></span>
+                </span>
+                <span class="lp-demo-status is-<%= problem[2] %>" data-state="problem"><%= problem[1] %></span>
+                <span class="lp-demo-status is-<%= solved[2] %>" data-state="solved"><%= solved[1] %></span>
+              </li>
+            <% end %>
+          </ul>
+        </div>
+        <div class="lp-demo-aside">
+          <dl class="lp-demo-stats">
+            <% scenario[:stats].each do |label, before, after| %>
+              <div>
+                <dt><%= label %></dt>
+                <dd class="is-problem" data-state="problem"><%= before %></dd>
+                <dd class="is-solved" data-state="solved"><%= after %></dd>
+              </div>
+            <% end %>
+          </dl>
+          <div class="lp-demo-note">
+            <p data-state="problem"><span>What goes wrong</span><%= scenario[:problem] %></p>
+            <p data-state="solved"><span>What changes</span><%= scenario[:solved] %></p>
+            <% if service %>
+              <%= link_to "Explore #{service.name.downcase_first}", service_path(service.slug), class: "lp-demo-link" %>
+            <% end %>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+</div>

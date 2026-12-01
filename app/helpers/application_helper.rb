@@ -1,22 +1,26 @@
 module ApplicationHelper
-  THEMES = { "light" => "nodeva-light", "dark" => "nodeva-dark" }.freeze
-
-  # The daisyUI theme for <html data-theme>. The `theme` cookie (ADR-027) wins
-  # when it holds a known value; anything else falls back to the layout default.
-  def theme_name(default:)
-    THEMES.fetch(cookies[:theme].to_s, default)
-  end
-
   # The desktop app sidebar is collapsed to icons when the `sidebar` cookie says
   # so; rendered server-side so the page never jumps on load.
   def sidebar_collapsed?
     cookies[:sidebar] == "collapsed"
   end
 
-  # Published header links (feature 11). The header and footer links load in
-  # one query per request.
-  def public_nav_links = public_navigation.fetch("header", [])
-  def public_footer_links = public_navigation.fetch("footer", [])
+  # Published header links (feature 11), loaded in one query per request.
+  def public_nav_links
+    @public_nav_links ||= NavigationLink.for_location("header").to_a
+  end
+
+  # Published legal pages (title and slug) for the public footer, in one query.
+  # Draft legal pages stay out, so the footer never links to a missing page.
+  def public_legal_pages
+    @public_legal_pages ||= Page.published.where(slug: %w[ privacy terms ]).order(:slug).pluck(:title, :slug)
+  end
+
+  def public_content_link_to(label, url, **options)
+    return unless LinkUrlValidator.valid?(url)
+
+    link_to(label, url, **options)
+  end
 
   # A navigation link's stored URL, already checked by LinkUrlValidator. Links
   # to other tabs say so to screen readers; only site paths can be current.
@@ -29,9 +33,4 @@ module ApplicationHelper
       safe_join([ link.label, (tag.span(" (opens in a new tab)", class: "sr-only") if link.new_tab?) ].compact)
     end
   end
-
-  private
-    def public_navigation
-      @public_navigation ||= NavigationLink.published.ordered.group_by(&:location)
-    end
 end

@@ -1,11 +1,10 @@
-<% theme = theme_name(default: "nodeva-light") %>
 <!DOCTYPE html>
-<html lang="en-NZ" data-theme="<%= theme %>">
+<html lang="en-NZ" data-theme="nodeva-dark">
   <head>
     <%= render "layouts/shared/head" %>
   </head>
 
-  <body class="min-h-screen font-sans text-base-content antialiased" style="background: var(--app-bg)" data-theme-name="<%= theme %>">
+  <body class="min-h-screen font-sans text-base-content antialiased" style="background: var(--app-bg)">
     <%= render "layouts/shared/skip_link" %>
     <%= render "layouts/shared/flash" %>
     <%= render "components/confirm" %>

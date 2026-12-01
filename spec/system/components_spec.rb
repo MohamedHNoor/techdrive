@@ -55,14 +55,10 @@ RSpec.describe "Components", type: :system do
     end
   end
 
-  it "renders the styleguide in both themes without console errors" do
+  it "renders the styleguide in the dark admin theme without console errors" do
     visit admin_styleguide_path
-    expect(page.evaluate_script("document.documentElement.dataset.theme")).to eq("nodeva-light")
-    expect(page).to have_css("section#loading [role='status']", count: 3)
-
-    click_button "Switch to dark mode"
-
     expect(page.evaluate_script("document.documentElement.dataset.theme")).to eq("nodeva-dark")
+    expect(page).to have_css("section#loading [role='status']", count: 3)
     expect(page).to have_css("section#alerts [role='alert']", text: "Something went wrong")
     expect(console_errors).to be_empty
   end

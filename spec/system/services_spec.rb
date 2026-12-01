@@ -27,12 +27,13 @@ RSpec.describe "Services", type: :system do
 
       visit services_path
       within("ul[aria-label=Services]") do
+        find("li").hover if width >= 1024
         expect(page).to have_css("img[alt='A laptop showing a website']")
         expect(page).to have_text("Fast, accessible sites that bring in enquiries.")
       end
       expect(no_horizontal_scroll?).to be(true)
 
-      click_link "Read more about Business websites"
+      click_link "Explore service: Business websites"
       expect(page).to have_css("h1", text: "Business websites")
       expect(page).to have_css(".rich-text", text: "We plan, design and build the site with you.")
       expect(page.evaluate_script("document.querySelector('main img').naturalWidth")).to eq(1)

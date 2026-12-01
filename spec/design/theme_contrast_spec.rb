@@ -1,7 +1,7 @@
 require "rails_helper"
 
 # Re-measures WCAG 2.2 AA contrast (4.5:1 for normal text) for every
-# colour/content pair in the two daisyUI themes (docs/design-system.md §3, §4).
+# colour/content pair in the daisyUI theme (docs/design-system.md §3, §4).
 RSpec.describe "Theme contrast" do
   css = Rails.root.join("app/assets/tailwind/application.css").read
   themes = css.scan(/@plugin "\.\/daisyui-theme\.mjs" \{(.*?)\}/m).flatten.to_h do |block|
@@ -21,8 +21,8 @@ RSpec.describe "Theme contrast" do
     (hi + 0.05) / (lo + 0.05)
   end
 
-  it "defines both Nodeva themes" do
-    expect(themes.keys).to contain_exactly("nodeva-dark", "nodeva-light")
+  it "defines only the Nodeva dark theme" do
+    expect(themes.keys).to contain_exactly("nodeva-dark")
   end
 
   themes.each do |name, colors|

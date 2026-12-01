@@ -8,14 +8,15 @@ RSpec.describe "Admin navigation links", type: :request do
 
     it "adds, edits and deletes links" do
       get admin_navigation_links_path
-      expect(html.text).to include("No header links yet.", "No footer links yet.")
+      expect(html.text).to include("No header links yet.")
+      expect(html.text).not_to include("Footer")
 
-      get new_admin_navigation_link_path(location: "footer")
-      expect(html.at("#navigation_link_location option[selected]")["value"]).to eq("footer")
+      get new_admin_navigation_link_path
+      expect(html.at("#navigation_link_location")).to be_nil
 
-      expect { post admin_navigation_links_path, params: { navigation_link: { location: "header", label: "Services", url: "/services", new_tab: "0" } } }
+      expect { post admin_navigation_links_path, params: { navigation_link: { label: "Services", url: "/services", new_tab: "0" } } }
         .to change(NavigationLink, :count).by(1)
-      expect(response).to redirect_to(admin_navigation_links_path(anchor: "header"))
+      expect(response).to redirect_to(admin_navigation_links_path)
       link = NavigationLink.last
       expect(link).to have_attributes(label: "Services", status: "draft", position: 1)
 
@@ -30,16 +31,15 @@ RSpec.describe "Admin navigation links", type: :request do
       expect(flash[:notice]).to eq("Link deleted.")
     end
 
-    it "puts a link moved to the other location last there" do
-      create(:navigation_link, location: "footer")
+    it "keeps every link in the header" do
       link = create(:navigation_link)
 
-      patch admin_navigation_link_path(link), params: { navigation_link: { location: "footer" } }
-      expect(link.reload).to have_attributes(location: "footer", position: 2)
+      patch admin_navigation_link_path(link), params: { navigation_link: { location: "footer", label: "Still header" } }
+      expect(link.reload).to have_attributes(location: "header", label: "Still header")
     end
 
     it "shows errors for an unsafe link" do
-      post admin_navigation_links_path, params: { navigation_link: { location: "header", label: "", url: "javascript:alert(1)" } }
+      post admin_navigation_links_path, params: { navigation_link: { label: "", url: "javascript:alert(1)" } }
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(html.at("[role=alert]").text).to include("Label can't be blank", "Url must be a path like /services or an https:// address")

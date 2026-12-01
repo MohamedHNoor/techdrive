@@ -4,6 +4,7 @@ Rails.application.routes.draw do
   scope module: :public do
     root "pages#home"
     resources :services, only: %i[ index show ], param: :slug
+    get ":slug", to: "pages#show", constraints: { slug: /about|process|pricing|contact|privacy|terms/ }, as: :public_page
   end
 
   controller :sessions do

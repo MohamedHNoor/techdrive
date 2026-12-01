@@ -12,17 +12,19 @@ RSpec.describe "Public layout", type: :system do
     page.driver.browser.manage.window.resize_to(width, height)
   end
 
-  it "switches theme site-wide and remembers it after a reload" do
+  it "renders dark with near-black hero and footer bands and no theme toggle" do
+    home = create(:page, slug: "home", status: "published")
+    create(:page_section, page: home, kind: "hero", heading: "Built around your business", status: "published")
+    surface_colors = lambda do
+      page.evaluate_script(<<~JS)
+        ['body', '.lp-hero', 'footer'].map(selector => getComputedStyle(document.querySelector(selector)).backgroundColor)
+      JS
+    end
+
     visit root_path
     expect(theme).to eq("nodeva-dark")
-
-    click_button "Switch to light mode"
-    expect(theme).to eq("nodeva-light")
-    expect(page).to have_button("Switch to dark mode")
-
-    visit root_path
-    expect(theme).to eq("nodeva-light")
-    expect(page).to have_button("Switch to dark mode")
+    expect(page).to have_no_button("Switch to light mode")
+    expect(surface_colors.call).to eq([ "rgb(11, 18, 32)", "rgb(6, 10, 19)", "rgb(6, 10, 19)" ])
   end
 
   context "on a phone" do

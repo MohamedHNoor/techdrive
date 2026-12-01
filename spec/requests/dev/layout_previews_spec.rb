@@ -19,31 +19,23 @@ RSpec.describe "Dev layout previews", type: :request do
   end
 
   describe "auth layout" do
-    it "starts light with a skip link, main landmark, home logo and no navigation" do
+    it "renders dark with a skip link, main landmark, home logo and no navigation" do
       get dev_layout_preview_path("auth")
 
-      expect(html.at("html")["data-theme"]).to eq("nodeva-light")
+      expect(html.at("html")["data-theme"]).to eq("nodeva-dark")
       expect(html.at("body a")["href"]).to eq("#main")
       expect(html.at("main#main")).to be_present
       expect(html.at('a[aria-label="Nodeva Digital home"]')["href"]).to eq("/")
       expect(html.at("nav")).to be_nil
     end
-
-    it "follows the dark theme cookie" do
-      cookies[:theme] = "dark"
-
-      get dev_layout_preview_path("auth")
-
-      expect(html.at("html")["data-theme"]).to eq("nodeva-dark")
-    end
   end
 
   { "admin" => "Admin navigation", "portal" => "Portal navigation" }.each do |layout, label|
     describe "#{layout} layout" do
-      it "renders the app shell: sidebar, top bar, theme toggle and main landmark" do
+      it "renders the app shell: sidebar, top bar, theme and main landmark" do
         get dev_layout_preview_path(layout)
 
-        expect(html.at("html")["data-theme"]).to eq("nodeva-light")
+        expect(html.at("html")["data-theme"]).to eq("nodeva-dark")
         expect(html.at("body a")["href"]).to eq("#main")
 
         sidebar = html.at("aside#app-sidebar")
@@ -52,7 +44,7 @@ RSpec.describe "Dev layout previews", type: :request do
 
         expect(html.at("header").text).to include("#{layout.titleize} preview")
         expect(html.at('button[aria-label="Open navigation"]')["aria-controls"]).to eq("app-sidebar")
-        expect(html.at('button[aria-label="Switch to dark mode"]')).to be_present
+        expect(html.at('button[aria-label^="Switch to"]')).to be_nil
         expect(html.at("main#main")).to be_present
       end
     end

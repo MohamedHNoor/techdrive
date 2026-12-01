@@ -49,7 +49,7 @@ where a daisyUI semantic colour does not fit (for example hero gradients):
 ```
 
 Use daisyUI semantic classes (`bg-base-100`, `text-primary`, `btn-primary`)
-everywhere else, so both themes work without per-theme classes (PRD §28.7).
+everywhere else, so colours come from the theme tokens rather than per-page classes (PRD §28.7).
 
 ## 3. Contrast analysis (WCAG 2.2 AA)
 
@@ -78,18 +78,18 @@ and UI component boundaries):
 Consequences, built into the themes below:
 
 - Teal buttons use **Midnight text**, never white.
-- The light theme uses the darker siblings teal-700, sky-700 and indigo-600
-  for text, links and filled buttons, because the brand Teal, Sky and Indigo
-  fail on white backgrounds. Brand Teal is still used for decorative accents
-  (borders, icons, illustrations) where the 3:1 UI rule applies.
+- The site is dark only (2026-12-02), so the white-background figures above
+  matter only for email, which uses teal-700 on white. The former light theme
+  used teal-700, sky-700 and indigo-600 for the same reason.
 - Indigo is an accent for large text, icons and decoration in the dark theme,
   not body text.
 
 ## 4. Themes
 
-Two custom daisyUI themes (PRD §20.3). State colours (info, success, warning,
-error) are not in the brand palette; the values below are **proposed**
-Tailwind palette choices that pass contrast in each theme and can be changed.
+One custom daisyUI theme, `nodeva-dark`. PRD §20.3 planned a light theme too;
+it was removed on 2026-12-02 at the owner's request (see ADR-027). State colours
+(info, success, warning, error) are not in the brand palette; the values below
+are **proposed** Tailwind palette choices that pass contrast and can be changed.
 
 ```css
 /* app/assets/tailwind/application.css */
@@ -97,12 +97,12 @@ Tailwind palette choices that pass contrast in each theme and can be changed.
 @source not "./daisyui{,*}.mjs";
 
 @plugin "./daisyui.mjs" {
-  themes: false;            /* only the custom themes below are emitted */
+  themes: false;            /* only the custom theme below is emitted */
 }
 
 @plugin "./daisyui-theme.mjs" {
   name: "nodeva-dark";
-  default: false;
+  default: true;
   prefersdark: false;
   color-scheme: dark;
 
@@ -137,58 +137,18 @@ Tailwind palette choices that pass contrast in each theme and can be changed.
   --noise: 0;
 }
 
-@plugin "./daisyui-theme.mjs" {
-  name: "nodeva-light";
-  default: true;
-  prefersdark: false;
-  color-scheme: light;
-
-  --color-base-100: #FFFFFF;
-  --color-base-200: #F8FAFC;          /* Cloud White */
-  --color-base-300: #E2E8F0;          /* Light Grey */
-  --color-base-content: #0B1220;      /* Midnight */
-  --color-primary: #0F766E;           /* teal-700: AA with white text */
-  --color-primary-content: #FFFFFF;
-  --color-secondary: #0369A1;         /* sky-700 */
-  --color-secondary-content: #FFFFFF;
-  --color-accent: #4F46E5;            /* indigo-600 */
-  --color-accent-content: #FFFFFF;
-  --color-neutral: #162338;           /* Navy */
-  --color-neutral-content: #F8FAFC;
-  --color-info: #0369A1;
-  --color-info-content: #FFFFFF;
-  --color-success: #047857;           /* proposed: emerald-700 */
-  --color-success-content: #FFFFFF;
-  --color-warning: #B45309;           /* proposed: amber-700 */
-  --color-warning-content: #FFFFFF;
-  --color-error: #B91C1C;             /* proposed: red-700 */
-  --color-error-content: #FFFFFF;
-
-  --radius-selector: 1rem;
-  --radius-field: 0.5rem;
-  --radius-box: 0.75rem;
-  --size-selector: 0.25rem;
-  --size-field: 0.25rem;
-  --border: 1px;
-  --depth: 0;
-  --noise: 0;
-}
 ```
 
-Theme selection (ADR-027): every layout supports both themes. Defaults follow
-PRD §20.3: `nodeva-dark` for the public layout, `nodeva-light` for auth, admin
-and portal. A sun/moon toggle in the public header and app top bar switches
-theme site-wide; the choice is stored in a `theme` cookie (`light` or
-`dark`, written by the `theme` Stimulus controller) and rendered server-side by
-`theme_name(default:)` as `<html data-theme="nodeva-light|nodeva-dark">`, so
-there is no flash and no inline script. Unknown cookie values fall back to the
-layout default. Built in feature 3a. The app sidebar
-and public footer stay dark in both themes. In light mode the hero headline
-gradient uses teal-700 to sky-700 because the brand teal and sky fail on light
-backgrounds. All semantic tokens for both themes: `prototypes/theme.css`. Every colour/content pair above was
-measured and passes AA for normal text (lowest: white on amber-700 at 5.02;
-base-content on base-300 is 13.24 dark and 15+ light). Any change to these
-values must be re-measured (task P1-09).
+Theme (ADR-027, amended 2026-12-02): the whole site is dark only. Every layout
+(public, auth, admin, portal) renders `<html data-theme="nodeva-dark">`; there
+is no theme toggle, theme cookie or Turbo theme sync. The app sidebar is a
+darker navy (`--sidebar-bg`) than the content area. On the public site the
+hero, closing call to action, footer and floating header pill use a near-black
+ink band; the sections between them alternate midnight page and navy band
+surfaces, and buttons on the ink bands use the bright brand teal with midnight
+text. Every colour/content pair above was measured and passes AA for normal
+text (base-content on base-300 is 13.24); `spec/design/theme_contrast_spec.rb`
+re-measures them. Any change to these values must be re-measured (task P1-09).
 
 ## 5. Typography
 
@@ -237,29 +197,30 @@ and a `shared/_flash` region rendered as toasts.
   element.
 - Footer: footer links, contact details, social links from `site_settings`,
   legal links.
-- Hero (PRD §4.2): Midnight background, teal/sky accents as CSS gradients,
-  laptop image as a separate `<img>` (or `<picture>` with AVIF/WebP variants)
-  with meaningful alt text; headline and CTAs are HTML text, left aligned.
-  **The hero image appears on desktop only (`lg`, 1024px and up)**; on mobile
+- Hero (PRD §4.2, revised 2026-12-02): near-black ink band, oversized headline,
+  subheading left and CTAs right, then the interactive demo
+  (`public/pages/_demo`) with clearly labelled example data, shown at every
+  width. A non-homepage hero with a media asset falls back to a framed image.
+  **That fallback image appears on desktop only (`lg`, 1024px and up)**; on mobile
   and tablet the hero is text, buttons and the facts row. Render it so small
   screens never download it: a `<picture>` whose only source has
   `media="(min-width: 1024px)"` and a tiny placeholder `img`, or render the
   element only inside an `lg`-only container with `loading="lazy"`. The image
   is a content asset supplied by the agency (OD-13).
 
-### 6.2 `auth` (light)
+### 6.2 `auth` (dark)
 Centered card for sign-in, password reset, invitation acceptance and MFA
-challenge. Logo, no navigation and no theme toggle (it follows the saved
-`theme` cookie). Page `--app-bg`, card `--app-surface`. Built in feature 3b.
+challenge. Logo and no navigation. Page `--app-bg`, card `--app-surface`.
+Built in feature 3b.
 
-### 6.3 `admin` (light)
+### 6.3 `admin` (dark)
 - Shared app shell (`layouts/shared/_app_shell`, built in feature 3b): a dark
-  sidebar (`--sidebar-*` tokens, dark in both themes), sticky from `lg`, and
+  sidebar (`--sidebar-*` tokens), sticky from `lg`, and
   below `lg` a drawer from the left driven by the same `drawer` Stimulus
   controller as the public menu (close button, backdrop, Escape, focus return,
   scroll lock, reduced-motion aware). Top bar: menu button below `lg`,
-  `content_for(:page_title)` (falls back to the area name) and the theme
-  toggle. Sidebar items come from `content_for(:sidebar)`, built with
+  `content_for(:page_title)` (falls back to the area name), the account link
+  and sign out. Sidebar items come from `content_for(:sidebar)`, built with
   `sidebar_link_to(label, path, icon:, current:)` (icon plus label) and
   `.sidebar-label` headings; icons come from `IconHelper#icon`. Page
   `--app-bg`, surfaces `--app-surface`.
@@ -273,7 +234,7 @@ challenge. Logo, no navigation and no theme toggle (it follows the saved
   unread count (P3), user menu (profile, sessions, sign out).
 - Content area: breadcrumbs, page header with primary action, content.
 
-### 6.4 `portal` (light)
+### 6.4 `portal` (dark)
 Same drawer pattern with a shorter sidebar: Dashboard, Projects, Messages,
 Proposals, Invoices (billing users), Organisation (owners), Profile. If the
 user belongs to several organisations, an organisation switcher filters the
@@ -287,10 +248,9 @@ in teal-700 (no images), a white card on Cloud White, and the footer
 "Nodeva Digital · Digital products. Built to perform." in both parts.
 
 ### 6.6 Theme across layouts and the dev preview
-Every layout writes its resolved theme to `<body data-theme-name>`, and a
-`turbo:before-render` listener in `application.js` copies it to
-`<html data-theme>`, because Turbo keeps the existing `<html>` element across
-visits (public defaults dark, app areas light). In development and test,
+Every layout renders the same `nodeva-dark` theme on `<html>`, so Turbo visits
+between layouts need no theme sync (Turbo keeps the existing `<html>` element
+across visits). In development and test,
 `/dev/layouts/:layout` (`public`, `auth`, `admin`, `portal`) previews each
 layout with sample content; the route is not drawn in production. Flash toasts
 sit below the headers (`top-18`, `z-25`), under drawers and backdrops.
@@ -299,7 +259,7 @@ sit below the headers (`top-18`, `z-25`), under drawers and backdrops.
 
 Implemented as ERB partials in `app/views/components/` with strict locals
 (ADR-006). Each component has a preview section on the `/admin/styleguide`
-page so it can be checked in both themes. The route is drawn only in
+page so it can be checked in one place. The route is drawn only in
 development and test until authentication exists; feature 6 makes it
 admin-only.
 

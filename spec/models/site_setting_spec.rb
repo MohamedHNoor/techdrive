@@ -36,10 +36,14 @@ RSpec.describe SiteSetting do
     end
 
     it "limits lengths" do
-      setting.assign_attributes(tagline: "a" * 256, footer_text: "a" * 2_001, address: "a" * 2_001)
+      setting.assign_attributes(phone: "a" * 256, address: "a" * 2_001)
 
       expect(setting).not_to be_valid
-      expect(setting.errors.attribute_names).to include(:tagline, :footer_text, :address)
+      expect(setting.errors.attribute_names).to include(:phone, :address)
+    end
+
+    it "no longer has the retired tagline and footer text" do
+      expect(described_class.column_names).not_to include("tagline", "footer_text")
     end
 
     it "checks and normalizes the contact email" do

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_27_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -108,7 +108,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_27_100000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["location", "position"], name: "index_navigation_links_on_location_and_position"
-    t.check_constraint "location::text = ANY (ARRAY['header'::character varying, 'footer'::character varying]::text[])", name: "navigation_links_location_check"
+    t.check_constraint "location::text = 'header'::text", name: "navigation_links_location_check"
     t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'published'::character varying]::text[])", name: "navigation_links_status_check"
   end
 
@@ -195,12 +195,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_27_100000) do
   create_table "site_settings", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.boolean "singleton", default: true, null: false
     t.string "agency_name", null: false
-    t.string "tagline"
     t.string "contact_email"
     t.string "phone"
     t.text "address"
     t.jsonb "social_links", default: [], null: false
-    t.text "footer_text"
     t.string "default_seo_title"
     t.string "default_seo_description"
     t.string "time_zone", default: "Pacific/Auckland", null: false

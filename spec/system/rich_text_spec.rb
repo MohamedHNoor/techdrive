@@ -16,7 +16,7 @@ RSpec.describe "Rich text editor", type: :system do
   # Trix writes the hidden input after the editor renders; this matcher waits.
   def have_stored_html(html) = have_css("input[type=hidden][name='sample[story]'][value*='#{html}']", visible: :hidden)
 
-  it "loads Trix on demand, makes headings <h2> and offers no file tools, in both themes" do
+  it "loads Trix on demand, makes headings <h2> and offers no file tools, in the dark admin theme" do
     visit admin_styleguide_path(anchor: "forms")
 
     editor = find("trix-editor#sample_story")
@@ -30,10 +30,7 @@ RSpec.describe "Rich text editor", type: :system do
     expect(page).to have_stored_html("<h2>Our process</h2>")
     expect(hidden_value).not_to include("<h1>")
 
-    click_button "Switch to dark mode"
     expect(page.evaluate_script("document.documentElement.dataset.theme")).to eq("nodeva-dark")
-    expect(page).to have_css("trix-toolbar .trix-button--icon-bold")
-    expect(page).to have_no_css("trix-toolbar .trix-button--icon-attach", visible: :visible)
     expect(console_errors).to be_empty
   end
 

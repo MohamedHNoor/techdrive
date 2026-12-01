@@ -1,6 +1,5 @@
-<% theme = theme_name(default: "nodeva-light") %>
 <!DOCTYPE html>
-<html lang="en-NZ" data-theme="<%= theme %>">
+<html lang="en-NZ" data-theme="nodeva-dark">
   <head>
     <%= render "layouts/shared/head" %>
   </head>
@@ -24,5 +23,5 @@
     <% end %>
   <% end %>
 
-  <%= render "layouts/shared/app_shell", theme: theme, area: "Admin", nav_label: "Admin navigation" %>
+  <%= render "layouts/shared/app_shell", area: "Admin", nav_label: "Admin navigation" %>
 </html>

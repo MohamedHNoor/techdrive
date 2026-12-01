@@ -13,7 +13,6 @@
     <%= render "components/card", title: "Agency" do %>
       <div class="grid gap-4">
         <%= form.text_field :agency_name, label: "Agency name", required: true, maxlength: 255 %>
-        <%= form.text_field :tagline, maxlength: 255 %>
         <%= form.select :time_zone, ActiveSupport::TimeZone.all.map { [ it.to_s, it.tzinfo.name ] }.uniq(&:last),
                         { label: "Time zone", hint: "The agency's local time zone." } %>
       </div>
@@ -36,9 +35,8 @@
       </div>
     <% end %>
 
-    <%= render "components/card", title: "Footer and search engines" do %>
+    <%= render "components/card", title: "Search engines" do %>
       <div class="grid gap-4">
-        <%= form.text_area :footer_text, label: "Footer text", rows: 3, maxlength: 2_000 %>
         <%= form.text_field :default_seo_title, label: "Default page title", maxlength: 255,
                                                 hint: "Used when a page has no title of its own." %>
         <%= form.text_field :default_seo_description, label: "Default description", maxlength: 255,

@@ -242,8 +242,14 @@ Every area (public, auth, admin, portal) supports both `nodeva-light` and
 portal start light. A sun/moon toggle in the public header and the app top bar
 switches theme; the choice applies site-wide and is remembered in a
 long-lived cookie (`theme=light|dark`) so the server renders the right
-`data-theme` with no flash. The app sidebar and public footer stay dark in
-both themes as brand anchors. Reference implementation: `prototypes/theme.css`.
+`data-theme` with no flash. The app sidebar stays dark in both themes as a
+brand anchor. Updated 2026-10-29: the public hero and footer follow the selected
+theme, using light surfaces and dark text in light mode. Reference implementation:
+`prototypes/theme.css`.
+**Superseded 2026-12-02 (product owner):** the whole site is dark only. The
+`nodeva-light` theme, the sun/moon toggle, the `theme` cookie and the Turbo
+theme sync were removed; every layout renders `nodeva-dark`. PRD §20.3 and the
+project plan still describe both themes and need the owner's update.
 
 ### ADR-025 Hosting with Kamal on a Sydney-region server - Proposed (resolves PRD OD-1 partially)
 The repo already contains a Kamal setup. See `deployment.md` for the

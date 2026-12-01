@@ -6,14 +6,14 @@ class SiteSetting < ApplicationRecord
   SOCIAL_LABELS = { "linkedin" => "LinkedIn", "facebook" => "Facebook", "instagram" => "Instagram",
                     "x" => "X", "youtube" => "YouTube", "github" => "GitHub" }.freeze
   SOCIAL_FIELDS = SOCIAL_NETWORKS.map { :"social_link_#{it}" }.freeze
-  EDITABLE_ATTRIBUTES = %i[ agency_name tagline contact_email phone address footer_text
+  EDITABLE_ATTRIBUTES = %i[ agency_name contact_email phone address
                             default_seo_title default_seo_description time_zone ].freeze
 
   normalizes :contact_email, with: ->(email) { email.strip.downcase }
 
   validates :agency_name, presence: true
-  validates :agency_name, :tagline, :contact_email, :phone, :default_seo_title, :default_seo_description, length: { maximum: 255 }
-  validates :address, :footer_text, length: { maximum: 2_000 }
+  validates :agency_name, :contact_email, :phone, :default_seo_title, :default_seo_description, length: { maximum: 255 }
+  validates :address, length: { maximum: 2_000 }
   validates :contact_email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_blank: true
   validates :time_zone, inclusion: { in: ActiveSupport::TimeZone::MAPPING.values.uniq }
   validate :social_links_are_valid
