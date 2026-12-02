@@ -257,10 +257,10 @@ main > .lp-hero:first-child {
 }
 
 .lp-display {
-  max-width: 60rem;
+  max-width: 64rem;
   overflow-wrap: anywhere;
   font-family: var(--font-heading);
-  font-size: clamp(2.75rem, 1rem + 6.4vw, 6.5rem);
+  font-size: clamp(2.5rem, 1rem + 5.2vw, 5.5rem);
   font-weight: 600;
   line-height: 0.98;
   letter-spacing: -0.04em;
@@ -641,6 +641,7 @@ main > .lp-hero:first-child {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .lp-faq summary svg,
   .lp-demo-picker-toggle svg,
   .lp-demo-tab,
   .lp-demo-switch button,
@@ -833,6 +834,28 @@ main > .lp-hero:first-child {
   font-weight: 400;
 }
 
+/* FAQs as native disclosure rows. */
+.lp-faqs { border-top: 1px solid color-mix(in oklab, var(--color-base-content) 12%, transparent); }
+.lp-faq { border-bottom: 1px solid color-mix(in oklab, var(--color-base-content) 12%, transparent); }
+
+.lp-faq summary {
+  display: flex;
+  min-height: 3.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.lp-faq summary::-webkit-details-marker { display: none; }
+.lp-faq summary h3 { overflow-wrap: anywhere; font-size: 1.0625rem; font-weight: 600; line-height: 1.4; }
+.lp-faq summary:hover h3 { color: #5EEAD4; }
+.lp-faq summary svg { width: 1.25rem; height: 1.25rem; flex-shrink: 0; color: var(--color-primary); transition: rotate 200ms ease; }
+.lp-faq[open] summary svg { rotate: 45deg; }
+.lp-faq .lp-prose { max-width: none; margin-top: 0; padding-bottom: 1.25rem; font-size: 0.9875rem; }
+
 /* Contact page email card. */
 .lp-contact-card { display: grid; gap: 1.5rem; align-items: end; }
 
@@ -907,7 +930,7 @@ main > .lp-hero:first-child {
 
 @media (min-width: 64rem) {
   .lp-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4rem; }
-  .lp-split > :first-child:has(+ .lp-rows) { position: sticky; top: 6rem; align-self: start; }
+  .lp-split > :first-child:has(+ .lp-rows, + .lp-faqs) { position: sticky; top: 6rem; align-self: start; }
   .lp-head { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: end; }
   .lp-points.is-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .lp-points.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }

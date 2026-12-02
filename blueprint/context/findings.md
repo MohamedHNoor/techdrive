@@ -86,3 +86,11 @@
 **Why it matters:** The `RetireFooterContent` migration deletes footer links and restricts `navigation_links.location` to `header`. The layout now renders only contact, social, legal and sign-in content in the footer. The public layout list in the design doc still reads "Footer: footer links, contact details, social links from `site_settings`, legal links". This is the only remaining stale footer line in the doc. `docs/database-schema.md` and `docs/decisions.md` were updated.
 **Suggested fix:** Replace the line with the slim-bar contract: copyright, published legal pages, sign in/out, plus contact (phone, address) and social columns when set. No current requirement is lost.
 **Resolution:** Fixed by fix/hero-image-hint-and-footer-docs: the design-system footer line now describes the slim bar (copyright, published legal pages, sign in or out) with contact and social columns only when set. Awaiting `/audit` to close.
+
+### F-31 [P3] open - The JSON-LD helper comment misstates how stored text is escaped
+
+**File:** app/helpers/seo_helper.rb:3
+**Found:** 2026-12-02 by /audit independent (scope: current; lens: quality)
+**Why it matters:** The comment reads "to_json escapes <, > and & as < and friends". The `\u003c` escape sequence was lost, so the comment now says `<` is escaped as `<`. This is the only explanation of the script-context escaping that keeps stored text inside the JSON-LD block. A future editor could read it as "no escaping happens" or drop `json_escape` as redundant. The code is correct: `json_escape(data.to_json)` escapes `<`, `>`, `&`, U+2028 and U+2029, and the `</script>` request spec proves it.
+**Suggested fix:** Reword the comment, for example "json_escape turns <, > and & into `<`-style escapes so stored text cannot close the script element". No current requirement is lost.
+**Resolution:**

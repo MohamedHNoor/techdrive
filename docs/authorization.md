@@ -113,7 +113,7 @@ contact, `Ap` = approver. Blank means no access.
 | Change requests: review, quote | yes | `Sp` (quote amounts: `PM` or `can_manage_finance`) |
 | Invoices, payments, receipts: read | yes | `can_view_finance` |
 | Invoices: create, issue, void; credit notes; record bank transfers; refunds | yes | `can_manage_finance` |
-| CMS content: pages, sections, navigation links, media library, publishing and ordering (`Admin::ContentPolicy`, used through `policy_class:` for every CMS record; sections load only through their page) | yes | `can_manage_content` |
+| CMS content: pages, sections, FAQs, navigation links, media library, publishing and ordering (`Admin::ContentPolicy`, used through `policy_class:` for every CMS record; sections load only through their page) | yes | `can_manage_content` |
 | Reports: financial | yes | `can_view_finance` |
 | Reports: CRM | yes | `can_manage_leads` |
 | Reports: projects and workload | yes | `PM` for their projects |
@@ -272,7 +272,7 @@ Written through `AuditLog.record!(action:, actor:, auditable:, ...)`.
 | Permissions | `staff.created`, `staff.permissions_changed`, `organization_membership.changed`, `project_membership.changed` |
 | Commercial | `proposal.issued`, `proposal.viewed`, `proposal.accepted`, `proposal.rejected`, `lead.converted`, `change_request.quoted`, `change_request.approved`, `milestone.approved`, `milestone.changes_requested` |
 | Financial | `invoice.issued`, `invoice.voided`, `payment.recorded`, `payment.allocated`, `payment.refunded`, `credit_note.issued`, `receipt.issued`, `stripe.event_failed`, `payment.unallocated` |
-| Content | `content.published`, `content.unpublished` (pages, sections and navigation links; metadata `{ type: }`; a repeated publish or unpublish records nothing) |
+| Content | `content.published`, `content.unpublished` (pages, sections, FAQs and navigation links; metadata `{ type: }`; a repeated publish or unpublish records nothing) |
 | Settings | `settings.changed` (with changed keys, never secret values) |
 
 ## 8. Authorization tests (required per phase)

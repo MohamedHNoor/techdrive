@@ -1,0 +1,16 @@
+<% content_for :title, "Edit question · FAQs · Nodeva Digital" %>
+<% content_for :page_title, "FAQs" %>
+
+<div class="grid w-full max-w-3xl gap-6">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="min-w-0">
+      <%= link_to "All FAQs", admin_faqs_path, class: "link link-hover inline-flex min-h-11 items-center text-sm" %>
+      <h1 class="break-words font-heading text-3xl font-semibold"><%= @faq.question_was %></h1>
+      <div class="mt-2 flex flex-wrap items-center gap-2"><%= status_badge @faq.status_was %></div>
+    </div>
+    <%= render "admin/shared/publication_button", record: @faq, path: admin_faq_publication_path(@faq) %>
+  </div>
+  <%= render "components/card" do %>
+    <%= render "form", faq: @faq %>
+  <% end %>
+</div>

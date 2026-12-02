@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_010000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -85,6 +85,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_000000) do
     t.check_constraint "country::text ~ '^[A-Z]{2}$'::text", name: "client_organizations_country_check"
     t.check_constraint "default_currency::text = ANY (ARRAY['NZD'::character varying, 'USD'::character varying]::text[])", name: "client_organizations_default_currency_check"
     t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'inactive'::character varying, 'archived'::character varying]::text[])", name: "client_organizations_status_check"
+  end
+
+  create_table "faqs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "question", null: false
+    t.integer "position", null: false
+    t.string "status", default: "draft", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["status", "position"], name: "index_faqs_on_status_and_position"
+    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'published'::character varying]::text[])", name: "faqs_status_check"
   end
 
   create_table "media_assets", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|

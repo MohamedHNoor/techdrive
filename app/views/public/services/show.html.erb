@@ -1,5 +1,5 @@
 <% content_for :title, @service.seo_title.presence || "#{@service.name} · Nodeva Digital" %>
-<% content_for :head, tag.meta(name: "description", content: @service.seo_description.presence || @service.summary) %>
+<% content_for :description, @service.seo_description.presence || @service.summary %>
 
 <article class="mx-auto grid max-w-3xl gap-8 px-4 py-16 md:px-6">
   <div>

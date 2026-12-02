@@ -1,9 +1,8 @@
 <%# locals: (home:) -%>
 <% settings = SiteSetting.current %>
 <% content_for :title, @page&.seo_title.presence || (home && settings.default_seo_title.presence) || (home ? settings.agency_name : "#{@page.title} · #{settings.agency_name}") %>
-<% if (description = @page&.seo_description.presence || settings.default_seo_description).present? %>
-  <% content_for :head, tag.meta(name: "description", content: description) %>
-<% end %>
+<% content_for :description, @page&.seo_description.presence || settings.default_seo_description %>
+<% content_for :structured_data, agency_json_ld(settings) if home %>
 
 <% unless home && @hero_section %>
   <%= render "public/pages/page_hero", title: home ? settings.agency_name : @page.title,

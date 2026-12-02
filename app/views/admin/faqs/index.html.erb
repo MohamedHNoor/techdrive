@@ -1,0 +1,46 @@
+<% content_for :title, "FAQs · Nodeva Digital" %>
+<% content_for :page_title, "FAQs" %>
+
+<div class="grid max-w-4xl gap-6">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <h1 class="font-heading text-3xl font-semibold">FAQs</h1>
+      <p class="mt-1 text-sm text-base-content/70">Shown by a page's FAQ section in this order. Only published questions appear on the site.</p>
+    </div>
+    <%= render "components/button", label: "Add question", href: new_admin_faq_path, icon: "chat" %>
+  </div>
+
+  <% if @faqs.any? %>
+    <ol class="grid gap-3" aria-label="FAQs in order">
+      <% @faqs.each_with_index do |faq, index| %>
+        <li class="rounded-box border border-base-content/10 bg-(--app-surface) p-4">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <p class="min-w-0 break-words font-semibold"><%= faq.question %></p>
+            <%= status_badge faq.status %>
+          </div>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <%= render "components/button", label: "Edit", href: edit_admin_faq_path(faq), variant: "outline", size: "sm",
+                                            aria: { label: "Edit #{faq.question}" } %>
+            <%= render "admin/shared/publication_button", record: faq, size: "sm", name: faq.question,
+                       path: admin_faq_publication_path(faq) %>
+            <% unless index.zero? %>
+              <%= button_to "Move up", admin_faq_position_path(faq), method: :patch, params: { direction: "up" },
+                            form_class: "inline", class: "btn btn-ghost btn-sm min-h-11", aria: { label: "Move #{faq.question} up" } %>
+            <% end %>
+            <% unless index == @faqs.size - 1 %>
+              <%= button_to "Move down", admin_faq_position_path(faq), method: :patch, params: { direction: "down" },
+                            form_class: "inline", class: "btn btn-ghost btn-sm min-h-11", aria: { label: "Move #{faq.question} down" } %>
+            <% end %>
+            <%= button_to "Delete", admin_faq_path(faq), method: :delete, form_class: "inline",
+                          class: "btn btn-ghost btn-sm min-h-11 text-error", aria: { label: "Delete #{faq.question}" },
+                          form: { data: { turbo_confirm: "Delete this question?" } } %>
+          </div>
+        </li>
+      <% end %>
+    </ol>
+  <% else %>
+    <%= render "components/empty_state", icon: "chat", title: "No questions yet",
+                                         message: "Add the questions visitors ask. They stay hidden until they are published.",
+                                         action_label: "Add question", action_path: new_admin_faq_path %>
+  <% end %>
+</div>

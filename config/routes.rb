@@ -1,7 +1,8 @@
 Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
 
-  scope module: :public do
+  # Public pages are HTML only, so /about.html is not a second address for /about.
+  scope module: :public, format: false do
     root "pages#home"
     resources :services, only: %i[ index show ], param: :slug
     get ":slug", to: "pages#show", constraints: { slug: /about|process|pricing|contact|privacy|terms/ }, as: :public_page
@@ -56,6 +57,12 @@ Rails.application.routes.draw do
     end
     resources :services, only: %i[ index new create edit update destroy ] do
       scope module: :services do
+        resource :publication, only: %i[ create destroy ]
+        resource :position, only: :update
+      end
+    end
+    resources :faqs, only: %i[ index new create edit update destroy ] do
+      scope module: :faqs do
         resource :publication, only: %i[ create destroy ]
         resource :position, only: :update
       end

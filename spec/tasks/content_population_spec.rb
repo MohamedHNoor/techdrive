@@ -25,8 +25,15 @@ RSpec.describe "Development content population", type: :model do
       expect(Service.all).to all(satisfy { it.image.attached? && it.image_alt.present? })
       expect(MediaAsset.count).to eq(7)
       expect(Page.find_by!(slug: "home").page_sections.find_by!(kind: "hero").media_asset).to be_nil
-      expect(PageSection.where(kind: %w[featured_portfolio testimonials faqs]).published).to be_empty
-      models = [ Page, PageSection, Service, MediaAsset, NavigationLink, ActiveStorage::Blob, ActiveStorage::Attachment ]
+      expect(PageSection.where(kind: %w[featured_portfolio testimonials]).published).to be_empty
+      home = Page.find_by!(slug: "home")
+      expect(home.seo_title).to eq("Web Design & Custom Software in New Zealand | Nodeva Digital")
+      expect(home.page_sections.find_by!(kind: "faqs")).to be_published
+      expect(Faq.published.ordered.count).to eq(7)
+      copy = [ home.seo_description, *home.page_sections.flat_map { [ it.heading, it.subheading, it.body.to_plain_text ] },
+               *Faq.all.flat_map { [ it.question, it.answer.to_plain_text ] } ].compact.join(" ")
+      expect(copy).not_to match(/[$%]|\d+\s*(?:days?|weeks?|months?)/)
+      models = [ Page, PageSection, Service, MediaAsset, NavigationLink, Faq, ActionText::RichText, ActiveStorage::Blob, ActiveStorage::Attachment ]
       counts = models.map(&:count)
 
       populate

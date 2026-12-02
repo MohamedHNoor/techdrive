@@ -1,0 +1,26 @@
+<%# Search and social tags for every public page. Views set content_for :title and
+    :description; pages with structured data add content_for :structured_data. %>
+<% settings = SiteSetting.current %>
+<% title = content_for(:title).presence || settings.agency_name %>
+<% description = content_for(:description).presence %>
+<% canonical = "#{request.base_url}#{request.path}" %>
+<% if description %>
+  <meta name="description" content="<%= description %>">
+<% end %>
+<link rel="canonical" href="<%= canonical %>">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="<%= settings.agency_name %>">
+<meta property="og:locale" content="en_NZ">
+<meta property="og:title" content="<%= title %>">
+<% if description %>
+  <meta property="og:description" content="<%= description %>">
+<% end %>
+<meta property="og:url" content="<%= canonical %>">
+<meta property="og:image" content="<%= request.base_url %>/icon.png">
+<meta property="og:image:alt" content="<%= settings.agency_name %> logo">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="<%= title %>">
+<% if description %>
+  <meta name="twitter:description" content="<%= description %>">
+<% end %>
+<%= content_for(:structured_data) %>

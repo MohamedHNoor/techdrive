@@ -89,6 +89,22 @@
           <% end %>
         </ul>
       </div>
+    <% elsif section.kind == "faqs" %>
+      <% content_for :structured_data, faq_page_json_ld(@faqs) %>
+      <div class="lp-split">
+        <%= render "section_heading", section:, heading_id: %>
+        <div class="lp-faqs">
+          <% @faqs.each do |faq| %>
+            <details class="lp-faq" data-controller="reveal">
+              <summary>
+                <h3><%= faq.question %></h3>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              </summary>
+              <div class="lp-prose"><%= faq.answer %></div>
+            </details>
+          <% end %>
+        </div>
+      </div>
     <% elsif section.kind == "services" %>
       <%= render "section_heading", section:, heading_id:, split: true, link: [ "Browse all services", services_path ] %>
       <ul class="service-grid mt-10" aria-label="Services">

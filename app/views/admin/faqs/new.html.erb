@@ -1,0 +1,12 @@
+<% content_for :title, "Add question · Nodeva Digital" %>
+<% content_for :page_title, "FAQs" %>
+
+<div class="grid w-full max-w-3xl gap-6">
+  <div>
+    <%= link_to "All FAQs", admin_faqs_path, class: "link link-hover inline-flex min-h-11 items-center text-sm" %>
+    <h1 class="font-heading text-3xl font-semibold">Add question</h1>
+  </div>
+  <%= render "components/card" do %>
+    <%= render "form", faq: @faq %>
+  <% end %>
+</div>

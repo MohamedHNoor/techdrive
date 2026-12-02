@@ -54,6 +54,27 @@ RSpec.describe "Public pages", type: :request do
     expect(html.at("#section-#{first.id}").text).not_to include("who we are")
   end
 
+  it "shows published FAQs in order as disclosure rows, sanitized, and hides the section without them" do
+    home = create(:page, slug: "home", status: "published")
+    section = create(:page_section, page: home, kind: "faqs", heading: "Common questions", status: "published")
+    second = create(:faq, question: "Second?", status: "published")
+    first = create(:faq, question: "First?", status: "published")
+    first.update!(position: 0)
+    create(:faq, question: "Draft question?")
+    second.answer.update_column(:body, '<p onclick="alert(1)">Safe answer</p><script>alert(2)</script>')
+
+    get root_path
+
+    rows = html.css("#section-#{section.id} details.lp-faq")
+    expect(rows.map { it.at("summary h3").text }).to eq(%w[ First? Second? ])
+    expect(rows.last.at(".lp-prose").text).to include("Safe answer")
+    expect(response.body).not_to include("Draft question?", "onclick", "<script>alert(2)")
+
+    Faq.update_all(status: "draft")
+    get root_path
+    expect(html.at("#section-#{section.id}")).to be_nil
+  end
+
   it "hides empty collections and features whose content is not available" do
     home = create(:page, slug: "home", status: "published")
     %w[ services featured_portfolio testimonials faqs reasons ].each do |kind|

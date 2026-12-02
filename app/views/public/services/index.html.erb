@@ -1,7 +1,5 @@
 <% content_for :title, "Services · Nodeva Digital" %>
-<% if (description = SiteSetting.current.default_seo_description).present? %>
-  <% content_for :head, tag.meta(name: "description", content: description) %>
-<% end %>
+<% content_for :description, SiteSetting.current.default_seo_description %>
 
 <%= render "public/pages/page_hero", title: "Services", lede: "From your public website to the software behind your day-to-day work." %>
 

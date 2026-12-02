@@ -87,21 +87,21 @@ ApplicationRecord.transaction do
   ]
   page_content = {
     "home" => {
-      seo_title: "Nodeva Digital | Websites & Custom Software",
-      seo_description: defaults.fetch(:default_seo_description),
+      seo_title: "Web Design & Custom Software in New Zealand | Nodeva Digital",
+      seo_description: "Losing enquiries, re-typing jobs or chasing client updates? Nodeva Digital builds websites, custom software and client portals that fix it for NZ businesses.",
       sections: [
-        { kind: "hero", heading: "Digital products that drive real business growth.",
-          subheading: "We design and develop high-performance websites and custom software that help ambitious businesses grow in New Zealand and around the world.",
+        { kind: "hero", heading: "Fix the website and admin problems holding your business back.",
+          subheading: "We design and build websites, custom software and integrations for businesses in New Zealand and beyond, so enquiries get answered, jobs are entered once and clients can see progress.",
           cta_label: "Start a Project", cta_url: "/contact", secondary_cta_label: "Explore Our Services", secondary_cta_url: "/services" },
-        { kind: "intro", heading: "Built around your business, not a template.",
-          body: "<p>Nodeva Digital is a web development and software agency helping businesses turn ideas and everyday challenges into useful digital experiences.</p><p>Whether you need a clearer website, a custom application or a connection between the tools you already use, we start by understanding what matters to your business and your customers.</p>" },
-        { kind: "services", heading: "The right tools for your next chapter.", subheading: "From your public website to the software behind your day-to-day work, explore how we can help." },
+        { kind: "intro", heading: "The problems we help businesses solve.",
+          body: "<p>A website that gets visitors but few enquiries. Admin re-typed across spreadsheets, invoices and email. Clients asking for updates because they can't see progress. Tools that don't talk to each other.</p><p>Nodeva Digital is a web design and software development agency. We start by understanding where time, enquiries or information are being lost in your business, then build the website, application or integration that fixes it.</p>" },
+        { kind: "services", heading: "A service for each problem.", subheading: "From a website that turns visitors into enquiries to the software and integrations behind your day-to-day work." },
         { kind: "featured_portfolio", heading: "Selected work", subheading: "A closer look at the projects we build.", status: "draft" },
-        { kind: "process_steps", heading: "A clear path from idea to launch.", subheading: "A collaborative process with practical decisions, regular review and a shared understanding of the next step.", items: steps },
+        { kind: "process_steps", heading: "How we fix it, step by step.", subheading: "A clear process with practical decisions and regular review, so you know what is being solved at each stage.", items: steps },
         { kind: "reasons", heading: "Thoughtful work. Practical decisions.", subheading: "A useful digital product needs more than a polished first impression.", items: reasons },
         { kind: "testimonials", heading: "Client perspectives", subheading: "Feedback shared with permission from our clients.", status: "draft" },
-        { kind: "faqs", heading: "Questions before we begin?", subheading: "Helpful answers about planning a project with Nodeva Digital.", status: "draft" },
-        { kind: "cta", heading: "What would you like to build?", body: "<p>Tell us about your business, your idea or the problem you want to solve. We can talk through the next step and what a useful first version might look like.</p>", cta_label: "Start a Project", cta_url: "/contact" }
+        { kind: "faqs", heading: "Common questions about websites and custom software.", subheading: "Straight answers to help you decide what to fix first." },
+        { kind: "cta", heading: "Tell us what is slowing your business down.", body: "<p>Missed enquiries, repeated admin or clients chasing updates: describe the problem and we can talk through practical ways to fix it and what a useful first version could look like.</p>", cta_label: "Start a Project", cta_url: "/contact" }
       ]
     },
     "about" => {
@@ -143,6 +143,26 @@ ApplicationRecord.transaction do
       ]
     }
   }
+  faq_copy = {
+    "My website gets visitors but few enquiries. What can help?" =>
+      "<p>Usually a mix of clearer messaging, an obvious next step on every page and an enquiry form that is quick to use on a phone. We review how your current site guides visitors and recommend the changes most likely to help, whether that means improving the existing site or building a new one.</p>",
+    "How do I stop re-typing the same job into several tools?" =>
+      "<p>We look at where each piece of information is entered today, then either connect the tools you already use through their APIs or build a custom application where the work is entered once and shared with the rest.</p>",
+    "Do I need custom software, or can my existing tools be connected?" =>
+      "<p>Connecting the tools you already pay for is often the simpler first step. Custom software makes sense when your process is specific to your business and off-the-shelf tools force workarounds. We recommend the smaller option when it does the job.</p>",
+    "Can you improve my current website instead of rebuilding it?" =>
+      "<p>Yes, when the existing site is a sound base. We can improve its content, structure, speed and accessibility, and look after it with ongoing maintenance. If a rebuild is the better option, we explain why before you decide.</p>",
+    "How can clients see project progress without emailing me?" =>
+      "<p>A secure client portal can show each project's status, shared files and approvals in one place, so clients check progress themselves and decisions are recorded.</p>",
+    "How much does a website or custom app cost?" =>
+      "<p>It depends on the scope, content and integrations involved, so we don't publish fixed prices. After a conversation about what you need, we send a tailored proposal with the deliverables, responsibilities and commercial terms agreed before work begins.</p>",
+    "Do you work with businesses outside New Zealand?" =>
+      "<p>Yes. We work with businesses in New Zealand and overseas, with communication and project updates handled online.</p>"
+  }
+  unless Faq.exists?
+    faq_copy.each { |question, answer| Faq.create!(question:, answer:, status: "published") }
+  end
+
   page_content.each do |slug, content|
     page = Page.find_by!(slug:)
     next if page.page_sections.exists? || page.published? || page.seo_title.present? || page.seo_description.present? ||
@@ -164,4 +184,4 @@ ApplicationRecord.transaction do
 end
 
 puts "Filled untouched development CMS content; existing edits were preserved."
-puts "No portfolio, testimonial, FAQ or legal content was published by this script."
+puts "No portfolio, testimonial or legal content was published by this script."
