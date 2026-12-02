@@ -19,7 +19,6 @@ They do not represent real client work.
 
 | Asset | Saved file |
 |---|---|
-| Homepage hero | `db/content/images/nodeva-hero.jpg` |
 | Websites | `db/content/images/nodeva-websites.jpg` |
 | Custom web applications | `db/content/images/nodeva-custom-web-applications.jpg` |
 | SaaS development | `db/content/images/nodeva-saas-development.jpg` |
@@ -52,11 +51,6 @@ Use case: product-mockup. Asset type: 3:2 wide card image for Nodeva Digital's A
 ### maintenance
 
 Use case: product-mockup. Asset type: 3:2 wide card image for Nodeva Digital's Website maintenance and support service. Premium 3D studio scene of an unbranded laptop with a website editor on screen, accompanied by a subtle wrench, circular update arrows and a shield with a check mark. Show a small code panel and a page preview side by side, making ongoing website care, updates and issue fixes immediately recognisable. Deep midnight navy background with restrained teal and sky-blue highlights, polished realistic devices and soft studio lighting. No readable words, no percentages or metrics, no numbers, no logos, no watermark. Professional illustrative concept, not an actual client website.
-
-
-### hero
-
-Use case: product-mockup. Asset type: Nodeva Digital web agency homepage hero artwork, wide 3:2 composition. Premium photorealistic studio product image of a slim unbranded laptop open in three-quarter view, screen showing a dark coding environment with small abstract syntax-coloured code lines, no readable text. Midnight navy #0B1220 background, soft teal #14B8A6 and sky blue #38BDF8 edge lighting, restrained teal glow on a matte desktop. Laptop is the clear hero, elegant minimal scene, realistic keyboard, no people, no logos, no slogans, no watermark. This is illustrative agency artwork, not a client project. All website copy will be separate HTML.
 
 ### websites
 

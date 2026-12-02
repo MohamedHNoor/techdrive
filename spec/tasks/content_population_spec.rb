@@ -23,6 +23,8 @@ RSpec.describe "Development content population", type: :model do
       expect(Page.drafts.pluck(:slug)).to match_array(%w[privacy terms])
       expect(Service.published.count).to eq(7)
       expect(Service.all).to all(satisfy { it.image.attached? && it.image_alt.present? })
+      expect(MediaAsset.count).to eq(7)
+      expect(Page.find_by!(slug: "home").page_sections.find_by!(kind: "hero").media_asset).to be_nil
       expect(PageSection.where(kind: %w[featured_portfolio testimonials faqs]).published).to be_empty
       models = [ Page, PageSection, Service, MediaAsset, NavigationLink, ActiveStorage::Blob, ActiveStorage::Attachment ]
       counts = models.map(&:count)

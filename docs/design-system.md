@@ -195,8 +195,10 @@ and a `shared/_flash` region rendered as toasts.
   "Nodeva DIGITAL" wordmark, in `layouts/shared/_logo`.
 - `<main id="main">` with a "Skip to content" link as the first focusable
   element.
-- Footer: footer links, contact details, social links from `site_settings`,
-  legal links.
+- Footer (revised 2026-12-02): a slim bar with the copyright line, links to
+  published legal pages (privacy, terms) and sign in or out. Contact (phone,
+  address) and social columns from `site_settings` appear above it only when set.
+  There are no footer navigation links, tagline or footer text.
 - Hero (PRD §4.2, revised 2026-12-02): near-black ink band, oversized headline,
   subheading left and CTAs right, then the interactive demo
   (`public/pages/_demo`) with clearly labelled example data, shown at every

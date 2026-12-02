@@ -22,7 +22,7 @@ class PageSection < ApplicationRecord
     "testimonials" => "Testimonials", "faqs" => "FAQs", "cta" => "Call to action", "text" => "Text"
   }.freeze
   KIND_DESCRIPTIONS = {
-    "hero" => "Headline, short text, two buttons and an image shown on desktop.",
+    "hero" => "Headline, short text and two buttons. The homepage hero shows the interactive demo; on other pages an image shows on desktop.",
     "intro" => "A heading and a few paragraphs about the agency.",
     "highlights" => "Up to 8 short points with a title and description.",
     "services" => "Lists the published services.",

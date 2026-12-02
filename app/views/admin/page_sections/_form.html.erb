@@ -29,7 +29,7 @@
 
   <% if section.uses?(:media_asset) %>
     <%= form.select :media_asset_id, MediaAsset.newest_first.pluck(:title, :id), { include_blank: "No image", label: "Image",
-                    hint: "Shown on desktop screens only. Upload images in the media library." } %>
+                    hint: "Not shown on the homepage, where the hero shows the interactive demo. On other pages it appears on desktop screens. Upload images in the media library." } %>
   <% end %>
 
   <% if section.uses?(:items) %>

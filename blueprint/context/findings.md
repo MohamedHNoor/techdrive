@@ -71,18 +71,18 @@
 **Suggested fix:** Add services to both lists in `docs/authorization.md`. No current requirement is lost.
 **Resolution:**
 
-### F-27 [P3] open - The homepage hero never shows its image, but admin and the content script still treat it as shown
+### F-27 [P3] fixed - The homepage hero never shows its image, but admin and the content script still treat it as shown
 
 **File:** app/views/public/pages/_section.html.erb:3 (also app/views/admin/page_sections/_form.html.erb:32, db/content/populate.rb:96)
 **Found:** 2026-12-02 by /audit independent (scope: current; lens: quality)
 **Why it matters:** `demo = section.kind == "hero" && section == @hero_section` makes the first homepage hero always render the interactive demo. Its `media_asset` is still eager-loaded but never displayed. That matches spec step 4 ("demo ... in place of the hero artwork"). However, the section form still says the image is "Shown on desktop screens only", and `PageSection::KIND_DESCRIPTIONS["hero"]` still says "an image shown on desktop". So a content manager who picks an image for the homepage hero sees nothing change. `db/content/populate.rb` also creates the "Nodeva coding laptop" media asset and attaches it to the homepage hero, where it never appears. No data is exposed or lost; the problem is a misleading admin contract.
 **Suggested fix:** Update the hero form hint and kind description to say the image is used only on supporting pages, because the homepage shows the demo. Optionally, stop attaching the hero image in `populate.rb`. No current requirement is lost.
-**Resolution:**
+**Resolution:** Fixed by fix/hero-image-hint-and-footer-docs: the hero image hint and the hero kind description now say the homepage hero shows the interactive demo and the image appears only on other pages; the content script no longer creates or attaches the homepage hero artwork, and `nodeva-hero.jpg` and its README entries are removed. Awaiting `/audit` to close.
 
-### F-28 [P3] open - The design system doc still lists footer links in the footer
+### F-28 [P3] fixed - The design system doc still lists footer links in the footer
 
 **File:** docs/design-system.md:198
 **Found:** 2026-12-02 by /audit independent (scope: current; lens: quality)
 **Why it matters:** The `RetireFooterContent` migration deletes footer links and restricts `navigation_links.location` to `header`. The layout now renders only contact, social, legal and sign-in content in the footer. The public layout list in the design doc still reads "Footer: footer links, contact details, social links from `site_settings`, legal links". This is the only remaining stale footer line in the doc. `docs/database-schema.md` and `docs/decisions.md` were updated.
 **Suggested fix:** Replace the line with the slim-bar contract: copyright, published legal pages, sign in/out, plus contact (phone, address) and social columns when set. No current requirement is lost.
-**Resolution:**
+**Resolution:** Fixed by fix/hero-image-hint-and-footer-docs: the design-system footer line now describes the slim bar (copyright, published legal pages, sign in or out) with contact and social columns only when set. Awaiting `/audit` to close.

@@ -15,7 +15,6 @@ ApplicationRecord.transaction do
   settings.update!(defaults.select { |attribute, _| settings.public_send(attribute).blank? })
 
   image_details = {
-    "hero" => [ "Nodeva coding laptop", "A laptop displaying a dark coding environment, lit in teal and blue" ],
     "websites" => [ "Website design illustration", "Illustrative website layouts on a desktop monitor and mobile phone" ],
     "custom-web-applications" => [ "Custom web application workflow", "A laptop showing a custom workflow application with task cards, forms and a calendar" ],
     "saas-development" => [ "Cloud software product", "A cloud-hosted software product shown across a laptop, tablet and phone" ],
@@ -93,7 +92,7 @@ ApplicationRecord.transaction do
       sections: [
         { kind: "hero", heading: "Digital products that drive real business growth.",
           subheading: "We design and develop high-performance websites and custom software that help ambitious businesses grow in New Zealand and around the world.",
-          cta_label: "Start a Project", cta_url: "/contact", secondary_cta_label: "Explore Our Services", secondary_cta_url: "/services", media_asset: images.fetch("hero") },
+          cta_label: "Start a Project", cta_url: "/contact", secondary_cta_label: "Explore Our Services", secondary_cta_url: "/services" },
         { kind: "intro", heading: "Built around your business, not a template.",
           body: "<p>Nodeva Digital is a web development and software agency helping businesses turn ideas and everyday challenges into useful digital experiences.</p><p>Whether you need a clearer website, a custom application or a connection between the tools you already use, we start by understanding what matters to your business and your customers.</p>" },
         { kind: "services", heading: "The right tools for your next chapter.", subheading: "From your public website to the software behind your day-to-day work, explore how we can help." },

@@ -43,6 +43,13 @@ RSpec.describe "Admin page sections", type: :request do
       expect(sections.find_by!(kind: "text").body.to_plain_text).to include("These terms apply.")
     end
 
+    it "says the hero image is not shown on the homepage" do
+      get new_admin_page_section_path(page, kind: "hero")
+
+      expect(html.text).to include("Not shown on the homepage, where the hero shows the interactive demo.",
+                                   "The homepage hero shows the interactive demo; on other pages an image shows on desktop.")
+    end
+
     it "shows only the fields the kind uses" do
       get new_admin_page_section_path(page, kind: "services")
 
