@@ -1,3 +1,16 @@
+/* Hallmark · shape: kept · genre: modern-minimal · theme: brand · redesign: restyle · job: start a project
+ * paper: #0B1220 · accent: #14B8A6 · display: Space Grotesk · body: Inter · hero: kept · nav: kept, a solid floating pill · footer: kept, a slim bar · signature: kept, the enquiries demo
+ * axes: dark/grotesk/teal · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P3 H4 E4 S4 R4 V3 · weakest: V, the brand's dark teal and every layout stay by request, so the change is discipline: one accent, one label voice, solid surfaces */
+/* Hallmark · finish-review: subagent · 6 findings · 5 resolved, 1 to the owner (the service detail page needs the shared page hero, a composition change) · gap: none */
+/* Hallmark · waive 85 · /login holds one form, Email address and Password, and its button signs in · Sign in opens the admin and client portal where each project is run, not a mailing list */
+/* Hallmark · waive 71 · each FAQ question is the only text in its own disclosure row between two hairlines · every question about websites and custom software is a row head, its answer hidden until opened */
+/* Hallmark · waive 78 · /services is one grid of cards whose h2s are card titles, with no section below the title band · the page has no section heads */
+/* Hallmark · dropped hidden authenticity_token=AVOvoc-XP7fernpEfZMW7c9AaRcfmljL_0H52W_uBD4DdUABy25WzfDZQuoABr2bM9SsJ5gUXcLrNL4A7-g1rA · only this recorded value: Rails reissues the CSRF token on every request, and the field is still rendered with a new one */
+/* Hallmark · reworded "01 business needs first", "02 clear scope and communication", "03 considered from the start", "01 your goals", "02 the scope", "03 your priorities" · only the 01 to 03 span inside each h3 went (gate 54: an ordinal over rows that are not a sequence); every heading word stays */
+/* Hallmark · dismissed 74 · #6366F1 and #F8FAFC are Indigo and Cloud White in the brand palette, docs/design-system.md §2 */
+/* Hallmark · dismissed 41 · --accent-ink is midnight text on the teal fill, measured 7.52:1; it is not a surface */
+/* Hallmark · dismissed F4 · the second recipe is Trix's active toolbar button, a toggle state, not a primary action */
 @import "tailwindcss";
 @import "./public-site.css";
 
@@ -93,26 +106,94 @@
 }
 
 
-/* Chrome the daisyUI tokens do not cover. */
+/* The token block: every colour, space, radius and duration the stylesheets use.
+   Brand values stay hex (docs/design-system.md §2; spec/design/theme_contrast_spec.rb parses them). */
 :root {
-  --footer-bg: #060A13;
-  --footer-text: #E2E8F0;
-  --footer-muted: #94A3B8;
-  --footer-border: rgba(226, 232, 240, 0.10);
-  --focus-ring: #38BDF8;
-  --app-bg: #0B1220;
-  --app-surface: #162338;
+  /* Surfaces, darkest to lightest. */
+  --ink-bg: #060A13;
+  --page-bg: #0B1220;
+  --band-bg: #111A2B;
+  --ink-raised: #121B2D;
+  --surface-raised: #162338;
+  --surface-high: #1E2D45;
+
+  /* Text. */
+  --text-strong: #F8FAFC;
+  --text-soft: #E2E8F0;
+  --muted: #B6C0CF;
+  --meta: #94A3B8;
+
+  /* Lines: hairlines between things, and a field edge at 3:1 on every surface. */
+  --rule: #1F2A3C;
+  --rule-strong: #2B3A52;
+  --field-edge: #6B7A90;
+
+  /* The one accent: teal fills with midnight text, mint for small text on dark. */
+  --accent: #14B8A6;
+  --accent-hover: #2DD4BF;
+  --accent-ink: #0B1220;
+  --accent-text: #5EEAD4;
+  --focus-ring: #5EEAD4;
+
+  /* States on dark surfaces. */
+  --state-error: #FCA5A5;
+  --state-warning: #FCD34D;
+  --state-success: #6EE7B7;
+  --state-info: #7DD3FC;
+
+  /* Overlays. */
+  --scrim: rgb(6 10 19 / 62%);
+  --shadow-overlay: 0 12px 28px rgb(3 6 12 / 45%);
+  --shadow-header: 0 8px 20px rgb(3 6 12 / 40%);
+
+  /* Chrome. */
+  --footer-bg: var(--ink-bg);
+  --footer-text: var(--text-soft);
+  --footer-muted: var(--meta);
+  --footer-border: var(--rule);
+  --app-bg: var(--page-bg);
+  --app-surface: var(--surface-raised);
   --sidebar-bg: #080D18;
-  --sidebar-hover: #162338;
-  --sidebar-text: #E2E8F0;
-  --sidebar-muted: #94A3B8;
-  --sidebar-border: rgba(226, 232, 240, 0.10);
-  --sidebar-active-bg: rgba(20, 184, 166, 0.16);
-  --sidebar-active-text: #5EEAD4;
+  --sidebar-hover: var(--surface-raised);
+  --sidebar-text: var(--text-soft);
+  --sidebar-muted: var(--meta);
+  --sidebar-border: var(--rule);
+  --sidebar-active-bg: color-mix(in oklab, var(--accent) 16%, transparent);
+  --sidebar-active-text: var(--accent-text);
+
+  /* Space: 2, 4, 8, 12, 16, 24, 40, 64, 96, 144px. */
+  --space-3xs: 0.125rem;
+  --space-2xs: 0.25rem;
+  --space-xs: 0.5rem;
+  --space-sm: 0.75rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2.5rem;
+  --space-2xl: 4rem;
+  --space-3xl: 6rem;
+  --space-4xl: 9rem;
+
+  /* Shape: one radius per nesting level. */
+  --radius-card: 0.75rem;
+  --radius-control: 0.5rem;
+  --radius-pill: 999px;
+
+  /* Motion. */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long: 420ms;
 }
 
 @layer base {
-  /* Anchored targets land below the 4rem sticky header. */
+  html,
+  body {
+    overflow-x: clip;
+  }
+
+  /* Anchored targets land below the sticky header. */
   html {
     scroll-padding-top: 5rem;
   }
@@ -120,6 +201,38 @@
   :focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+}
+
+/* Sign-in, reset and invitation cards: fields and buttons stand 44px, a comfortable target on a phone. */
+@layer components {
+  .auth-card {
+    --size-field: 0.275rem;
+  }
+}
+
+/* Field edges at 3:1 against every surface (daisyUI draws them at 20% ink, about 1.6:1).
+   State modifiers keep their own colour. daisyUI sets the default edge in its utilities
+   layer, so the override lives there too. */
+@layer utilities {
+  .input:not(.input-error, .input-success, .input-warning, .input-info, .input-primary),
+  .select:not(.select-error, .select-success, .select-warning, .select-info, .select-primary),
+  .textarea:not(.textarea-error, .textarea-success, .textarea-warning, .textarea-info, .textarea-primary),
+  .file-input:not(.file-input-error, .file-input-success, .file-input-warning, .file-input-info, .file-input-primary) {
+    --input-color: var(--field-edge);
+  }
+
+  /* daisyUI draws the focus outline in the same colour: focus stays on the teal hue. */
+  :is(.input, .select, .textarea, .file-input):is(:focus, :focus-within):not([class*="-error"]) {
+    --input-color: var(--focus-ring);
   }
 }
 
@@ -129,13 +242,13 @@
   .nav-backdrop {
     visibility: hidden;
     opacity: 0;
-    transition: opacity 300ms ease, visibility 0s linear 300ms;
+    transition: opacity var(--dur-short) var(--ease-in), visibility 0s linear var(--dur-short);
   }
 
   .nav-panel {
     visibility: hidden;
     translate: 100% 0;
-    transition: translate 380ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 380ms;
+    transition: translate 280ms var(--ease-in), visibility 0s linear 280ms;
   }
 
   /* App sidebar drawer slides in from the left instead. */
@@ -145,26 +258,26 @@
 
   .nav-item {
     opacity: 0;
-    translate: 0.75rem 0;
-    transition: opacity 200ms ease, translate 200ms ease;
+    translate: var(--space-sm) 0;
+    transition: opacity var(--dur-micro) var(--ease-in), translate var(--dur-micro) var(--ease-in);
   }
 
   .is-open .nav-backdrop {
     visibility: visible;
     opacity: 1;
-    transition: opacity 300ms ease, visibility 0s;
+    transition: opacity var(--dur-long) var(--ease-out), visibility 0s;
   }
 
   .is-open .nav-panel {
     visibility: visible;
     translate: 0 0;
-    transition: translate 380ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s;
+    transition: translate var(--dur-long) var(--ease-out), visibility 0s;
   }
 
   .is-open .nav-item {
     opacity: 1;
     translate: 0 0;
-    transition: opacity 320ms ease var(--stagger, 0ms), translate 320ms cubic-bezier(0.32, 0.72, 0, 1) var(--stagger, 0ms);
+    transition: opacity var(--dur-short) var(--ease-out) var(--stagger, 0ms), translate var(--dur-short) var(--ease-out) var(--stagger, 0ms);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -179,17 +292,32 @@
   }
 }
 
-/* Sticky header and reveal-on-scroll motion (sticky-header and reveal controllers). */
+/* Reveal on scroll (reveal controller). The controller marks <html> with .js before it
+   hides anything, so without JavaScript every block is simply visible. */
 @layer components {
-  .reveal-pending {
+  .js .reveal-pending {
     opacity: 0;
-    translate: 0 1.5rem;
-    transition: opacity 600ms ease, translate 600ms cubic-bezier(0.22, 1, 0.36, 1);
+    translate: 0 var(--space-xs);
+    transition: opacity var(--dur-long) var(--ease-out), translate var(--dur-long) var(--ease-out);
   }
 
-  .reveal-pending.is-revealed {
+  .js .reveal-pending.is-revealed {
     opacity: 1;
     translate: 0 0;
+  }
+
+  .js .reveal-pending:focus-within {
+    opacity: 1;
+    translate: none;
+    transition: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .js .reveal-pending {
+      opacity: 1;
+      translate: none;
+      transition: none;
+    }
   }
 }
 
@@ -197,24 +325,32 @@
    daisyUI's badge colour modifiers live in the utilities layer, so this must too. */
 @layer utilities {
   .badge.badge-ghost {
-    border-color: color-mix(in oklab, var(--color-base-content) 20%, transparent);
+    border-color: var(--rule-strong);
   }
 
-  /* The themes' 1rem selector radius would make checkboxes round, like radio buttons. */
+  /* Status badges are tinted, not filled, so a list of Published rows stays quiet.
+     The status colour carries the text; the word carries the meaning. */
+  .badge:is(.badge-success, .badge-info, .badge-warning, .badge-error):not(.badge-outline) {
+    --badge-bg: color-mix(in oklab, var(--badge-color) 16%, transparent);
+    --badge-fg: var(--badge-color);
+    border-color: color-mix(in oklab, var(--badge-color) 45%, transparent);
+  }
+
+  /* The theme's selector radius would make checkboxes round, like radio buttons. */
   .checkbox {
-    border-radius: 0.25rem;
+    border-radius: var(--space-2xs);
   }
 }
 
 /* Toast dismissal (toast controller): a short fade before removal. */
 @layer components {
   .toast-item {
-    transition: opacity 200ms ease, translate 200ms ease;
+    transition: opacity var(--dur-micro) var(--ease-in), translate var(--dur-micro) var(--ease-in);
   }
 
   .toast-item.is-leaving {
     opacity: 0;
-    translate: 0 -0.5rem;
+    translate: 0 calc(-1 * var(--space-xs));
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -224,48 +360,58 @@
   }
 }
 
-/* App sidebar links (layouts/shared/_app_shell). Feature 6 supplies the real items. */
+/* App sidebar links (layouts/shared/_app_shell). Group labels are sentence case in the
+   body face, a step smaller than the links. */
 @layer components {
   .sidebar-label {
-    padding: 1rem 0.75rem 0.25rem;
-    font-size: 0.6875rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    padding: var(--space-md) var(--space-sm) var(--space-2xs);
+    font-size: 0.75rem;
+    font-weight: 600;
     color: var(--sidebar-muted);
   }
 
   .sidebar-link {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: var(--space-sm);
     min-height: 2.5rem;
-    padding: 0 0.75rem;
+    padding: 0 var(--space-sm);
     white-space: nowrap;
     overflow: hidden;
-    border-radius: 0.5rem;
+    border-radius: var(--radius-control);
     font-size: 0.875rem;
-    font-weight: 500;
+    font-weight: 600;
     color: var(--sidebar-text);
-    transition: background-color 150ms ease;
+    transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
   }
 
   .sidebar-link:hover {
     background: var(--sidebar-hover);
   }
 
+  .sidebar-link:active {
+    background: var(--surface-high);
+  }
+
   .sidebar-link[aria-current="page"] {
     background: var(--sidebar-active-bg);
     color: var(--sidebar-active-text);
-    box-shadow: inset 3px 0 0 #14B8A6;
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sidebar-link {
+      transition: none;
+    }
   }
 }
 
 /* Desktop sidebar: full width or collapsed to an icon rail (sidebar controller).
+   The rail snaps between widths: motion is state, and the grid track is not animated.
    Labels stay in the accessible name; only their visual rendering is removed. */
 @media (min-width: 64rem) {
   .app-shell {
     grid-template-columns: 15.5rem minmax(0, 1fr);
-    transition: grid-template-columns 300ms cubic-bezier(0.32, 0.72, 0, 1);
   }
 
   .app-shell.is-collapsed {
@@ -290,16 +436,9 @@
 
   .app-shell.is-collapsed .sidebar-label + .sidebar-link,
   .app-shell.is-collapsed .sidebar-label + .sidebar-label + .sidebar-link {
-    margin-top: 0.75rem;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .app-shell {
-      transition: none;
-    }
+    margin-top: var(--space-sm);
   }
 }
-
 
 /* Rich text (ADR-026). Unlayered so it overrides the installer's actiontext.css.
    File tools are hidden: images come from the media library. */
@@ -310,7 +449,7 @@ trix-toolbar .trix-button-group--file-tools {
 /* Groups wrap onto more rows instead of widening the page on phones. */
 trix-toolbar .trix-button-row {
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-xs);
   overflow-x: visible;
 }
 
@@ -323,8 +462,8 @@ trix-toolbar .trix-button-group-spacer {
 }
 
 trix-toolbar .trix-button-group {
-  margin-bottom: 0.5rem;
-  border-color: color-mix(in oklab, var(--color-base-content) 20%, transparent);
+  margin-bottom: var(--space-xs);
+  border-color: var(--field-edge);
   border-radius: var(--radius-field);
   overflow: hidden;
 }
@@ -354,26 +493,26 @@ trix-toolbar .trix-dialog {
   background: var(--color-base-100);
   color: var(--color-base-content);
   border-color: var(--color-primary);
-  box-shadow: 0 0.3em 1em color-mix(in oklab, var(--color-base-content) 25%, transparent);
+  box-shadow: var(--shadow-overlay);
 }
 
 trix-toolbar .trix-input--dialog {
   background: var(--color-base-100);
   color: var(--color-base-content);
-  border-color: color-mix(in oklab, var(--color-base-content) 25%, transparent);
+  border-color: var(--field-edge);
 }
 
 trix-editor.rich-text-editor {
   min-height: 10rem;
-  padding: 0.75rem 1rem;
-  border: var(--border) solid color-mix(in oklab, var(--color-base-content) 20%, transparent);
+  padding: var(--space-sm) var(--space-md);
+  border: var(--border) solid var(--field-edge);
   border-radius: var(--radius-field);
   background: var(--color-base-100);
   color: var(--color-base-content);
 }
 
 trix-editor.rich-text-editor:focus {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -401,7 +540,7 @@ trix-editor.rich-text-editor li + li { margin-top: 0.25em; }
 .rich-text a,
 trix-editor.rich-text-editor a { color: var(--color-primary); text-decoration: underline; text-underline-offset: 2px; }
 .rich-text blockquote,
-trix-editor.rich-text-editor blockquote { margin: 0 0 0.75em; padding-left: 1em; border-left: 3px solid var(--color-primary); }
+trix-editor.rich-text-editor blockquote { margin: 0 0 0.75em; padding-left: 1em; border-left: 2px solid var(--rule-strong); }
 .rich-text pre,
 trix-editor.rich-text-editor pre { margin: 0 0 0.75em; padding: 0.75em 1em; overflow-x: auto; border-radius: var(--radius-field); background: var(--color-base-200); font-family: var(--font-mono); font-size: 0.875em; }
 .rich-text > :first-child,

@@ -1,4 +1,4 @@
-<%# locals: (service:, number:, heading_tag:) -%>
+<%# locals: (service:, heading_tag:) -%>
 <li class="service-card" data-controller="reveal">
   <%= link_to service_path(service.slug), class: "service-card-link", aria: { label: "Explore service: #{service.name}" } do %>
     <% if service.image.attached? %>
@@ -7,12 +7,6 @@
       </div>
     <% end %>
     <div class="service-card-content">
-      <div class="service-card-top">
-        <span class="service-card-number" aria-hidden="true"><%= format("%02d", number) %></span>
-        <span class="service-card-arrow" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 17 17 7M8 7h9v9"/></svg>
-        </span>
-      </div>
       <%= content_tag heading_tag, service.name, class: "service-card-title" %>
       <% if service.summary.present? %>
         <p class="service-card-summary"><%= service.summary %></p>

@@ -6,8 +6,8 @@
 <div class="lp-wrap pb-20 pt-12">
   <% if @services.any? %>
     <ul class="service-grid" aria-label="Services">
-      <% @services.each_with_index do |service, index| %>
-        <%= render "public/services/card", service:, number: index + 1, heading_tag: :h2 %>
+      <% @services.each do |service| %>
+        <%= render "public/services/card", service:, heading_tag: :h2 %>
       <% end %>
     </ul>
   <% else %>

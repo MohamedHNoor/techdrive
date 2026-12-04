@@ -4,6 +4,8 @@ import { Controller } from "@hotwired/stimulus"
 // visible without JavaScript, and anything already on screen is left alone.
 export default class extends Controller {
   connect() {
+    // The hidden state is scoped under html.js, so it only applies once a script runs.
+    document.documentElement.classList.add("js")
     this.reset()
     if (this.element.dataset.revealComplete === "true") return
 

@@ -41,12 +41,11 @@
         <% end %>
       </ul>
     </div>
-    <p class="lp-demo-caption">Interactive demo · example data</p>
   </div>
 
   <div class="lp-demo-window">
     <div class="lp-demo-bar">
-      <span class="lp-demo-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+      <p class="lp-demo-caption">Interactive demo · example data</p>
       <div class="lp-demo-switch" role="group" aria-label="Demo view">
         <button type="button" aria-pressed="true" data-demo-target="view" data-demo-view="problem" data-action="demo#toggle">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4m0 4h.01M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
@@ -79,8 +78,11 @@
               <li style="--row: <%= row %>">
                 <span class="min-w-0">
                   <span class="lp-demo-label"><%= label %></span>
-                  <span class="lp-demo-meta" data-state="problem"><%= problem[0] %></span>
-                  <span class="lp-demo-meta" data-state="solved"><%= solved[0] %></span>
+                  <% [ [ "problem", problem[0] ], [ "solved", solved[0] ] ].each do |state, meta| %>
+                    <span class="lp-demo-meta" data-state="<%= state %>">
+                      <% meta.split(" · ").each do |part| %><span><%= part %></span><% end %>
+                    </span>
+                  <% end %>
                 </span>
                 <span class="lp-demo-status is-<%= problem[2] %>" data-state="problem"><%= problem[1] %></span>
                 <span class="lp-demo-status is-<%= solved[2] %>" data-state="solved"><%= solved[1] %></span>

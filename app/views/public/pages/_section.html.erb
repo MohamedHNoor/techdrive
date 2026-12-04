@@ -33,7 +33,6 @@
         <%= render "public/pages/demo" %>
       <% elsif asset %>
         <div class="lp-stage hero-art hidden lg:block">
-          <div class="lp-stage-bar" aria-hidden="true"><span></span><span></span><span></span></div>
           <picture>
             <source media="(min-width: 1024px)" srcset="<%= url_for(asset.file) %>">
             <img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="<%= asset.decorative? ? "" : asset.alt_text %>"
@@ -79,9 +78,9 @@
       <div class="lp-split">
         <%= render "section_heading", section:, heading_id: %>
         <ul class="lp-rows">
-          <% section.items.each_with_index do |item, index| %>
+          <% section.items.each do |item| %>
             <li class="lp-row" data-controller="reveal">
-              <h3><span class="lp-row-index" aria-hidden="true"><%= format("%02d", index + 1) %></span><%= item.fetch("title") %></h3>
+              <h3><%= item.fetch("title") %></h3>
               <% if item.fetch("description").present? %>
                 <p><%= item.fetch("description") %></p>
               <% end %>
@@ -108,8 +107,8 @@
     <% elsif section.kind == "services" %>
       <%= render "section_heading", section:, heading_id:, split: true, link: [ "Browse all services", services_path ] %>
       <ul class="service-grid mt-10" aria-label="Services">
-        <% @services.each_with_index do |service, index| %>
-          <%= render "public/services/card", service:, number: index + 1, heading_tag: :h3 %>
+        <% @services.each do |service| %>
+          <%= render "public/services/card", service:, heading_tag: :h3 %>
         <% end %>
       </ul>
     <% end %>

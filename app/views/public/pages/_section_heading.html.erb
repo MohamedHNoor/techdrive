@@ -1,12 +1,7 @@
 <%# locals: (section:, heading_id:, split: false, link: nil) -%>
 <%# split puts the heading left and the subheading (and optional [label, path] link) right on wide screens. %>
-<% kicker = { "intro" => ("who we are" if @hero_section), "services" => "what we build", "process_steps" => "how we work",
-              "reasons" => "why work with us", "highlights" => "at a glance", "faqs" => "common questions" }[section.kind] %>
 <div class="<%= "lp-head" if split %>" data-controller="reveal">
   <div>
-    <% if kicker %>
-      <span class="lp-kicker"><%= kicker %></span>
-    <% end %>
     <% if section.heading.present? %>
       <h2 id="<%= heading_id %>" class="lp-h2"><%= section.heading %></h2>
     <% end %>
