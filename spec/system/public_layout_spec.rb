@@ -12,7 +12,7 @@ RSpec.describe "Public layout", type: :system do
     page.driver.browser.manage.window.resize_to(width, height)
   end
 
-  it "renders dark with near-black hero and footer bands and no theme toggle" do
+  it "renders light with a paper hero, a tinted footer and no theme toggle" do
     home = create(:page, slug: "home", status: "published")
     create(:page_section, page: home, kind: "hero", heading: "Built around your business", status: "published")
     surface_colors = lambda do
@@ -24,7 +24,7 @@ RSpec.describe "Public layout", type: :system do
     visit root_path
     expect(theme).to eq("nodeva-dark")
     expect(page).to have_no_button("Switch to light mode")
-    expect(surface_colors.call).to eq([ "rgb(11, 18, 32)", "rgb(6, 10, 19)", "rgb(6, 10, 19)" ])
+    expect(surface_colors.call).to eq([ "oklch(0.986 0.005 250)", "oklch(0.986 0.005 250)", "oklch(0.962 0.008 252)" ])
   end
 
   context "on a phone" do

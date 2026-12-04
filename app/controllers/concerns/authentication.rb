@@ -2,7 +2,7 @@ module Authentication
   extend ActiveSupport::Concern
 
   SESSION_ENDED_MESSAGE = "Your session has ended. Please sign in again."
-  NO_AREA_MESSAGE = "Your account has no area to open yet. Contact Nodeva Digital."
+  NO_AREA_MESSAGE = "Your account has no area to open yet. Contact TechDrive."
 
   included do
     before_action :set_current_request_details

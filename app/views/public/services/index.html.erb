@@ -1,9 +1,10 @@
-<% content_for :title, "Services · Nodeva Digital" %>
+<% content_for :title, "Services · TechDrive" %>
 <% content_for :description, SiteSetting.current.default_seo_description %>
 
 <%= render "public/pages/page_hero", title: "Services", lede: "From your public website to the software behind your day-to-day work." %>
 
-<div class="lp-wrap pb-20 pt-12">
+<div class="lp-section lp-k-services">
+<div class="lp-wrap">
   <% if @services.any? %>
     <ul class="service-grid" aria-label="Services">
       <% @services.each do |service| %>
@@ -11,6 +12,7 @@
       <% end %>
     </ul>
   <% else %>
-    <p class="text-lg text-base-content/80">Our services will be listed here soon.</p>
+    <p class="lp-lede">Our services will be listed here soon.</p>
   <% end %>
+</div>
 </div>

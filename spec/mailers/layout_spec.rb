@@ -17,7 +17,7 @@ RSpec.describe "Mailer layout" do
   it "wraps HTML in the branded 600px table with inline styles only" do
     html = mail.html_part.body.to_s
 
-    expect(html).to include("Nodeva Digital")
+    expect(html).to include("TechDrive")
     expect(html).to include("max-width: 600px")
     expect(html).to include("<p>Hello from the probe.</p>")
     expect(html).to include("Digital products. Built to perform.")
@@ -29,6 +29,6 @@ RSpec.describe "Mailer layout" do
     text = mail.text_part.body.to_s
 
     expect(text).to start_with("Hello from the probe.")
-    expect(text.strip).to end_with("Nodeva Digital · Digital products. Built to perform.")
+    expect(text.strip).to end_with("TechDrive · Digital products. Built to perform.")
   end
 end

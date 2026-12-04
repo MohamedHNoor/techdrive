@@ -34,7 +34,7 @@ RSpec.describe "Public pages", type: :request do
     get root_path
 
     expect(response).to have_http_status(:ok)
-    expect(html.at("main h1").text).to eq("Nodeva Digital")
+    expect(html.at("main h1").text).to eq("TechDrive")
     expect(html.text).not_to include("Not ready for visitors")
   end
 
@@ -84,7 +84,7 @@ RSpec.describe "Public pages", type: :request do
     get root_path
 
     expect(html.css("main section:not(.lp-page-hero)")).to be_empty
-    expect(html.at("main h1").text).to eq("Nodeva Digital")
+    expect(html.at("main h1").text).to eq("TechDrive")
     expect(html.at('nav[aria-label="Breadcrumb"]')).to be_nil
   end
 
@@ -158,10 +158,10 @@ RSpec.describe "Public pages", type: :request do
 
   it "shows the configured contact email as a working mail link" do
     create(:page, slug: "contact", title: "Contact", status: "published")
-    SiteSetting.instance.update!(contact_email: "info@nodevadigital.co.nz")
+    SiteSetting.instance.update!(contact_email: "info@techdrive.co.nz")
 
     get public_page_path("contact")
 
-    expect(html.at("main a[href='mailto:info@nodevadigital.co.nz']")).to be_present
+    expect(html.at("main a[href='mailto:info@techdrive.co.nz']")).to be_present
   end
 end

@@ -3,22 +3,23 @@
 <% demo = section.kind == "hero" && section == @hero_section %>
 <% asset = section.media_asset if section.kind == "hero" && !demo && section.media_asset&.file&.attached? %>
 <% section_class = case section.kind
-                   when "hero" then [ "lp-hero lp-ink", ("has-stage" if asset), ("has-demo" if demo) ]
-                   when "cta" then "lp-close lp-ink"
-                   else [ "lp-section", ("is-band" if Array(@band_sections).include?(section)) ]
+                   when "hero" then [ "lp-hero", ("has-stage" if asset), ("has-demo" if demo) ]
+                   when "cta" then "lp-close lp-field-host"
+                   else [ "lp-section", "lp-k-#{section.kind}", ("is-band" if Array(@band_sections).include?(section)) ]
                    end %>
 <section id="section-<%= section.id %>" <%= tag.attributes("aria-labelledby": heading_id) if section.heading.present? %> tabindex="-1"
-         class="<%= class_names("scroll-mt-20 focus:outline-none", section_class) %>">
-  <div class="lp-wrap">
-    <% if section.kind == "hero" %>
-      <div class="hero-copy">
+         class="<%= class_names("scroll-mt-20 focus:outline-none", section_class) %>"
+         <%= tag.attributes(data: { controller: "field", field_layout_value: "resolved", field_tone_value: "graphite", field_seed_value: section.id }) if section.kind == "cta" %>>
+  <% if section.kind == "hero" %>
+    <%# Corridor: one centred column over the field, which sorts raw work into resolved rows. %>
+    <div class="lp-corridor lp-field-host" data-controller="field" data-field-live-value="true" data-field-layout-value="corridor" data-field-seed-value="<%= section.id %>">
+      <canvas class="lp-field" data-field-target="canvas" aria-hidden="true"></canvas>
+      <div class="hero-copy" data-field-target="clear">
         <%= content_tag(section == @hero_section ? :h1 : :h2, section.heading, id: heading_id, class: "lp-display") %>
-        <div class="lp-hero-row">
-          <div>
-            <% if section.subheading.present? %>
-              <p class="lp-lede"><%= section.subheading %></p>
-            <% end %>
-          </div>
+        <% if section.subheading.present? %>
+          <p class="lp-lede"><%= section.subheading %></p>
+        <% end %>
+        <% if section.cta_label.present? || section.secondary_cta_label.present? %>
           <div class="lp-actions">
             <% if section.cta_label.present? %>
               <%= public_content_link_to section.cta_label, section.cta_url, class: "lp-btn lp-btn-primary" %>
@@ -27,59 +28,83 @@
               <%= public_content_link_to section.secondary_cta_label, section.secondary_cta_url, class: "lp-btn lp-btn-quiet" %>
             <% end %>
           </div>
+        <% end %>
+      </div>
+      <button type="button" class="lp-field-toggle" aria-pressed="false" hidden
+              data-field-target="toggle" data-action="field#toggle">Pause motion</button>
+    </div>
+    <% if demo %>
+      <div class="lp-case">
+        <div class="lp-wrap">
+          <%= render "public/pages/demo" %>
         </div>
       </div>
-      <% if demo %>
-        <%= render "public/pages/demo" %>
-      <% elsif asset %>
-        <div class="lp-stage hero-art hidden lg:block">
-          <picture>
-            <source media="(min-width: 1024px)" srcset="<%= url_for(asset.file) %>">
-            <img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="<%= asset.decorative? ? "" : asset.alt_text %>"
-                 width="1536" height="1024" decoding="async" fetchpriority="high">
-          </picture>
+    <% elsif asset %>
+      <div class="lp-case">
+        <div class="lp-wrap">
+          <figure class="lp-service-media hero-art hidden lg:block">
+            <picture>
+              <source media="(min-width: 1024px)" srcset="<%= url_for(asset.file) %>">
+              <img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="<%= asset.decorative? ? "" : asset.alt_text %>"
+                   width="1536" height="1024" decoding="async" fetchpriority="high">
+            </picture>
+          </figure>
         </div>
-      <% end %>
-    <% elsif section.kind == "cta" %>
-      <div data-controller="reveal">
+      </div>
+    <% end %>
+  <% elsif section.kind == "cta" %>
+    <canvas class="lp-field" data-field-target="canvas" aria-hidden="true"></canvas>
+    <div class="lp-wrap">
+      <div class="lp-close-copy">
         <h2 id="<%= heading_id %>"><%= section.heading %></h2>
-        <div class="lp-close-row">
-          <div>
+        <% if section.body.present? %>
+          <div class="lp-prose"><%= section.body %></div>
+        <% end %>
+        <% if section.cta_label.present? %>
+          <div class="lp-actions"><%= public_content_link_to section.cta_label, section.cta_url, class: "lp-btn lp-btn-light" %></div>
+        <% end %>
+      </div>
+    </div>
+  <% else %>
+    <div class="lp-wrap">
+      <% if section.kind == "intro" %>
+        <%# The intro beside a field panel: raw noise for the homepage's problems, raw turning into rows elsewhere. %>
+        <div class="lp-lead">
+          <div class="lp-lead-copy">
+            <%= render "section_heading", section:, heading_id: %>
             <% if section.body.present? %>
               <div class="lp-prose"><%= section.body %></div>
             <% end %>
           </div>
-          <% if section.cta_label.present? %>
-            <div><%= public_content_link_to section.cta_label, section.cta_url, class: "lp-btn lp-btn-light" %></div>
+          <div class="lp-field-panel lp-field-host" aria-hidden="true"
+               data-controller="field" data-field-layout-value="<%= @hero_section ? "raw" : "side" %>" data-field-seed-value="<%= section.id %>">
+            <canvas class="lp-field" data-field-target="canvas"></canvas>
+          </div>
+        </div>
+      <% elsif section.kind == "text" %>
+        <div class="lp-doc">
+          <%= render "section_heading", section:, heading_id: %>
+          <% if section.body.present? %>
+            <div class="lp-prose"><%= section.body %></div>
           <% end %>
         </div>
-      </div>
-    <% elsif section.kind.in?(%w[ intro text ]) %>
-      <div class="lp-split">
-        <%= render "section_heading", section:, heading_id: %>
-        <% if section.body.present? %>
-          <div class="lp-prose" data-controller="reveal"><%= section.body %></div>
-        <% end %>
-      </div>
-    <% elsif section.kind == "process_steps" %>
-      <%= render "section_heading", section:, heading_id:, split: true %>
-      <ol class="lp-points is-steps <%= section.items.size >= 4 ? "is-four" : "is-three" %>">
-        <% section.items.each_with_index do |item, index| %>
-          <li class="lp-point" data-controller="reveal">
-            <span class="lp-point-index" aria-hidden="true"><%= format("%02d", index + 1) %></span>
-            <h3><%= item.fetch("title") %></h3>
-            <% if item.fetch("description").present? %>
-              <p><%= item.fetch("description") %></p>
-            <% end %>
-          </li>
-        <% end %>
-      </ol>
-    <% elsif section.kind.in?(%w[ highlights reasons ]) %>
-      <div class="lp-split">
-        <%= render "section_heading", section:, heading_id: %>
-        <ul class="lp-rows">
+      <% elsif section.kind == "process_steps" %>
+        <%= render "section_heading", section:, heading_id:, split: true %>
+        <ol class="lp-ruler <%= "is-three" if section.items.size == 3 %>">
           <% section.items.each do |item| %>
-            <li class="lp-row" data-controller="reveal">
+            <li>
+              <h3><%= item.fetch("title") %></h3>
+              <% if item.fetch("description").present? %>
+                <p><%= item.fetch("description") %></p>
+              <% end %>
+            </li>
+          <% end %>
+        </ol>
+      <% elsif section.kind.in?(%w[ highlights reasons ]) %>
+        <%= render "section_heading", section:, heading_id:, split: true %>
+        <ul class="<%= section.kind == "reasons" ? "lp-table" : "lp-columns" %>">
+          <% section.items.each do |item| %>
+            <li>
               <h3><%= item.fetch("title") %></h3>
               <% if item.fetch("description").present? %>
                 <p><%= item.fetch("description") %></p>
@@ -87,30 +112,30 @@
             </li>
           <% end %>
         </ul>
-      </div>
-    <% elsif section.kind == "faqs" %>
-      <% content_for :structured_data, faq_page_json_ld(@faqs) %>
-      <div class="lp-split">
-        <%= render "section_heading", section:, heading_id: %>
-        <div class="lp-faqs">
-          <% @faqs.each do |faq| %>
-            <details class="lp-faq" data-controller="reveal">
-              <summary>
-                <h3><%= faq.question %></h3>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-              </summary>
-              <div class="lp-prose"><%= faq.answer %></div>
-            </details>
-          <% end %>
+      <% elsif section.kind == "faqs" %>
+        <% content_for :structured_data, faq_page_json_ld(@faqs) %>
+        <div class="lp-split">
+          <%= render "section_heading", section:, heading_id: %>
+          <div class="lp-faqs">
+            <% @faqs.each do |faq| %>
+              <details class="lp-faq">
+                <summary>
+                  <h3><%= faq.question %></h3>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                </summary>
+                <div class="lp-prose"><%= faq.answer %></div>
+              </details>
+            <% end %>
+          </div>
         </div>
-      </div>
-    <% elsif section.kind == "services" %>
-      <%= render "section_heading", section:, heading_id:, split: true, link: [ "Browse all services", services_path ] %>
-      <ul class="service-grid mt-10" aria-label="Services">
-        <% @services.each do |service| %>
-          <%= render "public/services/card", service:, heading_tag: :h3 %>
-        <% end %>
-      </ul>
-    <% end %>
-  </div>
+      <% elsif section.kind == "services" %>
+        <%= render "section_heading", section:, heading_id:, split: true, link: [ "Browse all services", services_path ] %>
+        <ul class="service-grid" aria-label="Services">
+          <% @services.each do |service| %>
+            <%= render "public/services/card", service:, heading_tag: :h3 %>
+          <% end %>
+        </ul>
+      <% end %>
+    </div>
+  <% end %>
 </section>

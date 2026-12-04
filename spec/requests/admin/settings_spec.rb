@@ -4,9 +4,9 @@ RSpec.describe "Admin settings", type: :request do
   def html = Nokogiri::HTML(response.body)
 
   let(:valid_params) do
-    { site_setting: { agency_name: "Nodeva Digital",
+    { site_setting: { agency_name: "TechDrive",
                       contact_email: "hello@nodeva.example", phone: "+64 9 000 0000", address: "Auckland",
-                      default_seo_title: "Nodeva Digital",
+                      default_seo_title: "TechDrive",
                       default_seo_description: "Web and app development", time_zone: "Pacific/Auckland",
                       social_link_linkedin: "https://www.linkedin.com/company/nodeva", social_link_x: "" } }
   end
@@ -59,7 +59,7 @@ RSpec.describe "Admin settings", type: :request do
       expect(response).to have_http_status(:unprocessable_content)
       expect(html.at("[role=alert]").text).to include("Agency name can't be blank", "Facebook must be an https:// address")
       expect(html.at("#site_setting_social_link_facebook")["aria-invalid"]).to eq("true")
-      expect(SiteSetting.instance.agency_name).to eq("Nodeva Digital")
+      expect(SiteSetting.instance.agency_name).to eq("TechDrive")
       expect(AuditLog.where(action: "settings.changed")).to be_empty
     end
 

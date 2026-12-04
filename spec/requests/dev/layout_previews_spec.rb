@@ -25,7 +25,7 @@ RSpec.describe "Dev layout previews", type: :request do
       expect(html.at("html")["data-theme"]).to eq("nodeva-dark")
       expect(html.at("body a")["href"]).to eq("#main")
       expect(html.at("main#main")).to be_present
-      expect(html.at('a[aria-label="Nodeva Digital home"]')["href"]).to eq("/")
+      expect(html.at('a[aria-label="TechDrive home"]')["href"]).to eq("/")
       expect(html.at("nav")).to be_nil
     end
   end

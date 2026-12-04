@@ -1,13 +1,16 @@
 <%# locals: (section:, heading_id:, split: false, link: nil) -%>
 <%# split puts the heading left and the subheading (and optional [label, path] link) right on wide screens. %>
-<div class="<%= "lp-head" if split %>" data-controller="reveal">
+<div class="<%= "lp-head" if split %>">
   <div>
     <% if section.heading.present? %>
       <h2 id="<%= heading_id %>" class="lp-h2"><%= section.heading %></h2>
     <% end %>
+    <% if section.subheading.present? && !split %>
+      <p class="lp-lede"><%= section.subheading %></p>
+    <% end %>
   </div>
-  <% if section.subheading.present? || link %>
-    <div class="<%= split ? "lp-head-side" : "contents" %>">
+  <% if split && (section.subheading.present? || link) %>
+    <div class="lp-head-side">
       <% if section.subheading.present? %>
         <p class="lp-lede"><%= section.subheading %></p>
       <% end %>
@@ -15,5 +18,7 @@
         <%= link_to link.first, link.last, class: "lp-text-link" %>
       <% end %>
     </div>
+  <% elsif link %>
+    <%= link_to link.first, link.last, class: "lp-text-link" %>
   <% end %>
 </div>

@@ -13,7 +13,7 @@ RSpec.describe "CMS homepage", type: :system do
     create(:page_section, page: home, kind: "services", heading: "Explore our services", status: "published")
     create(:service, :with_image, name: "Business websites", status: "published")
     create(:page, slug: "contact", title: "Contact", status: "published")
-    SiteSetting.instance.update!(contact_email: "info@nodevadigital.co.nz")
+    SiteSetting.instance.update!(contact_email: "info@techdrive.co.nz")
 
     page.current_window.resize_to(1400, 1000)
     visit root_path
@@ -28,7 +28,7 @@ RSpec.describe "CMS homepage", type: :system do
     expect(page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth")).to be(true)
     click_link "Start a Project"
     expect(page).to have_css("h1", text: "Contact")
-    expect(page).to have_link("Email info@nodevadigital.co.nz", href: "mailto:info@nodevadigital.co.nz")
+    expect(page).to have_link("Email info@techdrive.co.nz", href: "mailto:info@techdrive.co.nz")
   end
 
   it "switches demo scenarios with tabs and the keyboard, and flips between problem and solution" do
@@ -41,8 +41,8 @@ RSpec.describe "CMS homepage", type: :system do
       expect(page).to have_no_text("Quote sent")
     end
 
-    click_button "With Nodeva"
-    expect(page).to have_css("button[aria-pressed='true']", text: "With Nodeva")
+    click_button "With TechDrive"
+    expect(page).to have_css("button[aria-pressed='true']", text: "With TechDrive")
     within("#demo-panel-enquiries") { expect(page).to have_text("Quote sent") }
 
     click_button "Job admin"
@@ -54,7 +54,7 @@ RSpec.describe "CMS homepage", type: :system do
     expect(page.evaluate_script("document.activeElement.id")).to eq("demo-tab-clients")
     expect(page).to have_css("#demo-panel-clients", text: "4 of 4")
     expect(page).to have_css("#demo-panel-clients", text: "All on track")
-    expect(page).to have_css("[aria-live='polite']", text: "Showing it solved with Nodeva", visible: :all)
+    expect(page).to have_css("[aria-live='polite']", text: "Showing it solved with TechDrive", visible: :all)
 
     click_button "The problem"
     expect(page).to have_css("#demo-panel-clients", text: "4 need attention")
@@ -137,7 +137,7 @@ RSpec.describe "CMS homepage", type: :system do
           expect(page).to have_css("main h1", count: 1)
           expect(page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth")).to be(true)
         end
-        expect(page).to have_link("Email info@nodevadigital.co.nz", href: "mailto:info@nodevadigital.co.nz")
+        expect(page).to have_link("Email info@techdrive.co.nz", href: "mailto:info@techdrive.co.nz")
       end
     end
 

@@ -2,7 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 
 // Homepage hero demo: tabs (or, on phones, a disclosure dropdown) pick a
 // scenario and a switch flips every scenario between "the problem" and "with
-// Nodeva". Tabs follow the WAI-ARIA pattern, the dropdown closes on Escape or
+// TechDrive". Tabs follow the WAI-ARIA pattern, the dropdown closes on Escape or
 // an outside click, and a polite live region says which view is showing.
 export default class extends Controller {
   static targets = [ "tab", "panel", "view", "announce", "picker", "pickerToggle", "pickerMenu", "pickerCurrent", "option" ]
@@ -31,7 +31,7 @@ export default class extends Controller {
     this.element.classList.add("is-explored")
     this.viewTargets.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.demoView === view)))
     if (this.hasAnnounceTarget) {
-      this.announceTarget.textContent = view === "solved" ? "Showing it solved with Nodeva" : "Showing the problem"
+      this.announceTarget.textContent = view === "solved" ? "Showing it solved with TechDrive" : "Showing the problem"
     }
   }
 

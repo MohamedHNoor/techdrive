@@ -27,7 +27,7 @@ RSpec.describe "Development content population", type: :model do
       expect(Page.find_by!(slug: "home").page_sections.find_by!(kind: "hero").media_asset).to be_nil
       expect(PageSection.where(kind: %w[featured_portfolio testimonials]).published).to be_empty
       home = Page.find_by!(slug: "home")
-      expect(home.seo_title).to eq("Web Design & Custom Software in New Zealand | Nodeva Digital")
+      expect(home.seo_title).to eq("Web Design & Custom Software in New Zealand | TechDrive")
       expect(home.page_sections.find_by!(kind: "faqs")).to be_published
       expect(Faq.published.ordered.count).to eq(7)
       copy = [ home.seo_description, *home.page_sections.flat_map { [ it.heading, it.subheading, it.body.to_plain_text ] },
@@ -85,7 +85,7 @@ RSpec.describe "Development content population", type: :model do
       expect(service.reload.seo_description).to eq("A description we chose")
       expect(service).to be_draft
       contact = Page.find_by!(slug: "contact")
-      expect(contact.seo_description).not_to include("info@nodevadigital.co.nz")
+      expect(contact.seo_description).not_to include("info@techdrive.co.nz")
       expect(contact.page_sections.first.body.to_plain_text).to include("email link below")
     end
   end

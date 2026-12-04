@@ -1,5 +1,5 @@
 module MfaCodeHelpers
-  MFA_SUBJECT = "Your Nodeva Digital sign-in code".freeze
+  MFA_SUBJECT = "Your TechDrive sign-in code".freeze
 
   # The code from the newest sign-in code email (delivered at once, ADR-010).
   def last_mfa_code

@@ -1,4 +1,4 @@
-<% content_for :title, @service.seo_title.presence || "#{@service.name} · Nodeva Digital" %>
+<% content_for :title, @service.seo_title.presence || "#{@service.name} · TechDrive" %>
 <% content_for :description, @service.seo_description.presence || @service.summary %>
 
 <%= render "public/pages/page_hero", title: @service.name, lede: @service.summary, trail: [ [ "All services", services_path ] ] %>

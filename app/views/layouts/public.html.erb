@@ -1,22 +1,34 @@
 <% icon_button = "btn btn-ghost btn-square size-11 text-base-content" %>
 <!DOCTYPE html>
-<html lang="en-NZ" data-theme="nodeva-dark">
+<html lang="en-NZ" data-theme="nodeva-dark" data-scheme="lp">
   <head>
     <%= render "layouts/shared/head" %>
     <%= render "public/shared/seo_tags" %>
     <meta name="turbo-view-transition" content="true">
   </head>
 
-  <body class="flex min-h-screen flex-col bg-(--page-bg) font-sans text-base-content antialiased"
+  <body class="lp-site flex min-h-screen flex-col antialiased"
         data-controller="smooth-scroll" data-action="click->smooth-scroll#follow">
     <%= render "layouts/shared/skip_link" %>
+    <% settings = SiteSetting.current %>
 
-    <header class="site-header group sticky top-0 z-30 overflow-x-clip"
+    <%# A banner with the line and the email over the bar; the banner slides away once the page scrolls. %>
+    <header class="site-header group overflow-x-clip"
             data-controller="drawer sticky-header" data-drawer-open-class="is-open" data-sticky-header-scrolled-class="is-scrolled"
             data-action="keydown@document->drawer#closeOnEscape">
       <% contact_link = public_nav_links.find { it.url == "/contact" } %>
-      <div class="site-pill">
-        <%= link_to root_path, class: "inline-flex min-h-11 items-center", aria: { label: "Nodeva Digital home" } do %>
+      <div class="site-banner">
+        <div class="lp-wrap site-banner-row">
+          <p class="hidden sm:block">Digital products. Built to perform.</p>
+          <% if settings.contact_email.present? %>
+            <%= mail_to settings.contact_email, settings.contact_email, class: "site-banner-link sm:ml-auto" %>
+          <% end %>
+        </div>
+      </div>
+
+      <div class="site-bar">
+      <div class="site-pill lp-wrap">
+        <%= link_to root_path, class: "inline-flex min-h-11 items-center", aria: { label: "TechDrive home" } do %>
           <%= render "layouts/shared/logo" %>
         <% end %>
 
@@ -40,15 +52,16 @@
           </button>
         </div>
       </div>
+      </div>
 
-      <div class="nav-backdrop absolute inset-x-0 top-0 h-screen bg-midnight/55 lg:hidden"
+      <div class="nav-backdrop absolute inset-x-0 top-0 h-screen bg-(--color-scrim) lg:hidden"
            data-drawer-target="backdrop" data-action="click->drawer#close"></div>
 
       <nav id="public-drawer" aria-label="Mobile"
            class="nav-panel absolute right-0 top-0 flex h-screen w-[min(84%,20rem)] flex-col overflow-y-auto overscroll-contain border-l border-base-content/10 bg-base-100 px-4 pb-6 shadow-xl lg:hidden"
            data-drawer-target="panel">
         <div class="flex h-16 items-center justify-between">
-          <%= link_to root_path, class: "inline-flex min-h-11 items-center", aria: { label: "Nodeva Digital home" } do %>
+          <%= link_to root_path, class: "inline-flex min-h-11 items-center", aria: { label: "TechDrive home" } do %>
             <%= render "layouts/shared/logo" %>
           <% end %>
           <button type="button" class="<%= icon_button %>" aria-label="Close menu" data-drawer-target="close" data-action="drawer#close">
@@ -85,7 +98,6 @@
     </main>
 
     <footer class="site-footer">
-      <% settings = SiteSetting.current %>
       <% link_class = "site-footer-link" %>
       <div class="lp-wrap">
         <% if settings.phone.present? || settings.address.present? || settings.social_links.any? %>
@@ -119,6 +131,8 @@
             <% end %>
           </div>
         <% end %>
+
+        <p class="site-footer-mast" aria-hidden="true"><%= settings.agency_name %></p>
 
         <div class="site-footer-bottom">
           <p>&copy; <%= Date.current.year %> <%= settings.agency_name %>. All rights reserved.</p>

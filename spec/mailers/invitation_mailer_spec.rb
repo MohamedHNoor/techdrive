@@ -8,7 +8,7 @@ RSpec.describe InvitationMailer do
 
     it "goes to the invitee with a working invitation link in both parts" do
       expect(mail.to).to eq([ "riley@example.test" ])
-      expect(mail.subject).to eq("You're invited to Nodeva Digital")
+      expect(mail.subject).to eq("You're invited to TechDrive")
 
       text_token = mail.text_part.body.to_s[%r{/invitations/([^/\s]+)}, 1]
       html_token = mail.html_part.body.to_s[%r{/invitations/([^/"]+)}, 1]

@@ -6,15 +6,15 @@ RSpec.describe "Public SEO tags", type: :request do
   def json_ld = html.css("script[type='application/ld+json']").map { JSON.parse(it.text) }
 
   it "gives the homepage a canonical URL, matching social tags and agency structured data" do
-    SiteSetting.instance.update!(agency_name: "Nodeva Digital", contact_email: "info@nodevadigital.co.nz",
+    SiteSetting.instance.update!(agency_name: "TechDrive", contact_email: "info@techdrive.co.nz",
                                  default_seo_description: "Websites and software for NZ businesses.",
                                  social_link_linkedin: "https://www.linkedin.com/company/nodeva")
-    create(:page, slug: "home", status: "published", seo_title: "Web Design & Custom Software in New Zealand | Nodeva Digital")
+    create(:page, slug: "home", status: "published", seo_title: "Web Design & Custom Software in New Zealand | TechDrive")
 
     get root_path
 
     expect(html.css("link[rel=canonical]").map { it["href"] }).to eq([ "http://www.example.com/" ])
-    expect(meta("og:title")).to eq("Web Design & Custom Software in New Zealand | Nodeva Digital")
+    expect(meta("og:title")).to eq("Web Design & Custom Software in New Zealand | TechDrive")
     expect(meta("twitter:title")).to eq(meta("og:title"))
     expect([ meta("description"), meta("og:description"), meta("twitter:description") ].uniq).to eq([ "Websites and software for NZ businesses." ])
     expect(meta("og:url")).to eq("http://www.example.com/")
@@ -23,7 +23,7 @@ RSpec.describe "Public SEO tags", type: :request do
 
     graph = json_ld.sole.fetch("@graph")
     business = graph.find { it["@type"] == "ProfessionalService" }
-    expect(business).to include("name" => "Nodeva Digital", "url" => "http://www.example.com/", "email" => "info@nodevadigital.co.nz",
+    expect(business).to include("name" => "TechDrive", "url" => "http://www.example.com/", "email" => "info@techdrive.co.nz",
                                 "areaServed" => { "@type" => "Country", "name" => "New Zealand" },
                                 "sameAs" => [ "https://www.linkedin.com/company/nodeva" ])
     expect(business).not_to have_key("telephone")

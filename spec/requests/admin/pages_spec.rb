@@ -26,11 +26,11 @@ RSpec.describe "Admin pages", type: :request do
         expect(response).to have_http_status(:ok)
         expect(html.text).to include("No sections yet")
 
-        patch admin_page_path(about), params: { page: { title: "About us", seo_title: "About Nodeva Digital", seo_description: "Who we are" } }
+        patch admin_page_path(about), params: { page: { title: "About us", seo_title: "About TechDrive", seo_description: "Who we are" } }
 
         expect(response).to redirect_to(edit_admin_page_path(about))
         expect(flash[:notice]).to eq("Page saved.")
-        expect(about.reload).to have_attributes(title: "About us", seo_title: "About Nodeva Digital", seo_description: "Who we are")
+        expect(about.reload).to have_attributes(title: "About us", seo_title: "About TechDrive", seo_description: "Who we are")
       end
     end
   end

@@ -3,13 +3,13 @@ require "rails_helper"
 RSpec.describe PasswordsMailer do
   it "sends from MAIL_FROM" do
     allow(ENV).to receive(:fetch).and_call_original
-    allow(ENV).to receive(:fetch).with("MAIL_FROM", anything).and_return("Nodeva Digital <hello@nodeva.example>")
+    allow(ENV).to receive(:fetch).with("MAIL_FROM", anything).and_return("TechDrive <hello@nodeva.example>")
 
     expect(PasswordsMailer.reset(create(:user)).from).to eq([ "hello@nodeva.example" ])
   end
 
   it "falls back to the example.test sender outside production" do
-    expect(PasswordsMailer.reset(create(:user))[:from].value).to eq("Nodeva Digital <hello@example.test>")
+    expect(PasswordsMailer.reset(create(:user))[:from].value).to eq("TechDrive <hello@example.test>")
   end
 
   describe ".reset" do

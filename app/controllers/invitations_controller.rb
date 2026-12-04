@@ -1,7 +1,7 @@
 # Invitation acceptance (docs/authorization.md §6): the invitee chooses their
 # first password from the emailed link, then signs in.
 class InvitationsController < ApplicationController
-  INVALID_TOKEN_MESSAGE = "This invitation link is invalid or has expired. Ask a Nodeva Digital administrator for a new one."
+  INVALID_TOKEN_MESSAGE = "This invitation link is invalid or has expired. Ask a TechDrive administrator for a new one."
 
   allow_unauthenticated_access
   layout "auth"

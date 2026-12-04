@@ -15,7 +15,7 @@ RSpec.describe "Public layout", type: :request do
 
     expect(html.at("main#main")).to be_present
     expect(html.at('nav[aria-label="Primary"] a[aria-current="page"]').text).to eq("Home")
-    expect(html.at("footer").text).to include("© #{Date.current.year} Nodeva Digital")
+    expect(html.at("footer").text).to include("© #{Date.current.year} TechDrive")
   end
 
   it "has no theme toggle" do
@@ -70,7 +70,7 @@ RSpec.describe "Public layout", type: :request do
       expect(html.at('nav[aria-label="Primary"]')).to be_nil
       expect(html.at("#public-drawer ul")).to be_nil
       expect(html.at("footer").text).not_to include("Explore", "Contact", "Follow")
-      expect(html.at("footer").text).to include("Nodeva Digital")
+      expect(html.at("footer").text).to include("TechDrive")
       expect(SiteSetting.count).to eq(0)
     end
 

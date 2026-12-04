@@ -21,13 +21,13 @@ class SiteSetting < ApplicationRecord
   # The one row, created on first use. A racing first insert loses to the
   # unique index on `singleton` and reads the winner's row.
   def self.instance
-    find_by(singleton: true) || create!(agency_name: "Nodeva Digital")
+    find_by(singleton: true) || create!(agency_name: "TechDrive")
   rescue ActiveRecord::RecordNotUnique
     find_by!(singleton: true)
   end
 
   # For reading on public pages without writing: the saved row, or the defaults.
-  def self.current = find_by(singleton: true) || new(agency_name: "Nodeva Digital")
+  def self.current = find_by(singleton: true) || new(agency_name: "TechDrive")
 
   # One URL field per network on the form; blanks are dropped and the stored
   # list keeps network order.

@@ -19,7 +19,7 @@ RSpec.describe "Public services", type: :request do
       expect(cards.first.at("img")["alt"]).to eq("A laptop showing a website")
       expect(cards.first.at("img")["loading"]).to eq("lazy")
       expect(cards.first.at("a")["href"]).to eq("/services/business-websites")
-      expect(html.at("title").text).to eq("Services · Nodeva Digital")
+      expect(html.at("title").text).to eq("Services · TechDrive")
     end
 
     it "uses the site's default search description" do
@@ -59,7 +59,7 @@ RSpec.describe "Public services", type: :request do
       create(:service, name: "API integrations", summary: "Connect your tools.", status: "published")
 
       get service_path("api-integrations")
-      expect(html.at("title").text).to eq("API integrations · Nodeva Digital")
+      expect(html.at("title").text).to eq("API integrations · TechDrive")
       expect(html.at("meta[name=description]")["content"]).to eq("Connect your tools.")
     end
 

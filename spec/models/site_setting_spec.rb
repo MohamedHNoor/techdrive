@@ -7,7 +7,7 @@ RSpec.describe SiteSetting do
     it "creates the one row on first use and returns it afterwards" do
       expect { described_class.instance }.to change(described_class, :count).from(0).to(1)
       expect(described_class.instance).to eq(setting)
-      expect(setting.agency_name).to eq("Nodeva Digital")
+      expect(setting.agency_name).to eq("TechDrive")
       expect(setting.time_zone).to eq("Pacific/Auckland")
       expect(setting.social_links).to eq([])
     end

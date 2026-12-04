@@ -8,9 +8,9 @@ ApplicationRecord.transaction do
 
   settings = SiteSetting.instance
   defaults = {
-    contact_email: "info@nodevadigital.co.nz",
-    default_seo_title: "Nodeva Digital | Websites & Custom Software",
-    default_seo_description: "Websites, web applications and practical software for your business. Explore Nodeva Digital's services and start a conversation about your next project."
+    contact_email: "info@techdrive.co.nz",
+    default_seo_title: "TechDrive | Websites & Custom Software",
+    default_seo_description: "Websites, web applications and practical software for your business. Explore TechDrive's services and start a conversation about your next project."
   }
   settings.update!(defaults.select { |attribute, _| settings.public_send(attribute).blank? })
 
@@ -67,7 +67,7 @@ ApplicationRecord.transaction do
       service.seo_title.blank? && service.seo_description.blank? && !service.image.attached?
 
     service.assign_attributes(summary:, description: paragraphs.map { "<p>#{it}</p>" }.join,
-                              seo_title: "#{name} | Nodeva Digital", seo_description: summary.truncate(160),
+                              seo_title: "#{name} | TechDrive", seo_description: summary.truncate(160),
                               image_alt: images.fetch(image_key).alt_text, status: "published")
     service.image = { io: File.open(Rails.root.join("db/content/images/nodeva-#{image_key}.jpg")),
                       filename: "nodeva-#{image_key}.jpg", content_type: "image/jpeg" }
@@ -87,14 +87,14 @@ ApplicationRecord.transaction do
   ]
   page_content = {
     "home" => {
-      seo_title: "Web Design & Custom Software in New Zealand | Nodeva Digital",
-      seo_description: "Losing enquiries, re-typing jobs or chasing client updates? Nodeva Digital builds websites, custom software and client portals that fix it for NZ businesses.",
+      seo_title: "Web Design & Custom Software in New Zealand | TechDrive",
+      seo_description: "Losing enquiries, re-typing jobs or chasing client updates? TechDrive builds websites, custom software and client portals that fix it for NZ businesses.",
       sections: [
         { kind: "hero", heading: "Fix the website and admin problems holding your business back.",
           subheading: "We design and build websites, custom software and integrations for businesses in New Zealand and beyond, so enquiries get answered, jobs are entered once and clients can see progress.",
           cta_label: "Start a Project", cta_url: "/contact", secondary_cta_label: "Explore Our Services", secondary_cta_url: "/services" },
         { kind: "intro", heading: "The problems we help businesses solve.",
-          body: "<p>A website that gets visitors but few enquiries. Admin re-typed across spreadsheets, invoices and email. Clients asking for updates because they can't see progress. Tools that don't talk to each other.</p><p>Nodeva Digital is a web design and software development agency. We start by understanding where time, enquiries or information are being lost in your business, then build the website, application or integration that fixes it.</p>" },
+          body: "<p>A website that gets visitors but few enquiries. Admin re-typed across spreadsheets, invoices and email. Clients asking for updates because they can't see progress. Tools that don't talk to each other.</p><p>TechDrive is a web design and software development agency. We start by understanding where time, enquiries or information are being lost in your business, then build the website, application or integration that fixes it.</p>" },
         { kind: "services", heading: "A service for each problem.", subheading: "From a website that turns visitors into enquiries to the software and integrations behind your day-to-day work." },
         { kind: "featured_portfolio", heading: "Selected work", subheading: "A closer look at the projects we build.", status: "draft" },
         { kind: "process_steps", heading: "How we fix it, step by step.", subheading: "A clear process with practical decisions and regular review, so you know what is being solved at each stage.", items: steps },
@@ -105,17 +105,17 @@ ApplicationRecord.transaction do
       ]
     },
     "about" => {
-      seo_title: "About Nodeva Digital | Websites & Software",
-      seo_description: "Learn how Nodeva Digital approaches websites and custom software, with a focus on your business, clear communication and practical decisions.",
+      seo_title: "About TechDrive | Websites & Software",
+      seo_description: "Learn how TechDrive approaches websites and custom software, with a focus on your business, clear communication and practical decisions.",
       sections: [
-        { kind: "intro", heading: "Digital work with a clear purpose.", body: "<p>Nodeva Digital designs and develops websites and custom software for businesses in New Zealand and beyond.</p><p>We believe a digital product should be useful to the people who rely on it. That means understanding your goals, making the experience clear and building a foundation you can keep working with.</p>" },
+        { kind: "intro", heading: "Digital work with a clear purpose.", body: "<p>TechDrive designs and develops websites and custom software for businesses in New Zealand and beyond.</p><p>We believe a digital product should be useful to the people who rely on it. That means understanding your goals, making the experience clear and building a foundation you can keep working with.</p>" },
         { kind: "reasons", heading: "How we approach the work", items: reasons },
         { kind: "cta", heading: "Let's understand your next step.", body: "<p>Share what you are working towards, and we can explore whether a website, application or integration is the right fit.</p>", cta_label: "Talk about your project", cta_url: "/contact" }
       ]
     },
     "process" => {
-      seo_title: "Our Process | Nodeva Digital",
-      seo_description: "From discovery and design to development and launch, see how Nodeva Digital plans and builds your website or software project.",
+      seo_title: "Our Process | TechDrive",
+      seo_description: "From discovery and design to development and launch, see how TechDrive plans and builds your website or software project.",
       sections: [
         { kind: "intro", heading: "Clarity at every stage.", body: "<p>We start with a conversation about the outcome you need. Together we define the scope, the content and the decisions that will guide the work.</p><p>The process gives you opportunities to review the direction before launch, while keeping the build focused on what is useful now.</p>" },
         { kind: "process_steps", heading: "From first conversation to launch", items: steps },
@@ -123,7 +123,7 @@ ApplicationRecord.transaction do
       ]
     },
     "pricing" => {
-      seo_title: "Project Pricing | Nodeva Digital",
+      seo_title: "Project Pricing | TechDrive",
       seo_description: "Get a tailored quote for your website, application or integration. Project scope, deliverables and commercial terms are agreed before work begins.",
       sections: [
         { kind: "intro", heading: "A quote shaped around the work.", body: "<p>Every project has different goals, content and technical requirements. We provide a tailored proposal after understanding the scope, rather than quoting a price without knowing what you need.</p><p>The proposal sets out the agreed deliverables, responsibilities, commercial terms and next steps before work begins.</p>" },
@@ -136,8 +136,8 @@ ApplicationRecord.transaction do
       ]
     },
     "contact" => {
-      seo_title: "Contact Nodeva Digital | Start a Project",
-      seo_description: "Have a website or software project in mind? Contact Nodeva Digital to discuss your goals and next steps.",
+      seo_title: "Contact TechDrive | Start a Project",
+      seo_description: "Have a website or software project in mind? Contact TechDrive to discuss your goals and next steps.",
       sections: [
         { kind: "intro", heading: "Tell us what you have in mind.", body: "<p>Whether you are planning a new website, improving a workflow or exploring a software idea, we would like to hear about it.</p><p>Use the email link below to introduce your business, what you want to achieve and any timing or budget considerations. It is fine if you are still working out the details.</p>" }
       ]
