@@ -1,4 +1,5 @@
-<%# locals: (title:, lede: nil, breadcrumb: true) -%>
+<%# locals: (title:, lede: nil, breadcrumb: true, trail: []) -%>
+<%# trail: [label, path] pairs between Home and the current page. %>
 <%# Dark title band for supporting pages, sliding under the floating header like the homepage hero. %>
 <section class="lp-hero lp-ink lp-page-hero" aria-labelledby="page-title">
   <div class="lp-wrap">
@@ -6,6 +7,9 @@
       <nav aria-label="Breadcrumb" class="lp-crumbs">
         <ol>
           <li><%= link_to "Home", root_path %></li>
+          <% trail.each do |label, path| %>
+            <li><%= link_to label, path %></li>
+          <% end %>
           <li aria-current="page"><%= title %></li>
         </ol>
       </nav>

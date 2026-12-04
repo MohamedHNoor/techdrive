@@ -1,119 +1,99 @@
 /* Public site (layouts/public). Every colour, space, radius and duration comes from the
    token block in application.css; this file holds only the components that use them. */
 
-/* Service cards (homepage and /services): image, then always-visible details. */
+/* Service index (homepage and /services): one row per service between hairlines.
+   The name leads, the summary and its link sit beside it, a small picture closes the row.
+   The whole row is the link; hover recolours the name and nothing else. */
 .service-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-md);
+  border-top: 1px solid var(--rule-strong);
 }
 
-.service-card { min-width: 0; }
+.service-card {
+  min-width: 0;
+  border-bottom: 1px solid var(--rule-strong);
+}
 
 .service-card-link {
-  display: flex;
-  height: 100%;
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius-card);
-  background: var(--band-bg);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-md);
+  padding-block: var(--space-lg);
   color: var(--text-strong);
 }
-
-.service-card-link:hover { border-color: var(--accent); }
-.service-card-link:hover .service-card-cta { text-decoration: underline; text-underline-offset: 3px; }
-.service-card-link:active { border-color: var(--accent-text); }
 
 .service-card-link:focus-visible {
   outline: 2px solid var(--focus-ring);
-  outline-offset: 3px;
+  outline-offset: 4px;
+  border-radius: var(--radius-control);
 }
 
 .service-card-media {
-  position: relative;
-  aspect-ratio: 16 / 9;
+  order: 1;
+  width: 5.5rem;
+  aspect-ratio: 4 / 3;
   overflow: hidden;
-  background: var(--page-bg);
-  color: var(--text-strong);
+  border-radius: var(--radius-control);
+  background: var(--ink-raised);
 }
 
 .service-card-media img {
-  position: absolute;
-  inset: 0;
-  height: 100%;
+  display: block;
   width: 100%;
+  height: 100%;
   object-fit: cover;
   object-position: center 35%;
 }
 
 .service-card-content {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: var(--space-sm);
-  padding: var(--space-lg);
+  display: grid;
+  gap: var(--space-xs);
+  align-content: start;
 }
 
 .service-card-title {
   min-width: 0;
   overflow-wrap: break-word;
   font-family: var(--font-heading);
-  font-size: 1.3rem;
+  font-size: clamp(1.375rem, 1rem + 1.4vw, 2.25rem);
   font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.015em;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
 
+.service-card-link:hover .service-card-title { color: var(--accent-text); }
+.service-card-link:active .service-card-title { color: var(--accent); }
+
 .service-card-summary {
+  max-width: 34rem;
   overflow-wrap: break-word;
   color: var(--muted);
-  font-size: 0.9375rem;
+  font-size: 1rem;
   line-height: 1.6;
 }
 
 .service-card-cta {
-  margin-top: auto;
-  padding-top: var(--space-xs);
   color: var(--accent-text);
   font-size: 0.875rem;
   font-weight: 600;
 }
 
-@media (min-width: 40rem) {
-  .service-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
-  .service-card { grid-column: span 6; }
-  .service-card:last-child:nth-child(odd) { grid-column: span 12; }
-
-  /* A lone last card lies on its side: image left, details right. */
-  .service-card:last-child:nth-child(odd) .service-card-link { flex-direction: row; }
-  .service-card:last-child:nth-child(odd) .service-card-media { flex: 0 0 50%; aspect-ratio: auto; min-height: 15rem; }
-  .service-card:last-child:nth-child(odd) .service-card-content { justify-content: center; padding: var(--space-xl); }
+@media (min-width: 48rem) {
+  .service-card-link { align-items: center; gap: var(--space-xl); padding-block: var(--space-xl); }
+  .service-card-content { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); column-gap: var(--space-xl); }
+  .service-card-title { grid-row: span 2; }
+  .service-card-summary,
+  .service-card-cta { grid-column: 2; }
+  .service-card-media { width: 11rem; }
 }
 
 @media (min-width: 64rem) {
-  .service-grid { gap: var(--space-lg); }
-  .service-card,
-  .service-card:last-child:nth-child(odd) { grid-column: span 4; }
-  .service-card:last-child:nth-child(odd) .service-card-link { flex-direction: column; }
-  .service-card:last-child:nth-child(odd) .service-card-media { flex: none; aspect-ratio: 16 / 9; min-height: 0; }
-  .service-card:last-child:nth-child(odd) .service-card-content { justify-content: flex-start; padding: var(--space-lg); }
-
-  .service-card:nth-last-child(2):nth-child(3n + 1),
-  .service-card:last-child:nth-child(3n + 2) { grid-column: span 6; }
-
-  .service-card:last-child:nth-child(3n + 1) { grid-column: span 12; }
-  .service-card:last-child:nth-child(3n + 1) .service-card-link { flex-direction: row; }
-  .service-card:last-child:nth-child(3n + 1) .service-card-media { flex: 0 0 50%; aspect-ratio: auto; min-height: 17rem; }
-  .service-card:last-child:nth-child(3n + 1) .service-card-content { justify-content: center; padding: var(--space-xl); }
-  .service-card:last-child:nth-child(3n + 1) .service-card-title { font-size: 1.6rem; }
+  .service-card-media { width: 14rem; }
 }
 
-/* One signal per card on hover: the border. The image sits still. */
 @media (prefers-reduced-motion: no-preference) {
-  .service-card-link { transition: border-color var(--dur-short) var(--ease-out); }
-  .service-grid > :nth-child(3n + 2).reveal-pending { transition-delay: 60ms; }
-  .service-grid > :nth-child(3n).reveal-pending { transition-delay: 120ms; }
+  .service-card-title { transition: color var(--dur-micro) var(--ease-out); }
 
   /* The hero settles once: an 8px rise, 60ms apart. */
   .hero-copy > * { animation: hero-arrive 520ms var(--ease-out) backwards; }
@@ -749,6 +729,14 @@ main > .lp-hero:first-child {
 .lp-faq[open] summary svg { rotate: 45deg; }
 .lp-faq .lp-prose { max-width: none; margin-top: 0; padding-bottom: var(--space-lg); font-size: 1rem; }
 
+/* Service detail: the description and its action beside the service image.
+   On phones the image comes first, straight under the title band. */
+.lp-service { display: grid; gap: var(--space-xl); }
+.lp-service-body { display: grid; gap: var(--space-xl); align-content: start; }
+.lp-service-body .lp-prose { margin-top: 0; }
+.lp-service-media { order: -1; min-width: 0; overflow: hidden; border: 1px solid var(--rule-strong); border-radius: var(--radius-card); background: var(--ink-raised); }
+.lp-service-media img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }
+
 /* Contact page email card. */
 .lp-contact-card { display: grid; gap: var(--space-lg); align-items: end; }
 
@@ -821,6 +809,8 @@ main > .lp-hero:first-child {
   .lp-points.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .lp-hero.has-stage { padding-bottom: 0; }
   .lp-contact-card { grid-template-columns: minmax(0, 1fr) auto; }
+  .lp-service { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: var(--space-2xl); align-items: start; }
+  .lp-service-media { order: 0; position: sticky; top: 6rem; }
   .lp-page-hero { padding-bottom: var(--space-3xl); }
 }
 

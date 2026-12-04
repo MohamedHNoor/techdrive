@@ -1,22 +1,19 @@
 <% content_for :title, @service.seo_title.presence || "#{@service.name} · Nodeva Digital" %>
 <% content_for :description, @service.seo_description.presence || @service.summary %>
 
-<article class="mx-auto grid max-w-3xl gap-8 px-4 py-16 md:px-6">
-  <div>
-    <%= link_to "All services", services_path, class: "link link-hover inline-flex min-h-11 items-center text-sm" %>
-    <h1 class="break-words font-heading text-4xl font-semibold md:text-5xl"><%= @service.name %></h1>
-    <p class="mt-4 text-lg text-base-content/80"><%= @service.summary %></p>
-  </div>
+<%= render "public/pages/page_hero", title: @service.name, lede: @service.summary, trail: [ [ "All services", services_path ] ] %>
 
-  <% if @service.image.attached? %>
-    <div class="overflow-hidden rounded-box bg-base-200">
-      <%= image_tag url_for(@service.image), alt: @service.image_alt, class: "h-auto w-full" %>
+<section class="lp-section" aria-label="About this service">
+  <div class="lp-wrap lp-service">
+    <div class="lp-service-body">
+      <div class="lp-prose"><%= @service.description %></div>
+      <div class="lp-actions"><%= link_to "Start a project", "/contact", class: "lp-btn lp-btn-primary" %></div>
     </div>
-  <% end %>
 
-  <%= @service.description %>
-
-  <div>
-    <%= link_to "Start a project", "/contact", class: "btn btn-primary min-h-11" %>
+    <% if @service.image.attached? %>
+      <figure class="lp-service-media">
+        <%= image_tag url_for(@service.image), alt: @service.image_alt, width: 1536, height: 1024, fetchpriority: "high" %>
+      </figure>
+    <% end %>
   </div>
-</article>
+</section>
