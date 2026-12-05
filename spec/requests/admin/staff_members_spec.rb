@@ -35,10 +35,10 @@ RSpec.describe "Admin staff members", type: :request do
       expect(response).to have_http_status(:forbidden)
     end
 
-    it "see no Staff link in the sidebar" do
+    it "see no Team link in the sidebar" do
       get admin_root_path
 
-      expect(html.css("nav a").map(&:text).map(&:strip)).not_to include("Staff")
+      expect(html.css("nav a").map(&:text).map(&:strip)).not_to include("Team")
     end
   end
 
@@ -60,7 +60,7 @@ RSpec.describe "Admin staff members", type: :request do
           a_string_including("Fin Staff", "Staff", "Active", "View finance and Manage finance"),
           a_string_including("Sam Staff", "Deactivated", "No extra permissions"),
           a_string_including("Riley <b>Staff</b>", "Invited"))
-        expect(html.css("nav a").map { it.text.strip }).to include("Staff")
+        expect(html.css("nav a").map { it.text.strip }).to include("Team")
       end
 
       it "runs the same number of queries however many staff there are" do

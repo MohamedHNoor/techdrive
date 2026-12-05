@@ -16,8 +16,19 @@ RSpec.describe "Rich text editor", type: :system do
   # Trix writes the hidden input after the editor renders; this matcher waits.
   def have_stored_html(html) = have_css("input[type=hidden][name='sample[story]'][value*='#{html}']", visible: :hidden)
 
+  # No screen uses the editor now that the content admin is gone, so each example
+  # places a form with one on the dashboard.
+  def visit_sample_form
+    visit admin_root_path
+    inject_component(<<~ERB, id: "rich-text-sample")
+      <%= form_with scope: :sample, url: "#", authenticity_token: false do |form| %>
+        <%= form.rich_textarea :story, label: "Story" %>
+      <% end %>
+    ERB
+  end
+
   it "loads Trix on demand, makes headings <h2> and offers no file tools, in the dark admin theme" do
-    visit admin_styleguide_path(anchor: "forms")
+    visit_sample_form
 
     editor = find("trix-editor#sample_story")
     expect(page).to have_css("trix-toolbar .trix-button--icon-bold")
@@ -35,7 +46,7 @@ RSpec.describe "Rich text editor", type: :system do
   end
 
   it "keeps a stored <h2> as a heading when the editor loads it" do
-    visit admin_styleguide_path(anchor: "forms")
+    visit_sample_form
     find("trix-editor#sample_story")
     page.execute_script(<<~JS)
       document.querySelector("trix-editor#sample_story").editor.loadHTML("<h2>Stored heading</h2><p>Body</p>")

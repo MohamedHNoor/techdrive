@@ -5,6 +5,28 @@ module ApplicationHelper
     cookies[:sidebar] == "collapsed"
   end
 
+  # Up to two initials for an avatar: "Sam Staff" -> "SS".
+  def initials(name)
+    name.to_s.split.map { it[0] }.first(2).join.upcase
+  end
+
+  # The line under a signed-in person's name in the app sidebar: a staff
+  # member's role, otherwise the client organisations they belong to.
+  def account_detail(user)
+    return user.staff_membership.role_label if user.staff?
+
+    user.client_organizations.merge(OrganizationMembership.active).order(:name).pluck(:name).to_sentence
+  end
+
+  # "Morning", "Afternoon" or "Evening" in the app's time zone.
+  def greeting(time = Time.current)
+    case time.hour
+    when 0...12 then "Morning"
+    when 12...17 then "Afternoon"
+    else "Evening"
+    end
+  end
+
   # Published header links (feature 11), loaded in one query per request.
   def public_nav_links
     @public_nav_links ||= NavigationLink.for_location("header").to_a
@@ -14,6 +36,20 @@ module ApplicationHelper
   # Draft legal pages stay out, so the footer never links to a missing page.
   def public_legal_pages
     @public_legal_pages ||= Page.published.where(slug: %w[ privacy terms ]).order(:slug).pluck(:title, :slug)
+  end
+
+  # Published service names for the public footer, in one query.
+  def public_footer_services
+    @public_footer_services ||= Service.published.ordered.pluck(:name)
+  end
+
+  # A mailto link to the agency's contact address; the public site has no
+  # contact page. Nothing when no address is set, so no link goes nowhere.
+  def contact_mail_to(name = nil, **options, &block)
+    email = SiteSetting.current.contact_email
+    return if email.blank?
+
+    block ? mail_to(email, options, &block) : mail_to(email, name, options)
   end
 
   def public_content_link_to(label, url, **options)

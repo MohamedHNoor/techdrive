@@ -1,7 +1,6 @@
 require "rails_helper"
 
 RSpec.describe "Feedback components", type: :system do
-  # The styleguide is for administrators only.
   before { sign_in_through_browser(create(:user, :admin)) }
 
   def wait_until(&condition)
@@ -9,45 +8,74 @@ RSpec.describe "Feedback components", type: :system do
   end
 
   describe "toasts" do
-    before { visit admin_styleguide_path(demo: "toasts") }
+    it "shows a saved change as a notice" do
+      visit admin_settings_path
+      click_button "Save settings"
 
-    let(:notice) { find(".toast [role=status]") }
-    let(:alert) { find(".toast [role=alert]") }
-
-    # Shorten the notice's delay; changing the value restarts its timer.
-    def shorten_notice_delay(ms)
-      page.execute_script("document.querySelector('.toast [role=status]').dataset.toastDelayValue = '#{ms}'")
+      expect(page).to have_css(".toast [role=status]", text: "Settings saved.")
     end
 
-    it "dismisses the notice on its own but keeps the alert" do
-      expect(alert).to have_text("something went wrong")
-      shorten_notice_delay(300)
+    context "with a notice and an alert at once" do
+      # The flash renders both into one container; these examples place the pair on the dashboard.
+      before do
+        visit admin_root_path
+        inject_component(<<~ERB, id: "toasts")
+          <div class="toast toast-top toast-end top-18 z-25">
+            <%= render "components/toast", message: "Changes saved.", type: "notice" %>
+            <%= render "components/toast", message: "Sorry, something went wrong.", type: "alert" %>
+          </div>
+        ERB
+      end
 
-      expect(page).to have_no_css(".toast [role=status]", wait: 3)
-      sleep 0.5
-      expect(page).to have_css(".toast [role=alert]")
-    end
+      let(:notice) { find(".toast [role=status]") }
+      let(:alert) { find(".toast [role=alert]") }
 
-    it "removes a toast when Dismiss is pressed" do
-      within(".toast [role=alert]") { click_button "Dismiss" }
+      # Shorten the notice's delay; changing the value restarts its timer.
+      def shorten_notice_delay(ms)
+        page.execute_script("document.querySelector('.toast [role=status]').dataset.toastDelayValue = '#{ms}'")
+      end
 
-      expect(page).to have_no_css(".toast [role=alert]")
-    end
+      it "dismisses the notice on its own but keeps the alert" do
+        expect(alert).to have_text("something went wrong")
+        shorten_notice_delay(300)
 
-    it "keeps the notice while it is hovered" do
-      notice.hover
-      shorten_notice_delay(300)
-      sleep 0.8
+        expect(page).to have_no_css(".toast [role=status]", wait: 3)
+        sleep 0.5
+        expect(page).to have_css(".toast [role=alert]")
+      end
 
-      expect(page).to have_css(".toast [role=status]")
+      it "removes a toast when Dismiss is pressed" do
+        within(".toast [role=alert]") { click_button "Dismiss" }
 
-      find("#cards > h2").hover
-      expect(page).to have_no_css(".toast [role=status]", wait: 3)
+        expect(page).to have_no_css(".toast [role=alert]")
+      end
+
+      it "keeps the notice while it is hovered" do
+        notice.hover
+        shorten_notice_delay(300)
+        sleep 0.8
+
+        expect(page).to have_css(".toast [role=status]")
+
+        find("h1").hover
+        expect(page).to have_no_css(".toast [role=status]", wait: 3)
+      end
     end
   end
 
   describe "modal" do
-    before { visit admin_styleguide_path(anchor: "modal") }
+    # No screen uses the modal yet, so each example places one on the dashboard.
+    before do
+      visit admin_root_path
+      inject_component(<<~ERB, id: "modal")
+        <%= render "components/modal", id: "sample-modal", title: "Project kickoff", trigger_label: "Open modal" do %>
+          <p>The kickoff call is booked for Monday at 10am.</p>
+          <div class="modal-action">
+            <%= render "components/button", label: "Got it", data: { action: "modal#close" } %>
+          </div>
+        <% end %>
+      ERB
+    end
 
     let(:trigger) { find_button("Open modal") }
 
@@ -105,12 +133,14 @@ RSpec.describe "Feedback components", type: :system do
   end
 
   describe "confirm dialog" do
+    let!(:riley) { create(:user, :staff, name: "Riley Staff") }
+
     before do
-      visit admin_styleguide_path(anchor: "confirm-dialog-demo")
+      visit edit_admin_staff_member_path(riley.staff_membership)
       page.execute_script("window.confirmCalls = 0; window.confirm = () => { window.confirmCalls++; return true }")
     end
 
-    let(:trigger) { find_button("Archive project") }
+    let(:trigger) { find_button("Deactivate") }
 
     def dialog_open?
       page.evaluate_script("document.getElementById('confirm-dialog').open")
@@ -124,43 +154,45 @@ RSpec.describe "Feedback components", type: :system do
       expect(page.evaluate_script("window.confirmCalls ?? 0")).to eq(0)
     end
 
-    it "asks with the message and label, focusing Cancel, then submits on Confirm" do
+    it "asks with the message, focusing Cancel, then deactivates on Confirm" do
       trigger.click
 
       within("#confirm-dialog") do
-        expect(page).to have_text("Archive the Harbour Bakery project?")
-        expect(page).to have_button("Archive")
+        expect(page).to have_text("Deactivate Riley Staff? They will be signed out everywhere")
+        expect(page).to have_button("Confirm")
       end
       expect(focused_text).to eq("Cancel")
 
-      within("#confirm-dialog") { click_button "Archive" }
+      within("#confirm-dialog") { click_button "Confirm" }
 
-      expect(page).to have_css(".toast [role=status]", text: "Action confirmed.")
+      expect(page).to have_css(".toast [role=status]", text: "Riley Staff is deactivated and signed out everywhere.")
+      expect(riley.reload).to be_deactivated
     end
 
     it "does nothing on Cancel or Escape and returns focus to the trigger" do
       trigger.click
       within("#confirm-dialog") { click_button "Cancel" }
       wait_until { !dialog_open? }
-      expect(focused_text).to eq("Archive project")
+      expect(focused_text).to eq("Deactivate")
 
       trigger.click
       wait_until { dialog_open? }
       page.send_keys(:escape)
       wait_until { !dialog_open? }
-      expect(focused_text).to eq("Archive project")
+      expect(focused_text).to eq("Deactivate")
 
       sleep 0.3
       expect(page).to have_no_css(".toast")
-      expect(page).to have_current_path(admin_styleguide_path)
+      expect(page).to have_current_path(edit_admin_staff_member_path(riley.staff_membership))
+      expect(riley.reload).not_to be_deactivated
     end
 
     it "shows the message as text" do
-      page.execute_script("document.querySelector('form[data-turbo-confirm]').dataset.turboConfirm = '<b>Bold</b> archive?'")
+      page.execute_script("document.querySelector('form[data-turbo-confirm]').dataset.turboConfirm = '<b>Bold</b> deactivate?'")
 
       trigger.click
 
-      expect(page).to have_css("#confirm-dialog-message", exact_text: "<b>Bold</b> archive?")
+      expect(page).to have_css("#confirm-dialog-message", exact_text: "<b>Bold</b> deactivate?")
       expect(page).to have_no_css("#confirm-dialog-message b")
     end
   end

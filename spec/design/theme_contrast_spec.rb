@@ -21,8 +21,8 @@ RSpec.describe "Theme contrast" do
     (hi + 0.05) / (lo + 0.05)
   end
 
-  it "defines only the Nodeva dark theme" do
-    expect(themes.keys).to contain_exactly("nodeva-dark")
+  it "defines the dark theme and the portal's light theme" do
+    expect(themes.keys).to contain_exactly("nodeva-dark", "nodeva-portal")
   end
 
   themes.each do |name, colors|

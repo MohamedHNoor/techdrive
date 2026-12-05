@@ -52,6 +52,13 @@ RSpec.describe "feedback and navigation components", type: :view do
 
       expect(html.at("a")).to be_nil
     end
+
+    it "takes a heading level for use under a section heading" do
+      render "components/empty_state", icon: "inbox", title: "Nothing here yet", message: "Soon.", heading_tag: :h3
+
+      expect(html.at("h3").text).to eq("Nothing here yet")
+      expect(html.at("h2")).to be_nil
+    end
   end
 
   describe "components/_loading" do

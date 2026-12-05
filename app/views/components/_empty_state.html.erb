@@ -1,8 +1,9 @@
-<%# Empty list or page: icon, title, message and an optional primary action. %>
-<%# locals: (icon:, title:, message:, action_label: nil, action_path: nil) -%>
+<%# Empty list or page: icon, title, message and an optional primary action. `heading_tag` keeps the
+    outline right when the empty state sits under a section heading. %>
+<%# locals: (icon:, title:, message:, action_label: nil, action_path: nil, heading_tag: :h2) -%>
 <div class="flex flex-col items-center rounded-box border border-dashed border-base-content/20 px-6 py-12 text-center">
   <span class="mb-4 grid size-12 place-items-center rounded-full bg-base-200 text-base-content/70"><%= icon icon, css_class: "size-6" %></span>
-  <h2 class="font-heading text-lg font-semibold"><%= title %></h2>
+  <%= content_tag heading_tag, title, class: "font-heading text-lg font-semibold" %>
   <p class="mt-1 max-w-prose text-sm text-base-content/70"><%= message %></p>
   <% if action_label && action_path %>
     <%= render "components/button", label: action_label, href: action_path, class: "mt-5" %>

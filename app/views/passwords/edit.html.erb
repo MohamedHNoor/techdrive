@@ -1,6 +1,6 @@
 <% content_for :title, "Choose a new password | TechDrive" %>
 
-<h1 class="font-heading text-2xl font-semibold">Choose a new password</h1>
+<h1 class="auth-title">Choose a new password</h1>
 
 <%= form_with model: @user, url: password_path(params[:token]), method: :put, class: "grid gap-3" do |form| %>
   <%= form.error_summary %>

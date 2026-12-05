@@ -31,43 +31,33 @@ RSpec.describe "Public SEO tags", type: :request do
   end
 
   it "keeps the canonical URL free of query strings and gives supporting pages no agency data" do
-    create(:page, slug: "about", title: "About", status: "published", seo_description: "How we work.")
+    create(:page, slug: "privacy", title: "Privacy Policy", status: "published", seo_description: "How we handle your information.")
 
-    get "/about?utm_source=newsletter"
+    get "/privacy?utm_source=newsletter"
 
-    expect(html.at("link[rel=canonical]")["href"]).to eq("http://www.example.com/about")
-    expect(meta("og:description")).to eq("How we work.")
+    expect(html.at("link[rel=canonical]")["href"]).to eq("http://www.example.com/privacy")
+    expect(meta("og:description")).to eq("How we handle your information.")
     expect(json_ld).to be_empty
   end
 
   it "serves public pages at one address only, without format suffixes" do
-    create(:page, slug: "about", title: "About", status: "published")
-    service = create(:service, name: "Business websites", status: "published")
+    create(:page, slug: "privacy", title: "Privacy Policy", status: "published")
 
-    [ "/about.html", "/services.html", "/services/#{service.slug}.html" ].each do |path|
+    [ "/privacy.html", "/terms.html" ].each do |path|
       get path
       expect(response).to have_http_status(:not_found), path
     end
-    get "/about"
-    expect(html.at("link[rel=canonical]")["href"]).to eq("http://www.example.com/about")
-  end
-
-  it "describes services with their own title and summary" do
-    service = create(:service, name: "Business websites", status: "published", summary: "Sites that bring in enquiries.")
-
-    get service_path(service.slug)
-
-    expect(html.at("link[rel=canonical]")["href"]).to eq("http://www.example.com/services/business-websites")
-    expect(meta("og:description")).to eq("Sites that bring in enquiries.")
+    get "/privacy"
+    expect(html.at("link[rel=canonical]")["href"]).to eq("http://www.example.com/privacy")
   end
 
   it "adds FAQ structured data for published questions only" do
-    home = create(:page, slug: "home", status: "published")
-    create(:page_section, page: home, kind: "faqs", heading: "Common questions", status: "published")
+    privacy = create(:page, slug: "privacy", title: "Privacy Policy", status: "published")
+    create(:page_section, page: privacy, kind: "faqs", heading: "Common questions", status: "published")
     create(:faq, question: "Do you work outside New Zealand?", answer: "<p>Yes, <strong>remotely</strong>.</p>", status: "published")
     create(:faq, question: "Draft?", status: "draft")
 
-    get root_path
+    get public_page_path("privacy")
 
     faq_page = json_ld.find { it["@type"] == "FAQPage" }
     expect(faq_page["mainEntity"]).to eq([ { "@type" => "Question", "name" => "Do you work outside New Zealand?",
@@ -75,12 +65,12 @@ RSpec.describe "Public SEO tags", type: :request do
   end
 
   it "shows only the first FAQ section, with one FAQPage block" do
-    home = create(:page, slug: "home", status: "published")
-    first = create(:page_section, page: home, kind: "faqs", heading: "Questions", status: "published")
-    second = create(:page_section, page: home, kind: "faqs", heading: "More questions", status: "published")
+    privacy = create(:page, slug: "privacy", title: "Privacy Policy", status: "published")
+    first = create(:page_section, page: privacy, kind: "faqs", heading: "Questions", status: "published")
+    second = create(:page_section, page: privacy, kind: "faqs", heading: "More questions", status: "published")
     create(:faq, question: "Do you work outside New Zealand?", status: "published")
 
-    get root_path
+    get public_page_path("privacy")
 
     expect(html.at("#section-#{first.id}")).to be_present
     expect(html.at("#section-#{second.id}")).to be_nil

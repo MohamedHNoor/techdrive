@@ -7,10 +7,14 @@ left alone. Renamed or deleted services are skipped. Links with edited destinati
 are preserved by their existing label. Only untouched draft content is populated.
 It is explicit and development-only, and is not part of `db:seed`.
 
-The contact email was supplied by the agency. Pricing uses a tailored quote
-without invented amounts. No client work, testimonials or business metrics are
-fabricated. Legal pages remain drafts. Portfolio, testimonials and FAQ blocks
-stay hidden until their content features are implemented.
+There are no website content screens in the admin (removed 2026-12-05), so
+this script and the migrations are how this content changes. The public site is the fixed home page (its copy lives in
+`app/views/public/pages/home.html.erb`) plus the legal pages, so the script
+seeds only the home page's search title and description, the services shown on
+it, the FAQs and the header links (in-page anchors: How we work, Services,
+Client portal, Contact). The contact email was supplied by the agency; the
+"Start a project" and "Book a call" buttons email it. No client work,
+testimonials or business metrics are fabricated. Legal pages remain drafts.
 
 The JPEGs in `db/content/images/` are illustrative artwork generated with the
 built-in image generation tool, then converted to JPEG for smaller downloads.

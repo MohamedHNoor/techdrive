@@ -4,8 +4,10 @@
 class Page < ApplicationRecord
   include Publishable
 
-  SYSTEM_PAGES = { "home" => "Home", "about" => "About", "process" => "Process", "pricing" => "Pricing",
-                   "contact" => "Contact", "privacy" => "Privacy Policy", "terms" => "Terms and Conditions" }.freeze
+  # The home page is a fixed design that uses only its SEO fields; the legal
+  # pages render their sections. Rows left from removed pages (about, process,
+  # pricing, contact) stay in the database but are no longer listed or served.
+  SYSTEM_PAGES = { "home" => "Home", "privacy" => "Privacy Policy", "terms" => "Terms and Conditions" }.freeze
 
   has_many :page_sections, -> { ordered }, dependent: :destroy, inverse_of: :page
 

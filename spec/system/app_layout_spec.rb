@@ -13,7 +13,8 @@ RSpec.describe "App layout", type: :system do
 
   context "on a phone" do
     before do
-      visit dev_layout_preview_path("admin")
+      sign_in_through_browser(create(:user, :admin))
+      visit admin_root_path
       resize_to(375, 812)
     end
 
@@ -46,28 +47,73 @@ RSpec.describe "App layout", type: :system do
     end
   end
 
-  it "keeps the sidebar visible on desktop without a menu button" do
-    visit dev_layout_preview_path("admin")
+  it "keeps the sidebar visible on desktop without a menu button, with the signed-in person at its foot" do
+    sign_in_through_browser(create(:user, :admin, name: "Avery Admin"))
+    visit admin_root_path
     resize_to(1280, 900)
 
     expect(page).to have_css("#app-sidebar", visible: :visible)
     expect(page).to have_css("#app-sidebar a.sidebar-link", text: "Dashboard")
+    expect(page).to have_css("#app-sidebar a.sidebar-person[href='#{account_path}']", text: "Avery Admin")
     expect(page).to have_no_css("button[aria-label='Open navigation']", visible: :visible)
   end
 
-  it "keeps every layout dark across Turbo visits, with no theme toggle" do
-    visit dev_layout_preview_path("public")
-    expect(page.evaluate_script("document.documentElement.dataset.theme")).to eq("nodeva-dark")
+  it "keeps the page dark across Turbo visits and swaps in the portal's light canvas on the body" do
+    sign_in_through_browser(create(:user, :client))
+    themes = -> { page.evaluate_script("[document.documentElement.dataset.theme, document.body.dataset.theme || null]") }
+    expect(page).to have_current_path(client_root_path)
+    expect(themes.call).to eq([ "nodeva-dark", "nodeva-portal" ])
 
-    %w[ portal admin auth public ].each do |layout|
-      page.execute_script("Turbo.visit('#{dev_layout_preview_path(layout)}')")
-      expect(page).to have_current_path(dev_layout_preview_path(layout))
-      expect(page.evaluate_script("document.documentElement.dataset.theme")).to eq("nodeva-dark")
-      expect(page).to have_no_css("button[aria-label^='Switch to']", visible: :all)
+    page.execute_script("Turbo.visit('#{root_path}')")
+    expect(page).to have_css("h1", text: "Software built to keep you moving.")
+    expect(themes.call).to eq([ "nodeva-dark", nil ])
+
+    page.execute_script("Turbo.visit('#{client_root_path}')")
+    expect(page).to have_css("body[data-theme='nodeva-portal'] #app-sidebar[data-theme='nodeva-dark']", visible: :all)
+    expect(themes.call).to eq([ "nodeva-dark", "nodeva-portal" ])
+    expect(page).to have_no_css("button[aria-label^='Switch to']", visible: :all)
+  end
+
+  context "moving between the app and the public site without a full page load" do
+    # A marker on window survives a Turbo visit but not a full page load.
+    def mark_page = page.execute_script("window.sameDocument = true")
+    def same_document? = page.evaluate_script("window.sameDocument === true")
+
+    def backgrounds
+      page.evaluate_script("[document.documentElement, document.body].map(el => getComputedStyle(el).backgroundColor)")
+    end
+
+    it "styles the home page after following the admin logo" do
+      sign_in_through_browser(create(:user, :admin))
+      visit admin_root_path
+      resize_to(1280, 900)
+      mark_page
+
+      find("#app-sidebar a[aria-label='TechDrive home']").click
+
+      expect(page).to have_css("body.lp-site h1", text: "Software built to keep you moving.")
+      expect(same_document?).to be(true)
+      expect(backgrounds).to eq([ "rgb(245, 246, 248)", "rgb(245, 246, 248)" ])
+      expect(page.evaluate_script("getComputedStyle(document.querySelector('.site-header')).backgroundColor")).to eq("rgb(10, 13, 18)")
+    end
+
+    it "drops the public styles on the sign-in page after following Sign in" do
+      visit root_path
+      resize_to(1280, 900)
+      mark_page
+
+      within(".site-header") { click_link "Sign in" }
+
+      expect(page).to have_css("h1", text: "Welcome back")
+      expect(same_document?).to be(true)
+      expect(backgrounds.last).to eq("rgb(10, 13, 18)")
+      expect(backgrounds.first).not_to eq("rgb(245, 246, 248)")
     end
   end
 
   context "collapsing the desktop sidebar" do
+    before { sign_in_through_browser(create(:user, :admin)) }
+
     def sidebar_width
       page.evaluate_script("Math.round(document.getElementById('app-sidebar').getBoundingClientRect().width)")
     end
@@ -77,7 +123,7 @@ RSpec.describe "App layout", type: :system do
     end
 
     it "collapses to an icon rail, remembers it, and expands again" do
-      visit dev_layout_preview_path("admin")
+      visit admin_root_path
       resize_to(1280, 900)
       wait_for_width(248)
 
@@ -85,8 +131,9 @@ RSpec.describe "App layout", type: :system do
       wait_for_width(72)
       expect(page).to have_button("Expand sidebar")
       expect(page).to have_css("#app-sidebar a.sidebar-link[title='Dashboard'] svg", visible: :visible)
+      expect(page).to have_css("#app-sidebar .sidebar-avatar", visible: :visible)
 
-      visit dev_layout_preview_path("admin")
+      visit admin_root_path
       expect(sidebar_width).to eq(72)
 
       click_button "Expand sidebar"
@@ -95,10 +142,10 @@ RSpec.describe "App layout", type: :system do
     end
 
     it "keeps the phone drawer full width even when collapsed on desktop" do
-      visit dev_layout_preview_path("admin")
+      visit admin_root_path
       page.execute_script("document.cookie = 'sidebar=collapsed; path=/'")
       resize_to(375, 812)
-      visit dev_layout_preview_path("admin")
+      visit admin_root_path
       expect(page).to have_css(".app-shell.is-collapsed")
 
       menu_button.click

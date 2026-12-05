@@ -39,11 +39,11 @@ RSpec.describe "Account", type: :request do
     expect(html.at_css("main.card")).to be_present
   end
 
-  it "links the name in the top bar to the account" do
+  it "links the name at the sidebar's foot to the account" do
     sign_in_as(world.staff_sam)
     get admin_root_path
 
-    expect(html.at_css("header a[href='/account']").text).to eq("Sam Staff")
+    expect(html.at_css("aside a.sidebar-person[href='/account'] .sidebar-person-name").text).to eq("Sam Staff")
   end
 
   describe "profile" do

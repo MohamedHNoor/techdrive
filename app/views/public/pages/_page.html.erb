@@ -1,27 +1,10 @@
-<%# locals: (home:) -%>
+<%# A legal page (privacy, terms): its title band, then its published sections. The home page is a fixed design, pages/home. %>
 <% settings = SiteSetting.current %>
-<% content_for :title, @page&.seo_title.presence || (home && settings.default_seo_title.presence) || (home ? settings.agency_name : "#{@page.title} · #{settings.agency_name}") %>
-<% content_for :description, @page&.seo_description.presence || settings.default_seo_description %>
-<% content_for :structured_data, agency_json_ld(settings) if home %>
+<% content_for :title, @page.seo_title.presence || "#{@page.title} · #{settings.agency_name}" %>
+<% content_for :description, @page.seo_description.presence || settings.default_seo_description %>
 
-<% unless home && @hero_section %>
-  <%= render "public/pages/page_hero", title: home ? settings.agency_name : @page.title,
-                                       lede: (@page.seo_description unless home), breadcrumb: !home %>
-<% end %>
+<%= render "public/pages/page_hero", title: @page.title, lede: @page.seo_description %>
 
-<%# Content sections alternate page and band backgrounds by position; heroes and CTAs keep their dark bands. %>
+<%# Content sections alternate page and band backgrounds by position; heroes and CTAs keep their own bands. %>
 <% @band_sections = @sections.reject { it.kind.in?(%w[ hero cta ]) }.select.with_index { |_section, index| index.odd? } %>
-<% contact = @page&.slug == "contact" && settings.contact_email.present? %>
-<%= render partial: "public/pages/section", collection: contact ? @sections.reject { it.kind == "cta" } : @sections, as: :section %>
-
-<% if contact %>
-  <section class="lp-section is-band" aria-labelledby="contact-email-heading">
-    <div class="lp-wrap lp-contact-card">
-      <div>
-        <h2 id="contact-email-heading" class="lp-h2">Start the conversation by email.</h2>
-      </div>
-      <%= mail_to settings.contact_email, "Email #{settings.contact_email}", class: "lp-btn lp-btn-primary" %>
-    </div>
-  </section>
-  <%= render partial: "public/pages/section", collection: @sections.select { it.kind == "cta" }, as: :section %>
-<% end %>
+<%= render partial: "public/pages/section", collection: @sections, as: :section %>

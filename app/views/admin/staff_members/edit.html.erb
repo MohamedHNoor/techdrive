@@ -1,11 +1,11 @@
 <% user = @staff_membership.user %>
 <% staff_policy = policy([ :admin, @staff_membership ]) %>
-<% content_for :title, "#{user.name} · Staff · TechDrive" %>
-<% content_for :page_title, "Staff" %>
+<% content_for :title, "#{user.name} · Team · TechDrive" %>
+<% content_for :page_title, "Team" %>
 
 <div class="grid max-w-2xl gap-6">
   <div>
-    <%= link_to "Back to staff", admin_staff_members_path, class: "link link-hover inline-flex min-h-11 items-center text-sm" %>
+    <%= link_to "Back to team", admin_staff_members_path, class: "link link-hover inline-flex min-h-11 items-center text-sm" %>
     <div class="flex flex-wrap items-center gap-3">
       <h1 class="font-heading text-3xl font-semibold"><%= user.name %></h1>
       <%= status_badge user.account_status %>

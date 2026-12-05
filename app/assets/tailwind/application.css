@@ -1,16 +1,3 @@
-/* Hallmark · shape: kept · genre: modern-minimal · theme: brand · redesign: restyle · job: start a project
- * paper: #0B1220 · accent: #14B8A6 · display: Space Grotesk · body: Inter · hero: kept · nav: kept, a solid floating pill · footer: kept, a slim bar · signature: kept, the enquiries demo
- * axes: dark/grotesk/teal · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
-/* Hallmark · pre-emit critique: P3 H4 E4 S4 R4 V3 · weakest: V, the brand's dark teal and every layout stay by request, so the change is discipline: one accent, one label voice, solid surfaces */
-/* Hallmark · finish-review: subagent · 6 findings · 5 resolved, 1 to the owner (the service detail page needs the shared page hero, a composition change) · gap: none */
-/* Hallmark · waive 85 · /login holds one form, Email address and Password, and its button signs in · Sign in opens the admin and client portal where each project is run, not a mailing list */
-/* Hallmark · waive 71 · each FAQ question is the only text in its own disclosure row between two hairlines · every question about websites and custom software is a row head, its answer hidden until opened */
-/* Hallmark · waive 78 · /services is one grid of cards whose h2s are card titles, with no section below the title band · the page has no section heads */
-/* Hallmark · dropped hidden authenticity_token=AVOvoc-XP7fernpEfZMW7c9AaRcfmljL_0H52W_uBD4DdUABy25WzfDZQuoABr2bM9SsJ5gUXcLrNL4A7-g1rA · only this recorded value: Rails reissues the CSRF token on every request, and the field is still rendered with a new one */
-/* Hallmark · reworded "01 business needs first", "02 clear scope and communication", "03 considered from the start", "01 your goals", "02 the scope", "03 your priorities" · only the 01 to 03 span inside each h3 went (gate 54: an ordinal over rows that are not a sequence); every heading word stays */
-/* Hallmark · dismissed 74 · #6366F1 and #F8FAFC are Indigo and Cloud White in the brand palette, docs/design-system.md §2 */
-/* Hallmark · dismissed 41 · --accent-ink is midnight text on the teal fill, measured 7.52:1; it is not a surface */
-/* Hallmark · dismissed F4 · the second recipe is Trix's active toolbar button, a toggle state, not a primary action */
 @import "tailwindcss";
 @import "./public-site.css";
 
@@ -25,47 +12,49 @@
 
 @source not "./daisyui{,*}.mjs";
 
-/* Only the Nodeva dark theme below is emitted; the site is dark only (docs/design-system.md §4). */
+/* Only the two themes below are emitted: nodeva-dark everywhere, and nodeva-portal for the
+   client portal's light canvas (docs/design-system.md §4). */
 @plugin "./daisyui.mjs" {
   themes: false;
 }
 
-/* Self-hosted brand fonts (ADR-019), Latin subsets from Fontsource 5.3.0, SIL OFL. */
+/* Self-hosted brand fonts (ADR-019), Latin subsets from Fontsource 5.3.0, SIL OFL.
+   Bricolage Grotesque carries an optical-size axis, so headings tighten as they grow. */
 @font-face {
-  font-family: "Inter";
+  font-family: "Geist";
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
-  src: url("/inter-latin-wght-normal.woff2") format("woff2");
+  src: url("/geist-latin-wght-normal.woff2") format("woff2");
 }
 
 @font-face {
-  font-family: "Space Grotesk";
+  font-family: "Bricolage Grotesque";
   font-style: normal;
-  font-weight: 300 700;
+  font-weight: 200 800;
   font-display: swap;
-  src: url("/space-grotesk-latin-wght-normal.woff2") format("woff2");
+  src: url("/bricolage-grotesque-latin-opsz-normal.woff2") format("woff2");
 }
 
 @font-face {
-  font-family: "JetBrains Mono";
+  font-family: "Geist Mono";
   font-style: normal;
-  font-weight: 100 800;
+  font-weight: 100 900;
   font-display: swap;
-  src: url("/jetbrains-mono-latin-wght-normal.woff2") format("woff2");
+  src: url("/geist-mono-latin-wght-normal.woff2") format("woff2");
 }
 
 @theme {
-  --color-midnight: #0B1220;
-  --color-navy: #162338;
-  --color-brand-teal: #14B8A6;
-  --color-brand-sky: #38BDF8;
-  --color-brand-mint: #5EEAD4;
-  --color-brand-indigo: #6366F1;
+  --color-brand-ink: #0A0D12;
+  --color-brand-graphite: #191E27;
+  --color-brand-fog: #EDF0F4;
+  --color-brand-volt: #D2FF3C;
+  --color-brand-signal: #2B63F5;
+  --color-brand-amber: #FF7A1A;
 
-  --font-heading: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-heading: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 @plugin "./daisyui-theme.mjs" {
@@ -74,30 +63,67 @@
   prefersdark: false;
   color-scheme: dark;
 
-  --color-base-100: #0B1220;
-  --color-base-200: #162338;
-  --color-base-300: #1E2D45;
-  --color-base-content: #F8FAFC;
-  --color-primary: #14B8A6;
-  --color-primary-content: #0B1220;
-  --color-secondary: #38BDF8;
-  --color-secondary-content: #0B1220;
-  --color-accent: #5EEAD4;
-  --color-accent-content: #0B1220;
-  --color-neutral: #334155;
-  --color-neutral-content: #E2E8F0;
-  --color-info: #38BDF8;
-  --color-info-content: #0B1220;
-  --color-success: #34D399;
-  --color-success-content: #0B1220;
-  --color-warning: #FBBF24;
-  --color-warning-content: #0B1220;
+  --color-base-100: #0A0D12;
+  --color-base-200: #11151C;
+  --color-base-300: #191E27;
+  --color-base-content: #EDF0F4;
+  --color-primary: #D2FF3C;
+  --color-primary-content: #0A0D12;
+  --color-secondary: #2B63F5;
+  --color-secondary-content: #FFFFFF;
+  --color-accent: #FF7A1A;
+  --color-accent-content: #0A0D12;
+  --color-neutral: #272D39;
+  --color-neutral-content: #EDF0F4;
+  --color-info: #8AB0FF;
+  --color-info-content: #0A0D12;
+  --color-success: #D2FF3C;
+  --color-success-content: #0A0D12;
+  --color-warning: #FFB070;
+  --color-warning-content: #0A0D12;
   --color-error: #F87171;
-  --color-error-content: #0B1220;
+  --color-error-content: #0A0D12;
 
-  --radius-selector: 1rem;
-  --radius-field: 0.5rem;
-  --radius-box: 0.75rem;
+  --radius-selector: 0.5rem;
+  --radius-field: 0.625rem;
+  --radius-box: 1rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@plugin "./daisyui-theme.mjs" {
+  name: "nodeva-portal";
+  default: false;
+  prefersdark: false;
+  color-scheme: light;
+
+  --color-base-100: #FFFFFF;
+  --color-base-200: #F5F6F8;
+  --color-base-300: #E2E5EA;
+  --color-base-content: #0A0D12;
+  --color-primary: #0A0D12;
+  --color-primary-content: #EDF0F4;
+  --color-secondary: #2B63F5;
+  --color-secondary-content: #FFFFFF;
+  --color-accent: #D2FF3C;
+  --color-accent-content: #0A0D12;
+  --color-neutral: #191E27;
+  --color-neutral-content: #EDF0F4;
+  --color-info: #1D4FD8;
+  --color-info-content: #FFFFFF;
+  --color-success: #4A6600;
+  --color-success-content: #FFFFFF;
+  --color-warning: #A8430A;
+  --color-warning-content: #FFFFFF;
+  --color-error: #B42318;
+  --color-error-content: #FFFFFF;
+
+  --radius-selector: 0.5rem;
+  --radius-field: 0.625rem;
+  --radius-box: 1rem;
   --size-selector: 0.25rem;
   --size-field: 0.25rem;
   --border: 1px;
@@ -108,43 +134,44 @@
 
 /* The token block: every colour, space, radius and duration the stylesheets use.
    Brand values stay hex (docs/design-system.md §2; spec/design/theme_contrast_spec.rb parses them). */
-:root {
+:root,
+[data-theme="nodeva-dark"] {
   /* Surfaces, darkest to lightest. */
-  --ink-bg: #060A13;
-  --page-bg: #0B1220;
-  --band-bg: #111A2B;
-  --ink-raised: #121B2D;
-  --surface-raised: #162338;
-  --surface-high: #1E2D45;
+  --ink-bg: #06080C;
+  --page-bg: #0A0D12;
+  --band-bg: #0E1218;
+  --ink-raised: #0E1218;
+  --surface-raised: #11151C;
+  --surface-high: #191E27;
 
   /* Text. */
-  --text-strong: #F8FAFC;
-  --text-soft: #E2E8F0;
-  --muted: #B6C0CF;
-  --meta: #94A3B8;
+  --text-strong: #EDF0F4;
+  --text-soft: #C3CAD4;
+  --muted: #98A2B3;
+  --meta: #7C8597;
 
   /* Lines: hairlines between things, and a field edge at 3:1 on every surface. */
-  --rule: #1F2A3C;
-  --rule-strong: #2B3A52;
-  --field-edge: #6B7A90;
+  --rule: #1D222C;
+  --rule-strong: #272D39;
+  --field-edge: #6B7486;
 
-  /* The one accent: teal fills with midnight text, mint for small text on dark. */
-  --accent: #14B8A6;
-  --accent-hover: #2DD4BF;
-  --accent-ink: #0B1220;
-  --accent-text: #5EEAD4;
-  --focus-ring: #5EEAD4;
+  /* The one accent: volt fills with ink text; volt is also safe as small text on dark. */
+  --accent: #D2FF3C;
+  --accent-hover: #DDFF6E;
+  --accent-ink: #0A0D12;
+  --accent-text: #D2FF3C;
+  --focus-ring: #D2FF3C;
 
   /* States on dark surfaces. */
   --state-error: #FCA5A5;
-  --state-warning: #FCD34D;
-  --state-success: #6EE7B7;
-  --state-info: #7DD3FC;
+  --state-warning: #FFB070;
+  --state-success: #D2FF3C;
+  --state-info: #8AB0FF;
 
   /* Overlays. */
-  --scrim: rgb(6 10 19 / 62%);
-  --shadow-overlay: 0 12px 28px rgb(3 6 12 / 45%);
-  --shadow-header: 0 8px 20px rgb(3 6 12 / 40%);
+  --scrim: rgb(4 6 9 / 62%);
+  --shadow-overlay: 0 30px 80px rgb(0 0 0 / 50%);
+  --shadow-header: 0 8px 20px rgb(0 0 0 / 40%);
 
   /* Chrome. */
   --footer-bg: var(--ink-bg);
@@ -153,13 +180,13 @@
   --footer-border: var(--rule);
   --app-bg: var(--page-bg);
   --app-surface: var(--surface-raised);
-  --sidebar-bg: #080D18;
-  --sidebar-hover: var(--surface-raised);
-  --sidebar-text: var(--text-soft);
+  --sidebar-bg: var(--page-bg);
+  --sidebar-hover: #151A23;
+  --sidebar-text: var(--muted);
   --sidebar-muted: var(--meta);
   --sidebar-border: var(--rule);
-  --sidebar-active-bg: color-mix(in oklab, var(--accent) 16%, transparent);
-  --sidebar-active-text: var(--accent-text);
+  --sidebar-active-bg: var(--surface-high);
+  --sidebar-active-text: #FFFFFF;
 
   /* Space: 2, 4, 8, 12, 16, 24, 40, 64, 96, 144px. */
   --space-3xs: 0.125rem;
@@ -174,8 +201,8 @@
   --space-4xl: 9rem;
 
   /* Shape: one radius per nesting level. */
-  --radius-card: 0.75rem;
-  --radius-control: 0.5rem;
+  --radius-card: 1rem;
+  --radius-control: 0.625rem;
   --radius-pill: 999px;
 
   /* Motion. */
@@ -185,6 +212,41 @@
   --dur-micro: 120ms;
   --dur-short: 220ms;
   --dur-long: 420ms;
+}
+
+/* The client portal's light canvas (portal layout, on <body> so Turbo visits swap it). The
+   sidebar keeps nodeva-dark: it carries data-theme="nodeva-dark", which restores the tokens above. */
+[data-theme="nodeva-portal"] {
+  --page-bg: #F5F6F8;
+  --band-bg: #EEF0F3;
+  --ink-raised: #FFFFFF;
+  --surface-raised: #FFFFFF;
+  --surface-high: #EEF0F3;
+
+  --text-strong: #0A0D12;
+  --text-soft: #3A4250;
+  --muted: #5A6373;
+  --meta: #5A6373;
+
+  --rule: #E2E5EA;
+  --rule-strong: #D5D9E0;
+  --field-edge: #858E9C;
+
+  --accent-text: #4A6600;
+  --focus-ring: #2B63F5;
+
+  --state-error: #B42318;
+  --state-warning: #A8430A;
+  --state-success: #4A6600;
+  --state-info: #1D4FD8;
+
+  --scrim: rgb(10 13 18 / 45%);
+  --shadow-overlay: 0 24px 60px rgb(10 13 18 / 16%);
+  --shadow-header: 0 8px 20px rgb(10 13 18 / 8%);
+
+  /* Custom properties resolve where they are declared, so the aliases are restated here. */
+  --app-bg: var(--page-bg);
+  --app-surface: var(--surface-raised);
 }
 
 @layer base {
@@ -212,10 +274,58 @@
   }
 }
 
-/* Sign-in, reset and invitation cards: fields and buttons stand 44px, a comfortable target on a phone. */
+/* Sign-in, reset and invitation cards: fields and buttons stand 48px, a comfortable target on a phone.
+   The card floats over a faint grid that fades out toward the edges of the page. */
 @layer components {
   .auth-card {
-    --size-field: 0.275rem;
+    --size-field: 0.3rem;
+    border-color: var(--rule-strong);
+    border-radius: 1.375rem;
+    box-shadow: var(--shadow-overlay);
+  }
+
+  .auth-title {
+    font-family: var(--font-heading);
+    font-size: 2.125rem;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1.05;
+  }
+
+  .auth-link { text-underline-offset: 0.2em; }
+  .auth-link:hover { color: var(--color-primary); text-decoration: underline; }
+
+  /* Show-password button inside the field (components/password_reveal). */
+  .password-field { position: relative; }
+  .password-field .input { padding-right: 3.25rem; }
+
+  .password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 0.125rem;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    translate: 0 -50%;
+    border-radius: 0.5rem;
+    color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+    cursor: pointer;
+  }
+
+  .password-toggle:hover { color: var(--color-base-content); }
+  .password-toggle[hidden],
+  .password-toggle[aria-pressed="true"] .password-toggle-show,
+  .password-toggle[aria-pressed="false"] .password-toggle-hide { display: none; }
+
+  .auth-grid {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image: linear-gradient(var(--rule) 1px, transparent 1px), linear-gradient(90deg, var(--rule) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
   }
 }
 
@@ -230,7 +340,7 @@
     --input-color: var(--field-edge);
   }
 
-  /* daisyUI draws the focus outline in the same colour: focus stays on the teal hue. */
+  /* daisyUI draws the focus outline in the same colour: focus stays on volt. */
   :is(.input, .select, .textarea, .file-input):is(:focus, :focus-within):not([class*="-error"]) {
     --input-color: var(--focus-ring);
   }
@@ -374,13 +484,13 @@
     display: flex;
     align-items: center;
     gap: var(--space-sm);
-    min-height: 2.5rem;
+    min-height: 2.625rem;
     padding: 0 var(--space-sm);
     white-space: nowrap;
     overflow: hidden;
-    border-radius: var(--radius-control);
-    font-size: 0.875rem;
-    font-weight: 600;
+    border-radius: 0.625rem;
+    font-size: 0.9375rem;
+    font-weight: 400;
     color: var(--sidebar-text);
     transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
   }
@@ -396,7 +506,24 @@
   .sidebar-link[aria-current="page"] {
     background: var(--sidebar-active-bg);
     color: var(--sidebar-active-text);
-    box-shadow: inset 2px 0 0 var(--accent);
+    font-weight: 600;
+  }
+
+  /* A screen that isn't built yet (IconHelper#sidebar_soon_item): dimmed, not a link. */
+  .sidebar-link.is-soon { color: var(--sidebar-muted); cursor: default; }
+  .sidebar-link.is-soon:hover,
+  .sidebar-link.is-soon:active { background: transparent; }
+
+  /* Set like the design's counts: mono, small, at the row's end. The label gives way first. */
+  .sidebar-link > .sidebar-text:not(.sidebar-soon) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+  .sidebar-soon {
+    flex: none;
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -405,6 +532,116 @@
     }
   }
 }
+
+/* The signed-in person at the foot of the sidebar, linking to their account; and the
+   "Staff" tag beside the admin logo. */
+@layer components {
+  .sidebar-person {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 3rem;
+    margin-top: auto;
+    padding: var(--space-sm) var(--space-2xs) 0;
+    border-top: 1px solid var(--sidebar-border);
+    color: var(--sidebar-text);
+    text-decoration: none;
+  }
+
+  .sidebar-person:hover .sidebar-person-name { color: var(--sidebar-active-text); text-decoration: underline; text-underline-offset: 0.2em; }
+
+  .sidebar-avatar {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.125rem;
+    height: 2.125rem;
+    border-radius: 0.625rem;
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+
+  .sidebar-person-text { display: grid; min-width: 0; line-height: 1.3; }
+  .sidebar-person-name { overflow: hidden; color: var(--text-strong); font-size: 0.875rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+  .sidebar-person-detail { overflow: hidden; color: var(--muted); font-size: 0.8125rem; text-overflow: ellipsis; white-space: nowrap; }
+
+  .sidebar-badge {
+    padding: 0.1875rem 0.375rem;
+    border-radius: 0.3125rem;
+    background: var(--text-strong);
+    color: var(--page-bg);
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+}
+
+/* Dashboard header and stat cards (admin and portal dashboards). */
+@layer components {
+  .dash-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-md); }
+  .dash-head-copy { display: grid; gap: 0.375rem; }
+
+  .dash-eyebrow {
+    color: var(--meta);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .dash-title {
+    font-family: var(--font-heading);
+    font-size: clamp(2rem, 1.7rem + 1vw, 2.375rem);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+
+  .dash-lede { color: var(--muted); font-size: 0.9375rem; }
+
+  .dash-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-sm); margin: 0; }
+
+  .dash-stat {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 0.375rem;
+    padding: 0.875rem 1rem;
+    border: 1px solid var(--rule);
+    border-radius: 0.875rem;
+    background: var(--app-surface);
+  }
+
+  .dash-stat dt { color: var(--muted); font-size: 0.8125rem; }
+
+  .dash-stat dd {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+
+  .dash-stat.is-accent dd { color: var(--accent-text); }
+
+  .dash-panel { overflow: hidden; border: 1px solid var(--rule); border-radius: 1.125rem; background: var(--app-surface); }
+  .dash-panel-head { padding: 1.125rem 1.25rem; border-bottom: 1px solid var(--rule); }
+
+  .dash-panel-title {
+    font-family: var(--font-heading);
+    font-size: 1.375rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+
+  .dash-panel-body { padding: 1.25rem; }
+}
+
+/* The logo at the design's sidebar size (28px mark). Unlayered, to win over the logo's own utilities. */
+#app-sidebar .logo-mark { width: 1.75rem; height: 1.75rem; }
+#app-sidebar .logo-word { font-size: 1.3125rem; }
 
 /* Desktop sidebar: full width or collapsed to an icon rail (sidebar controller).
    The rail snaps between widths: motion is state, and the grid track is not animated.
@@ -419,6 +656,7 @@
   }
 
   .app-shell.is-collapsed #app-sidebar .logo-word,
+  .app-shell.is-collapsed .sidebar-badge,
   .app-shell.is-collapsed .sidebar-text,
   .app-shell.is-collapsed .sidebar-label {
     position: absolute;
@@ -429,9 +667,10 @@
     white-space: nowrap;
   }
 
-  .app-shell.is-collapsed .sidebar-link {
+  .app-shell.is-collapsed .sidebar-link,
+  .app-shell.is-collapsed .sidebar-person {
     justify-content: center;
-    padding: 0;
+    padding-inline: 0;
   }
 
   .app-shell.is-collapsed .sidebar-label + .sidebar-link,

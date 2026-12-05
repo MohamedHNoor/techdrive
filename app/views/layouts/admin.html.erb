@@ -6,23 +6,20 @@
 
   <% unless content_for?(:sidebar) %>
     <% content_for :sidebar do %>
-      <% sections = { "admin/staff_members" => "Staff", "admin/media_assets" => "Media", "admin/settings" => "Settings",
-                      "admin/page" => "Pages", "admin/services" => "Services", "admin/faqs" => "FAQs",
-                      "admin/navigation_links" => "Navigation" } %>
-      <% manages_content = Current.user && Admin::ContentPolicy.new(Current.user, Page).index? %>
+      <% sections = { "admin/staff_members" => "Team", "admin/settings" => "Settings" } %>
       <% current = ("Dashboard" if current_page?(admin_root_path)) || sections.find { |path, _| controller_path.start_with?(path) }&.last %>
+      <%# The design's delivery screens are listed, dimmed and tagged "Soon", until they are built. %>
       <%= render "components/sidebar_nav", current: current,
                  groups: [ [ nil, [ [ "Dashboard", admin_root_path, "home" ],
-                                    ([ "Pages", admin_pages_path, "doc" ] if manages_content),
-                                    ([ "Services", admin_services_path, "briefcase" ] if manages_content),
-                                    ([ "FAQs", admin_faqs_path, "chat" ] if manages_content),
-                                    ([ "Navigation", admin_navigation_links_path, "layout" ] if manages_content),
-                                    ([ "Media", admin_media_assets_path, "folder" ] if manages_content),
-                                    ([ "Staff", admin_staff_members_path, "team" ] if Current.user && policy([ :admin, StaffMembership ]).index?),
-                                    ([ "Settings", admin_settings_path, "cog" ] if Current.user && policy([ :admin, :settings ]).show?),
-                                    ([ "Styleguide", admin_styleguide_path, "layout" ] if Rails.env.local? && Current.user&.admin?) ].compact ] ] %>
+                                    [ "Delivery board", nil, "board" ],
+                                    [ "New enquiries", nil, "inbox" ],
+                                    [ "Projects", nil, "folder" ],
+                                    [ "Clients", nil, "building" ],
+                                    [ "Time and reports", nil, "chart" ],
+                                    ([ "Team", admin_staff_members_path, "users" ] if Current.user && policy([ :admin, StaffMembership ]).index?),
+                                    ([ "Settings", admin_settings_path, "cog" ] if Current.user && policy([ :admin, :settings ]).show?) ].compact ] ] %>
     <% end %>
   <% end %>
 
-  <%= render "layouts/shared/app_shell", area: "Admin", nav_label: "Admin navigation" %>
+  <%= render "layouts/shared/app_shell", area: "Admin", nav_label: "Admin navigation", badge: "Staff" %>
 </html>

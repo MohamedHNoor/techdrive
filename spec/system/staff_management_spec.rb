@@ -9,8 +9,8 @@ RSpec.describe "Staff management", type: :system do
   it "invites a staff member who accepts, signs in and sees no staff management" do
     sign_in_through_browser(world.admin)
 
-    within("nav") { click_on "Staff" }
-    expect(page).to have_css("h1", text: "Staff")
+    within("nav") { click_on "Team" }
+    expect(page).to have_css("h1", text: "Team")
     click_on "Invite staff member"
 
     fill_in "Name", with: "Riley Staff"
@@ -38,8 +38,8 @@ RSpec.describe "Staff management", type: :system do
     click_on "Sign in"
 
     expect(page).to have_current_path(admin_root_path)
-    expect(page).to have_text("Welcome, Riley Staff")
-    within("nav") { expect(page).to have_no_link("Staff") }
+    expect(page).to have_css("h1", text: /\A(Morning|Afternoon|Evening), Riley\z/)
+    within("nav") { expect(page).to have_no_link("Team") }
   end
 
   it "pre-ticks a role's usual permissions without clearing others" do

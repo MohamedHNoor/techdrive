@@ -1,36 +1,51 @@
 <%# Admin and portal shell: dark sidebar (sticky from lg, left drawer below), top bar, main.
-    Locals: area (top bar fallback title), nav_label (sidebar name). %>
-<body class="min-h-screen font-sans text-base-content antialiased" style="background: var(--app-bg)">
+    Locals: area (top bar fallback title), nav_label (sidebar name), theme (the body's theme, so a
+    Turbo visit swaps it; the sidebar stays nodeva-dark), badge (a tag beside the logo). %>
+<%# locals: (area:, nav_label:, theme: nil, badge: nil) -%>
+<body class="min-h-screen font-sans text-base-content antialiased" style="background: var(--app-bg)" <%= tag.attributes("data-theme": theme) %>>
   <%= render "layouts/shared/skip_link" %>
 
   <% collapsed = sidebar_collapsed? %>
   <div class="app-shell group lg:grid<%= " is-collapsed" if collapsed %>"
        data-controller="drawer sidebar" data-drawer-open-class="is-open" data-sidebar-collapsed-class="is-collapsed"
        data-action="keydown@document->drawer#closeOnEscape">
-    <div class="nav-backdrop fixed inset-0 z-30 bg-midnight/55 lg:hidden"
+    <div class="nav-backdrop fixed inset-0 z-30 bg-brand-ink/60 lg:hidden"
          data-drawer-target="backdrop" data-action="click->drawer#close"></div>
 
-    <aside id="app-sidebar" aria-label="<%= nav_label %>"
-           class="nav-panel nav-panel-start fixed inset-y-0 left-0 z-40 flex w-[min(82%,15.5rem)] flex-col gap-1 overflow-y-auto overscroll-contain border-r px-3 py-4 lg:visible lg:sticky lg:top-0 lg:h-screen lg:w-auto lg:translate-none"
+    <aside id="app-sidebar" aria-label="<%= nav_label %>" data-theme="nodeva-dark"
+           class="nav-panel nav-panel-start fixed inset-y-0 left-0 z-40 flex w-[min(82%,15.5rem)] flex-col gap-7 overflow-y-auto overscroll-contain border-r px-3.5 py-[1.375rem] lg:visible lg:sticky lg:top-0 lg:h-screen lg:w-auto lg:translate-none"
            style="background: var(--sidebar-bg); color: var(--sidebar-text); border-color: var(--sidebar-border)"
            data-drawer-target="panel">
-      <div class="mb-3 flex items-center justify-between px-1">
-        <%= link_to root_path, class: "inline-flex min-h-11 items-center", style: "color: var(--sidebar-text)", aria: { label: "TechDrive home" } do %>
+      <div class="flex items-center justify-between gap-2 px-1">
+        <%= link_to root_path, class: "mr-auto inline-flex min-h-11 items-center", style: "color: var(--text-strong)", aria: { label: "TechDrive home" } do %>
           <%= render "layouts/shared/logo" %>
         <% end %>
+        <% if badge %><span class="sidebar-badge"><%= badge %></span><% end %>
         <button type="button" class="btn btn-ghost btn-square size-11 text-current lg:hidden" aria-label="Close navigation"
                 data-drawer-target="close" data-action="drawer#close">
           <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </div>
 
-      <nav class="flex flex-col gap-1" aria-label="<%= nav_label %> links">
+      <nav class="flex flex-col gap-0.5" aria-label="<%= nav_label %> links">
         <%= yield :sidebar %>
       </nav>
+
+      <% if authenticated? %>
+        <%= link_to account_path, class: "sidebar-person", title: "Your account" do %>
+          <span class="sidebar-avatar <%= Current.user.staff? ? "bg-secondary text-secondary-content" : "bg-primary text-primary-content" %>" aria-hidden="true"><%= initials(Current.user.name) %></span>
+          <span class="sidebar-text sidebar-person-text">
+            <span class="sidebar-person-name"><%= Current.user.name %></span>
+            <% if (detail = account_detail(Current.user)).present? %>
+              <span class="sidebar-person-detail"><%= detail %></span>
+            <% end %>
+          </span>
+        <% end %>
+      <% end %>
     </aside>
 
     <div class="min-w-0">
-      <header class="sticky top-0 z-20 flex h-15 items-center gap-3 border-b border-base-content/10 px-4 md:px-6" style="background: var(--app-surface)">
+      <header class="sticky top-0 z-20 flex h-15 items-center gap-3 border-b px-4 md:px-6" style="background: var(--app-bg); border-color: var(--rule)">
         <button type="button" class="btn btn-ghost btn-square size-11 -ml-2 text-base-content lg:hidden" aria-label="Open navigation"
                 aria-expanded="false" aria-controls="app-sidebar" data-drawer-target="button" data-action="drawer#open">
           <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
@@ -40,10 +55,8 @@
                 data-sidebar-target="toggle" data-action="sidebar#toggle">
           <%= icon "panel-left", css_class: "size-6" %>
         </button>
-        <p class="flex-1 truncate font-heading text-lg font-semibold"><%= content_for?(:page_title) ? yield(:page_title) : area %></p>
+        <p class="flex-1 truncate font-heading text-xl font-bold tracking-tight"><%= content_for?(:page_title) ? yield(:page_title) : area %></p>
         <% if authenticated? %>
-          <%= link_to Current.user.name, account_path, title: "Your account",
-                      class: "link link-hover hidden max-w-48 truncate text-sm text-base-content/80 sm:inline" %>
           <%= button_to "Sign out", logout_path, method: :delete, form_class: "inline", class: "btn btn-ghost btn-sm min-h-11" %>
         <% end %>
       </header>

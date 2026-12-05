@@ -1,20 +1,31 @@
 <% content_for :title, "Sign in | TechDrive" %>
 
-<h1 class="font-heading text-2xl font-semibold">Sign in</h1>
+<div class="grid gap-1.5">
+  <h1 class="auth-title">Welcome back</h1>
+  <p class="text-[0.9375rem] text-base-content/70">Sign in to your client portal or the staff admin.</p>
+</div>
 
 <% if @failed %>
   <%= render "components/alert", message: SessionsController::FAILURE_MESSAGE, variant: "error" %>
 <% end %>
 
-<%= form_with url: login_path, class: "grid gap-3" do |form| %>
+<%= form_with url: login_path, class: "grid gap-4" do |form| %>
   <%= form.email_field :email_address, label: "Email address", required: true, autofocus: true,
-                                       autocomplete: "username", value: @email_address %>
-  <%= form.password_field :password, label: "Password", required: true, autocomplete: "current-password", maxlength: 72 %>
-  <div class="mt-2">
-    <%= render "components/button", label: "Sign in", type: "submit", class: "w-full" %>
+                                       autocomplete: "username", placeholder: "you@company.com", value: @email_address %>
+  <%= form.password_field :password, label: "Password", required: true, autocomplete: "current-password", maxlength: 72,
+                                     revealable: true %>
+  <div class="-mt-1 flex justify-end">
+    <%= link_to "Forgot password?", forgot_password_path, class: "auth-link inline-flex min-h-11 items-center text-sm" %>
   </div>
+  <%= button_tag type: "submit", class: "btn btn-primary w-full gap-2.5 text-base" do %>
+    <span>Sign in</span><%= icon "arrow-right", css_class: "size-4" %>
+  <% end %>
 <% end %>
 
-<p class="text-sm">
-  <%= link_to "Forgot password?", forgot_password_path, class: "link link-hover inline-flex min-h-11 items-center" %>
-</p>
+<% if SiteSetting.current.contact_email.present? %>
+  <% content_for :after_card do %>
+    <p class="text-sm text-base-content/70">
+      New to TechDrive? <%= contact_mail_to "Get in touch", subject: "New project", class: "auth-link font-medium text-base-content underline" %>
+    </p>
+  <% end %>
+<% end %>

@@ -7,8 +7,10 @@
 
 <%= yield :head %>
 
-<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
-<link rel="icon" href="/icon.png" type="image/png" sizes="512x512">
+<%# The road-T mark: an ICO (16, 32 and 48px, hinted to the pixel grid) for browsers and
+    tools that ask for /favicon.ico, an SVG for sharp tabs at any size, and the touch icon. %>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
 <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>

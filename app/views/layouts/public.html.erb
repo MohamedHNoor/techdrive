@@ -1,6 +1,6 @@
 <% icon_button = "btn btn-ghost btn-square size-11 text-base-content" %>
 <!DOCTYPE html>
-<html lang="en-NZ" data-theme="nodeva-dark" data-scheme="lp">
+<html lang="en-NZ" data-theme="nodeva-dark">
   <head>
     <%= render "layouts/shared/head" %>
     <%= render "public/shared/seo_tags" %>
@@ -12,20 +12,10 @@
     <%= render "layouts/shared/skip_link" %>
     <% settings = SiteSetting.current %>
 
-    <%# A banner with the line and the email over the bar; the banner slides away once the page scrolls. %>
+    <%# An ink bar: logo, primary links, sign in and "Start a project", which emails the agency. %>
     <header class="site-header group overflow-x-clip"
             data-controller="drawer sticky-header" data-drawer-open-class="is-open" data-sticky-header-scrolled-class="is-scrolled"
             data-action="keydown@document->drawer#closeOnEscape">
-      <% contact_link = public_nav_links.find { it.url == "/contact" } %>
-      <div class="site-banner">
-        <div class="lp-wrap site-banner-row">
-          <p class="hidden sm:block">Digital products. Built to perform.</p>
-          <% if settings.contact_email.present? %>
-            <%= mail_to settings.contact_email, settings.contact_email, class: "site-banner-link sm:ml-auto" %>
-          <% end %>
-        </div>
-      </div>
-
       <div class="site-bar">
       <div class="site-pill lp-wrap">
         <%= link_to root_path, class: "inline-flex min-h-11 items-center", aria: { label: "TechDrive home" } do %>
@@ -35,14 +25,17 @@
         <% if public_nav_links.any? %>
           <nav aria-label="Primary" class="ml-6 hidden gap-1 lg:flex">
             <% public_nav_links.each do |link| %>
-              <%= public_link_to link, class: "site-pill-link" unless link == contact_link %>
+              <%= public_link_to link, class: "site-pill-link" %>
             <% end %>
           </nav>
         <% end %>
 
         <div class="ml-auto flex items-center gap-1">
-          <% if contact_link %>
-            <span class="ml-2 hidden lg:inline-flex"><%= public_link_to contact_link, class: "lp-btn lp-btn-primary lp-btn-sm" %></span>
+          <% unless authenticated? %>
+            <span class="hidden lg:inline-flex"><%= link_to "Sign in", login_path, class: "site-pill-link" %></span>
+          <% end %>
+          <% if settings.contact_email.present? %>
+            <span class="ml-2 hidden lg:inline-flex"><%= contact_mail_to "Start a project", subject: "New project", class: "lp-btn lp-btn-primary lp-btn-sm" %></span>
           <% end %>
 
           <button type="button" class="<%= icon_button %> lg:hidden" aria-expanded="false" aria-controls="public-drawer"
@@ -69,10 +62,9 @@
           </button>
         </div>
 
-        <% drawer_links = public_nav_links - [ contact_link ] %>
-        <% if drawer_links.any? %>
+        <% if public_nav_links.any? %>
           <ul class="mt-2">
-            <% drawer_links.each_with_index do |link, index| %>
+            <% public_nav_links.each_with_index do |link, index| %>
               <li class="nav-item" style="--stagger: <%= 80 + index * 40 %>ms">
                 <%= public_link_to link, class: "flex min-h-13 items-center justify-between border-b border-base-content/10 font-medium aria-[current=page]:text-primary",
                                          data: { action: "drawer#follow" } %>
@@ -80,13 +72,12 @@
             <% end %>
           </ul>
         <% end %>
-        <% if contact_link %>
-          <div class="nav-item mt-6" style="--stagger: <%= 80 + drawer_links.size * 40 %>ms">
-            <%= public_link_to contact_link, class: "lp-btn lp-btn-primary w-full", data: { action: "drawer#follow" } %>
+        <% if settings.contact_email.present? %>
+          <div class="nav-item mt-6" style="--stagger: <%= 80 + public_nav_links.size * 40 %>ms">
+            <%= contact_mail_to "Start a project", subject: "New project", class: "lp-btn lp-btn-primary w-full" %>
           </div>
         <% end %>
 
-        <p class="mt-auto pt-6 text-center text-xs text-base-content/70">Digital products. Built to perform.</p>
       </nav>
     </header>
 
@@ -100,8 +91,35 @@
     <footer class="site-footer">
       <% link_class = "site-footer-link" %>
       <div class="lp-wrap">
-        <% if settings.phone.present? || settings.address.present? || settings.social_links.any? %>
+        <div class="site-footer-top">
+          <div class="site-footer-brand">
+            <%= link_to root_path, class: "inline-flex min-h-11 items-center", aria: { label: "TechDrive home" } do %>
+              <%= render "layouts/shared/logo" %>
+            <% end %>
+            <p>Websites, custom software and integrations for businesses in New Zealand and beyond.</p>
+          </div>
+
           <div class="site-footer-cols">
+            <% if public_footer_services.any? %>
+              <div>
+                <h2 class="site-footer-title">Services</h2>
+                <ul class="site-footer-list">
+                  <% public_footer_services.each do |name| %>
+                    <li><%= name %></li>
+                  <% end %>
+                </ul>
+              </div>
+            <% end %>
+            <% if public_nav_links.any? %>
+              <nav aria-label="Explore">
+                <h2 class="site-footer-title">Explore</h2>
+                <ul>
+                  <% public_nav_links.each do |link| %>
+                    <li><%= public_link_to link, class: link_class %></li>
+                  <% end %>
+                </ul>
+              </nav>
+            <% end %>
             <% if settings.phone.present? || settings.address.present? %>
               <div>
                 <h2 class="site-footer-title">Contact</h2>
@@ -130,9 +148,7 @@
               </div>
             <% end %>
           </div>
-        <% end %>
-
-        <p class="site-footer-mast" aria-hidden="true"><%= settings.agency_name %></p>
+        </div>
 
         <div class="site-footer-bottom">
           <p>&copy; <%= Date.current.year %> <%= settings.agency_name %>. All rights reserved.</p>

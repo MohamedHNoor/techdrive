@@ -18,6 +18,6 @@ RSpec.describe "Administrator sign-in code", type: :system do
     click_on "Verify"
 
     expect(page).to have_current_path(admin_root_path)
-    expect(page).to have_text("Welcome, Avery Admin")
+    expect(page).to have_css("h1", text: /\A(Morning|Afternoon|Evening), Avery\z/)
   end
 end

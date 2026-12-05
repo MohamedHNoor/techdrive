@@ -1,12 +1,21 @@
 <% content_for :title, "Dashboard · TechDrive" %>
 <% content_for :page_title, "Dashboard" %>
 
-<div class="grid max-w-3xl gap-6">
-  <div>
-    <h1 class="font-heading text-3xl font-semibold">Welcome, <%= Current.user.name %></h1>
-    <p class="mt-1 text-base-content/70"><%= @organizations.map(&:name).to_sentence %></p>
+<div class="grid max-w-5xl gap-7">
+  <div class="dash-head">
+    <div class="dash-head-copy">
+      <h1 class="dash-title"><%= greeting %>, <%= Current.user.name.split.first %></h1>
+      <p class="dash-lede"><%= @organizations.map(&:name).to_sentence %></p>
+    </div>
   </div>
 
-  <%= render "components/empty_state", icon: "home", title: "Nothing here yet",
-             message: "Your projects, messages and invoices will appear here." %>
+  <section class="dash-panel" aria-labelledby="projects-title">
+    <div class="dash-panel-head">
+      <h2 id="projects-title" class="dash-panel-title">Projects and requests</h2>
+    </div>
+    <div class="dash-panel-body">
+      <%= render "components/empty_state", icon: "folder", title: "Nothing here yet", heading_tag: :h3,
+                 message: "Your projects, messages and invoices will appear here." %>
+    </div>
+  </section>
 </div>

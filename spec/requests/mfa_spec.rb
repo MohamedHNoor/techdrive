@@ -94,7 +94,7 @@ RSpec.describe "Administrator sign-in codes", type: :request do
     before { sign_in_pending }
 
     it "keeps an unverified administrator on the challenge" do
-      [ admin_root_path, admin_staff_members_path, admin_styleguide_path, client_root_path ].each do |path|
+      [ admin_root_path, admin_staff_members_path, admin_settings_path, client_root_path ].each do |path|
         get path
         expect(response).to redirect_to(mfa_challenge_path), "expected #{path} to redirect"
       end

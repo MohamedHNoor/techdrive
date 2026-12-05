@@ -74,75 +74,15 @@ ApplicationRecord.transaction do
     service.save!
   end
 
-  steps = [
-    { "title" => "Discover", "description" => "We discuss your business, your audience and the problem you want to solve, then agree the priorities." },
-    { "title" => "Plan & design", "description" => "We define the scope and map the key pages or workflows, so you can review the direction before development." },
-    { "title" => "Build & review", "description" => "We develop the agreed features and share work for feedback, keeping the experience clear and practical." },
-    { "title" => "Launch & improve", "description" => "We check the finished experience, prepare for launch and agree what happens next for support and improvements." }
-  ]
-  reasons = [
-    { "title" => "Business needs first", "description" => "We start with the work your website or software needs to do, then choose an approach that fits." },
-    { "title" => "Clear scope and communication", "description" => "Priorities, deliverables and responsibilities are agreed together, with space for review along the way." },
-    { "title" => "Considered from the start", "description" => "Responsive layouts, accessibility and maintainable code are part of the build, not finishing touches." }
-  ]
   page_content = {
     "home" => {
       seo_title: "Web Design & Custom Software in New Zealand | TechDrive",
       seo_description: "Losing enquiries, re-typing jobs or chasing client updates? TechDrive builds websites, custom software and client portals that fix it for NZ businesses.",
-      sections: [
-        { kind: "hero", heading: "Fix the website and admin problems holding your business back.",
-          subheading: "We design and build websites, custom software and integrations for businesses in New Zealand and beyond, so enquiries get answered, jobs are entered once and clients can see progress.",
-          cta_label: "Start a Project", cta_url: "/contact", secondary_cta_label: "Explore Our Services", secondary_cta_url: "/services" },
-        { kind: "intro", heading: "The problems we help businesses solve.",
-          body: "<p>A website that gets visitors but few enquiries. Admin re-typed across spreadsheets, invoices and email. Clients asking for updates because they can't see progress. Tools that don't talk to each other.</p><p>TechDrive is a web design and software development agency. We start by understanding where time, enquiries or information are being lost in your business, then build the website, application or integration that fixes it.</p>" },
-        { kind: "services", heading: "A service for each problem.", subheading: "From a website that turns visitors into enquiries to the software and integrations behind your day-to-day work." },
-        { kind: "featured_portfolio", heading: "Selected work", subheading: "A closer look at the projects we build.", status: "draft" },
-        { kind: "process_steps", heading: "How we fix it, step by step.", subheading: "A clear process with practical decisions and regular review, so you know what is being solved at each stage.", items: steps },
-        { kind: "reasons", heading: "Thoughtful work. Practical decisions.", subheading: "A useful digital product needs more than a polished first impression.", items: reasons },
-        { kind: "testimonials", heading: "Client perspectives", subheading: "Feedback shared with permission from our clients.", status: "draft" },
-        { kind: "faqs", heading: "Common questions about websites and custom software.", subheading: "Straight answers to help you decide what to fix first." },
-        { kind: "cta", heading: "Tell us what is slowing your business down.", body: "<p>Missed enquiries, repeated admin or clients chasing updates: describe the problem and we can talk through practical ways to fix it and what a useful first version could look like.</p>", cta_label: "Start a Project", cta_url: "/contact" }
-      ]
-    },
-    "about" => {
-      seo_title: "About TechDrive | Websites & Software",
-      seo_description: "Learn how TechDrive approaches websites and custom software, with a focus on your business, clear communication and practical decisions.",
-      sections: [
-        { kind: "intro", heading: "Digital work with a clear purpose.", body: "<p>TechDrive designs and develops websites and custom software for businesses in New Zealand and beyond.</p><p>We believe a digital product should be useful to the people who rely on it. That means understanding your goals, making the experience clear and building a foundation you can keep working with.</p>" },
-        { kind: "reasons", heading: "How we approach the work", items: reasons },
-        { kind: "cta", heading: "Let's understand your next step.", body: "<p>Share what you are working towards, and we can explore whether a website, application or integration is the right fit.</p>", cta_label: "Talk about your project", cta_url: "/contact" }
-      ]
-    },
-    "process" => {
-      seo_title: "Our Process | TechDrive",
-      seo_description: "From discovery and design to development and launch, see how TechDrive plans and builds your website or software project.",
-      sections: [
-        { kind: "intro", heading: "Clarity at every stage.", body: "<p>We start with a conversation about the outcome you need. Together we define the scope, the content and the decisions that will guide the work.</p><p>The process gives you opportunities to review the direction before launch, while keeping the build focused on what is useful now.</p>" },
-        { kind: "process_steps", heading: "From first conversation to launch", items: steps },
-        { kind: "cta", heading: "Start with a conversation.", body: "<p>You do not need a finished brief. Tell us what you want to improve, and we can work through the questions together.</p>", cta_label: "Start a Project", cta_url: "/contact" }
-      ]
-    },
-    "pricing" => {
-      seo_title: "Project Pricing | TechDrive",
-      seo_description: "Get a tailored quote for your website, application or integration. Project scope, deliverables and commercial terms are agreed before work begins.",
-      sections: [
-        { kind: "intro", heading: "A quote shaped around the work.", body: "<p>Every project has different goals, content and technical requirements. We provide a tailored proposal after understanding the scope, rather than quoting a price without knowing what you need.</p><p>The proposal sets out the agreed deliverables, responsibilities, commercial terms and next steps before work begins.</p>" },
-        { kind: "highlights", heading: "What helps us prepare a useful quote", items: [
-          { "title" => "Your goals", "description" => "What should the website or software help your customers or team do?" },
-          { "title" => "The scope", "description" => "Key pages, features, content and any systems that need to connect." },
-          { "title" => "Your priorities", "description" => "Any target dates, budget considerations and the most useful first release." }
-        ] },
-        { kind: "cta", heading: "Let's scope the right first step.", body: "<p>Share what you have in mind and we can discuss the information needed for a tailored proposal.</p>", cta_label: "Request a project quote", cta_url: "/contact" }
-      ]
-    },
-    "contact" => {
-      seo_title: "Contact TechDrive | Start a Project",
-      seo_description: "Have a website or software project in mind? Contact TechDrive to discuss your goals and next steps.",
-      sections: [
-        { kind: "intro", heading: "Tell us what you have in mind.", body: "<p>Whether you are planning a new website, improving a workflow or exploring a software idea, we would like to hear about it.</p><p>Use the email link below to introduce your business, what you want to achieve and any timing or budget considerations. It is fine if you are still working out the details.</p>" }
-      ]
+      # The home page is a fixed design (public/pages/home); its record only carries SEO.
+      sections: []
     }
   }
+
   faq_copy = {
     "My website gets visitors but few enquiries. What can help?" =>
       "<p>Usually a mix of clearer messaging, an obvious next step on every page and an enquiry form that is quick to use on a phone. We review how your current site guides visitors and recommend the changes most likely to help, whether that means improving the existing site or building a new one.</p>",
@@ -174,12 +114,19 @@ ApplicationRecord.transaction do
     end
   end
 
-  { "header" => { "Home" => "/", "Services" => "/services", "About" => "/about", "Process" => "/process", "Pricing" => "/pricing", "Contact" => "/contact" } }.each do |location, links|
-    links.each do |label, url|
-      next if NavigationLink.exists?(location:, label:)
+  # The header links to the home page's sections. (The old design's links are
+  # removed by the ReplaceOldHeaderLinks migration.)
+  header = { "How we work" => "/#how", "Services" => "/#services", "Client portal" => "/#portal", "Contact" => "/#contact" }
+  header.each do |label, url|
+    next if NavigationLink.exists?(location: "header", label:)
 
-      NavigationLink.find_or_create_by!(location:, url:) { |link| link.assign_attributes(label:, status: "published") }
-    end
+    NavigationLink.find_or_create_by!(location: "header", url:) { |link| link.assign_attributes(label:, status: "published") }
+  end
+
+  # The design's order, when the header holds just these links, untouched.
+  links = NavigationLink.for_location("header").to_a
+  if links.map { [ it.label, it.url ] }.sort == header.to_a.sort
+    links.sort_by { header.keys.index(it.label) }.each_with_index { |link, index| link.update!(position: index + 1) }
   end
 end
 

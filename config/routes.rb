@@ -1,11 +1,11 @@
 Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
 
-  # Public pages are HTML only, so /about.html is not a second address for /about.
+  # The public site is the home page plus the legal pages. HTML only, so
+  # /privacy.html is not a second address for /privacy.
   scope module: :public, format: false do
     root "pages#home"
-    resources :services, only: %i[ index show ], param: :slug
-    get ":slug", to: "pages#show", constraints: { slug: /about|process|pricing|contact|privacy|terms/ }, as: :public_page
+    get ":slug", to: "pages#show", constraints: { slug: /privacy|terms/ }, as: :public_page
   end
 
   controller :sessions do
@@ -45,50 +45,10 @@ Rails.application.routes.draw do
       end
     end
 
-    resources :media_assets, only: %i[ index new create edit update destroy ]
-    resources :pages, only: %i[ index edit update ] do
-      resource :publication, only: %i[ create destroy ], module: :pages
-      resources :sections, controller: "page_sections", only: %i[ new create edit update destroy ] do
-        scope module: :page_sections do
-          resource :publication, only: %i[ create destroy ]
-          resource :position, only: :update
-        end
-      end
-    end
-    resources :services, only: %i[ index new create edit update destroy ] do
-      scope module: :services do
-        resource :publication, only: %i[ create destroy ]
-        resource :position, only: :update
-      end
-    end
-    resources :faqs, only: %i[ index new create edit update destroy ] do
-      scope module: :faqs do
-        resource :publication, only: %i[ create destroy ]
-        resource :position, only: :update
-      end
-    end
-    resources :navigation_links, only: %i[ index new create edit update destroy ] do
-      scope module: :navigation_links do
-        resource :publication, only: %i[ create destroy ]
-        resource :position, only: :update
-      end
-    end
     resource :settings, only: %i[ show update ]
   end
 
   namespace :client, path: "portal" do
     root "dashboards#show"
-  end
-
-  # Layout previews and the component styleguide for development and test only;
-  # never drawn in production.
-  if Rails.env.local?
-    namespace :dev do
-      get "layouts/:layout", to: "layout_previews#show", as: :layout_preview
-    end
-
-    namespace :admin do
-      resource :styleguide, only: %i[ show update ]
-    end
   end
 end

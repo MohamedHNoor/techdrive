@@ -18,6 +18,24 @@ RSpec.describe "Public layout", type: :request do
     expect(html.at("footer").text).to include("© #{Date.current.year} TechDrive")
   end
 
+  it "keys the public styles to its body, with nothing layout-specific on <html>" do
+    get root_path
+
+    html = Nokogiri::HTML(response.body)
+    expect(html.at("html").attributes.keys).to contain_exactly("lang", "data-theme")
+    expect(html.at("body")["class"].split).to include("lp-site")
+  end
+
+  it "links the favicon set, and each file is in public/" do
+    get root_path
+
+    links = Nokogiri::HTML(response.body).css("head link[rel=icon], head link[rel=apple-touch-icon]")
+    expect(links.map { [ it["rel"], it["href"], it["type"] ] }).to eq([ [ "icon", "/favicon.ico", nil ], [ "icon", "/icon.svg", "image/svg+xml" ],
+                                                                     [ "apple-touch-icon", "/apple-touch-icon.png", nil ] ])
+    links.each { expect(Rails.public_path.join(it["href"].delete_prefix("/"))).to exist }
+    expect(Rails.public_path.join("favicon.ico").binread(4).bytes).to eq([ 0, 0, 1, 0 ])
+  end
+
   it "has no theme toggle" do
     get root_path
 
@@ -36,20 +54,28 @@ RSpec.describe "Public layout", type: :request do
 
       expect(html.css('nav[aria-label="Primary"] a').map(&:text)).to eq(%w[ Services Portfolio ])
       expect(html.css("#public-drawer ul a").map(&:text)).to eq(%w[ Services Portfolio ])
-      expect(html.css("footer nav a")).to be_empty
+      expect(html.css('footer nav[aria-label="Explore"] a').map(&:text)).to eq(%w[ Services Portfolio ])
       expect(response.body).not_to include("Draft link")
     end
 
-    it "shows the contact link as a button in the header and at the end of the mobile menu" do
-      create(:navigation_link, label: "About", url: "/about", status: "published")
-      create(:navigation_link, label: "Contact", url: "/contact", status: "published")
+    it "emails the agency from a Start a project button in the header and at the end of the mobile menu" do
+      SiteSetting.instance.update!(contact_email: "info@techdrive.co.nz")
+      create(:navigation_link, label: "How we work", url: "/#how", status: "published")
+      create(:navigation_link, label: "Contact", url: "/#contact", status: "published")
 
       get root_path
 
-      expect(html.css('nav[aria-label="Primary"] a').map(&:text)).to eq(%w[ About ])
-      expect(html.at("header .site-pill a.lp-btn[href='/contact']").text).to eq("Contact")
-      expect(html.css("#public-drawer ul a").map(&:text)).to eq(%w[ About ])
-      expect(html.at("#public-drawer a.lp-btn[href='/contact']").text).to eq("Contact")
+      mail = "mailto:info@techdrive.co.nz?subject=New%20project"
+      expect(html.css('nav[aria-label="Primary"] a').map(&:text)).to eq([ "How we work", "Contact" ])
+      expect(html.at("header .site-pill a.lp-btn[href='#{mail}']").text).to eq("Start a project")
+      expect(html.css("#public-drawer ul a").map(&:text)).to eq([ "How we work", "Contact" ])
+      expect(html.at("#public-drawer a.lp-btn[href='#{mail}']").text).to eq("Start a project")
+    end
+
+    it "leaves the Start a project button out when no contact email is set" do
+      get root_path
+
+      expect(html.at("header a[href^='mailto:'], #public-drawer a[href^='mailto:']")).to be_nil
     end
 
     it "marks new-tab links for screen readers and keeps the opener out" do
@@ -69,7 +95,7 @@ RSpec.describe "Public layout", type: :request do
 
       expect(html.at('nav[aria-label="Primary"]')).to be_nil
       expect(html.at("#public-drawer ul")).to be_nil
-      expect(html.at("footer").text).not_to include("Explore", "Contact", "Follow")
+      expect(html.at("footer").text).not_to include("Services", "Explore", "Contact", "Follow")
       expect(html.at("footer").text).to include("TechDrive")
       expect(SiteSetting.count).to eq(0)
     end
@@ -92,18 +118,26 @@ RSpec.describe "Public layout", type: :request do
       expect(response.body).not_to include("<b>Digital</b>")
     end
 
-    it "links only published legal pages in the footer" do
+    it "links only published legal pages and lists published services as text in the footer" do
       create(:page, slug: "privacy", title: "Privacy Policy", status: "published")
       create(:page, slug: "terms", title: "Terms and Conditions", status: "draft")
       create(:page, slug: "about", title: "About", status: "published")
       create(:service, name: "Business websites", status: "published")
+      create(:service, name: "Draft service")
 
       get root_path
       legal = html.at('footer nav[aria-label="Legal"]')
 
       expect(legal.css("a").map { [ it.text, it["href"] ] }).to eq([ [ "Privacy Policy", "/privacy" ] ])
-      expect(html.css("footer nav").size).to eq(1)
-      expect(html.at("footer").text).not_to include("Terms and Conditions", "Business websites")
+      expect(html.css("footer .site-footer-list li").map(&:text)).to eq([ "Business websites" ])
+      expect(html.css("footer a").map { it["href"] }).not_to include(a_string_starting_with("/services"), "/about")
+      expect(html.at("footer").text).not_to include("Terms and Conditions", "Draft service")
+    end
+
+    it "offers sign in in the header only to visitors who are signed out" do
+      get root_path
+
+      expect(html.at("header a[href='/login']").text).to eq("Sign in")
     end
 
     it "loads links and settings in a constant number of queries" do
@@ -115,8 +149,10 @@ RSpec.describe "Public layout", type: :request do
       end
 
       create(:navigation_link, status: "published")
+      create(:service, status: "published")
       baseline = count_queries.call
       create_list(:navigation_link, 3, status: "published")
+      create_list(:service, 3, status: "published")
       expect(count_queries.call).to eq(baseline)
     end
   end

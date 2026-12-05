@@ -1,9 +1,6 @@
 require "rails_helper"
 
 RSpec.describe "Components", type: :system do
-  # The styleguide is for administrators only.
-  before { sign_in_through_browser(create(:user, :admin)) }
-
   def console_errors
     page.driver.browser.logs.get(:browser).select { |entry| entry.level == "SEVERE" }.map(&:message)
   end
@@ -13,9 +10,17 @@ RSpec.describe "Components", type: :system do
   end
 
   describe "dropdown" do
-    let(:summary) { find("#dropdown summary") }
+    # No screen uses the dropdown yet, so each example places one on the dashboard.
+    before do
+      sign_in_through_browser(create(:user, :admin))
+      visit admin_root_path
+      inject_component(<<~ERB, id: "dropdown")
+        <%= render "components/dropdown", label: "Actions", align: "start",
+                   items: [ [ "Edit", "#dropdown" ], [ "Duplicate", "#dropdown" ], [ "Archive", "#dropdown" ] ] %>
+      ERB
+    end
 
-    before { visit admin_styleguide_path }
+    let(:summary) { find("#dropdown summary") }
 
     def open?
       page.evaluate_script("document.querySelector('#dropdown details').open")
@@ -55,11 +60,31 @@ RSpec.describe "Components", type: :system do
     end
   end
 
-  it "renders the styleguide in the dark admin theme without console errors" do
-    visit admin_styleguide_path
+  it "renders the admin dashboard in the dark theme without console errors" do
+    # The person link sits in the desktop sidebar; earlier specs may leave the window at phone width.
+    page.driver.browser.manage.window.resize_to(1400, 1400)
+    sign_in_through_browser(create(:user, :admin, name: "Avery Admin"))
+    page.driver.browser.logs.get(:browser)
+    visit admin_root_path
+
     expect(page.evaluate_script("document.documentElement.dataset.theme")).to eq("nodeva-dark")
-    expect(page).to have_css("section#loading [role='status']", count: 3)
-    expect(page).to have_css("section#alerts [role='alert']", text: "Something went wrong")
+    expect(page).to have_css(".dash-stat", count: 4)
+    expect(page).to have_link("Avery Admin", href: account_path)
+    expect(page).to have_css("#app-sidebar .sidebar-person-detail", text: "Administrator")
+    expect(console_errors).to be_empty
+  end
+
+  it "renders the portal on its light canvas with the sidebar kept dark" do
+    sign_in_through_browser(create(:user, :client, name: "Jordan Lee"))
+    expect(page).to have_current_path(client_root_path)
+    page.driver.browser.logs.get(:browser)
+    visit client_root_path
+
+    expect(page).to have_css("h1", text: /\A(Morning|Afternoon|Evening), Jordan\z/)
+    expect(page.evaluate_script("[document.body.dataset.theme, document.getElementById('app-sidebar').dataset.theme]"))
+      .to eq([ "nodeva-portal", "nodeva-dark" ])
+    expect(page.evaluate_script("[document.body, document.getElementById('app-sidebar')].map(el => getComputedStyle(el).backgroundColor)"))
+      .to eq([ "rgb(245, 246, 248)", "rgb(10, 13, 18)" ])
     expect(console_errors).to be_empty
   end
 end

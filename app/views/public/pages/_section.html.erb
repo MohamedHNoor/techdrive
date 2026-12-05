@@ -1,21 +1,18 @@
 <%# locals: (section:) -%>
 <% heading_id = "section-#{section.id}-heading" %>
-<% demo = section.kind == "hero" && section == @hero_section %>
-<% asset = section.media_asset if section.kind == "hero" && !demo && section.media_asset&.file&.attached? %>
+<% asset = section.media_asset if section.kind == "hero" && section.media_asset&.file&.attached? %>
 <% section_class = case section.kind
-                   when "hero" then [ "lp-hero", ("has-stage" if asset), ("has-demo" if demo) ]
-                   when "cta" then "lp-close lp-field-host"
+                   when "hero" then [ "lp-hero", ("has-stage" if asset) ]
+                   when "cta" then "lp-close"
                    else [ "lp-section", "lp-k-#{section.kind}", ("is-band" if Array(@band_sections).include?(section)) ]
                    end %>
 <section id="section-<%= section.id %>" <%= tag.attributes("aria-labelledby": heading_id) if section.heading.present? %> tabindex="-1"
-         class="<%= class_names("scroll-mt-20 focus:outline-none", section_class) %>"
-         <%= tag.attributes(data: { controller: "field", field_layout_value: "resolved", field_tone_value: "graphite", field_seed_value: section.id }) if section.kind == "cta" %>>
+         class="<%= class_names("scroll-mt-20 focus:outline-none", section_class) %>">
   <% if section.kind == "hero" %>
-    <%# Corridor: one centred column over the field, which sorts raw work into resolved rows. %>
-    <div class="lp-corridor lp-field-host" data-controller="field" data-field-live-value="true" data-field-layout-value="corridor" data-field-seed-value="<%= section.id %>">
-      <canvas class="lp-field" data-field-target="canvas" aria-hidden="true"></canvas>
-      <div class="hero-copy" data-field-target="clear">
-        <%= content_tag(section == @hero_section ? :h1 : :h2, section.heading, id: heading_id, class: "lp-display") %>
+    <%# The head, line and actions on the dark band; a hero image follows below on desktop. %>
+    <div class="lp-corridor">
+      <div class="hero-copy">
+        <%= tag.h2 section.heading, id: heading_id, class: "lp-display" %>
         <% if section.subheading.present? %>
           <p class="lp-lede"><%= section.subheading %></p>
         <% end %>
@@ -30,19 +27,11 @@
           </div>
         <% end %>
       </div>
-      <button type="button" class="lp-field-toggle" aria-pressed="false" hidden
-              data-field-target="toggle" data-action="field#toggle">Pause motion</button>
     </div>
-    <% if demo %>
+    <% if asset %>
       <div class="lp-case">
         <div class="lp-wrap">
-          <%= render "public/pages/demo" %>
-        </div>
-      </div>
-    <% elsif asset %>
-      <div class="lp-case">
-        <div class="lp-wrap">
-          <figure class="lp-service-media hero-art hidden lg:block">
+          <figure class="lp-hero-media hero-art hidden lg:block">
             <picture>
               <source media="(min-width: 1024px)" srcset="<%= url_for(asset.file) %>">
               <img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="<%= asset.decorative? ? "" : asset.alt_text %>"
@@ -53,7 +42,6 @@
       </div>
     <% end %>
   <% elsif section.kind == "cta" %>
-    <canvas class="lp-field" data-field-target="canvas" aria-hidden="true"></canvas>
     <div class="lp-wrap">
       <div class="lp-close-copy">
         <h2 id="<%= heading_id %>"><%= section.heading %></h2>
@@ -68,17 +56,13 @@
   <% else %>
     <div class="lp-wrap">
       <% if section.kind == "intro" %>
-        <%# The intro beside a field panel: raw noise for the homepage's problems, raw turning into rows elsewhere. %>
+        <%# The intro: its head and the owner's paragraphs, set large. %>
         <div class="lp-lead">
           <div class="lp-lead-copy">
             <%= render "section_heading", section:, heading_id: %>
             <% if section.body.present? %>
               <div class="lp-prose"><%= section.body %></div>
             <% end %>
-          </div>
-          <div class="lp-field-panel lp-field-host" aria-hidden="true"
-               data-controller="field" data-field-layout-value="<%= @hero_section ? "raw" : "side" %>" data-field-seed-value="<%= section.id %>">
-            <canvas class="lp-field" data-field-target="canvas"></canvas>
           </div>
         </div>
       <% elsif section.kind == "text" %>
@@ -129,10 +113,18 @@
           </div>
         </div>
       <% elsif section.kind == "services" %>
-        <%= render "section_heading", section:, heading_id:, split: true, link: [ "Browse all services", services_path ] %>
-        <ul class="service-grid" aria-label="Services">
+        <%= render "section_heading", section:, heading_id:, split: true %>
+        <ul class="lp-bento" aria-label="Services">
           <% @services.each do |service| %>
-            <%= render "public/services/card", service:, heading_tag: :h3 %>
+            <li>
+              <div class="lp-bento-card">
+                <span class="lp-bento-icon"><%= icon service_icon_name(service), css_class: "size-5" %></span>
+                <h3><%= service.name %></h3>
+                <% if service.summary.present? %>
+                  <p><%= service.summary %></p>
+                <% end %>
+              </div>
+            </li>
           <% end %>
         </ul>
       <% end %>

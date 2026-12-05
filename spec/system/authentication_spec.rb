@@ -4,8 +4,10 @@ RSpec.describe "Authentication", type: :system do
   let!(:user) { create(:user, email_address: "ana@example.test") }
 
   it "signs in with email and password, then signs out" do
+    # The home page links to sign-in from the header, the portal band and the footer; use the header's.
+    page.driver.browser.manage.window.resize_to(1400, 1400)
     visit root_path
-    click_on "Sign in"
+    within("header") { click_on "Sign in" }
 
     fill_in "Email address", with: "ana@example.test"
     fill_in "Password", with: "correct-horse-battery"
@@ -24,7 +26,26 @@ RSpec.describe "Authentication", type: :system do
     sign_in_through_browser(create(:user, :staff, name: "Sam Staff"))
 
     expect(page).to have_current_path(admin_root_path)
-    expect(page).to have_css("h1", text: "Welcome, Sam Staff")
+    expect(page).to have_css("h1", text: /\A(Morning|Afternoon|Evening), Sam\z/)
+  end
+
+  it "shows and hides the password, and hides it again on submit" do
+    visit login_path
+    fill_in "Email address", with: "ana@example.test"
+    fill_in "Password", with: "wrong-password"
+    toggle = find("button.password-toggle")
+    expect(toggle["aria-pressed"]).to eq("false")
+
+    toggle.click
+    expect(find_field("Password")["type"]).to eq("text")
+    expect(toggle["aria-pressed"]).to eq("true")
+    toggle.click
+    expect(find_field("Password")["type"]).to eq("password")
+
+    toggle.click
+    page.execute_script("document.querySelector('main form').addEventListener('submit', e => { window.typeOnSubmit = e.target.querySelector('#password').type; e.preventDefault() })")
+    click_on "Sign in"
+    expect(page.evaluate_script("window.typeOnSubmit")).to eq("password")
   end
 
   it "shows one generic error for a wrong password" do

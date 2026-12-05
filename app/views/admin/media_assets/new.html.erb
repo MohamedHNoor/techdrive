@@ -1,9 +1,0 @@
-<% content_for :title, "Upload image · TechDrive" %>
-<% content_for :page_title, "Media" %>
-
-<div class="grid w-full max-w-2xl gap-6">
-  <h1 class="font-heading text-3xl font-semibold">Upload image</h1>
-  <%= render "components/card" do %>
-    <%= render "form", media_asset: @media_asset %>
-  <% end %>
-</div>

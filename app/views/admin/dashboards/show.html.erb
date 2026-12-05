@@ -1,11 +1,23 @@
 <% content_for :title, "Dashboard · TechDrive" %>
 <% content_for :page_title, "Dashboard" %>
 
-<div class="grid max-w-3xl gap-6">
-  <div>
-    <h1 class="font-heading text-3xl font-semibold">Welcome, <%= Current.user.name %></h1>
-    <p class="mt-1 text-base-content/70"><%= Current.user.staff_membership.role_label %></p>
+<div class="grid max-w-5xl gap-6">
+  <div class="dash-head">
+    <div class="dash-head-copy">
+      <p class="dash-eyebrow"><time datetime="<%= Date.current.iso8601 %>"><%= Date.current.strftime("%A %-d %B") %></time></p>
+      <h1 class="dash-title"><%= greeting %>, <%= Current.user.name.split.first %></h1>
+      <p class="dash-lede"><%= Current.user.staff_membership.role_label %></p>
+    </div>
   </div>
+
+  <dl class="dash-stats">
+    <% @stats.each_with_index do |(label, count), index| %>
+      <div class="dash-stat<%= " is-accent" if index.zero? %>">
+        <dt><%= label %></dt>
+        <dd><%= count %></dd>
+      </div>
+    <% end %>
+  </dl>
 
   <%= render "components/empty_state", icon: "home", title: "Nothing here yet",
              message: "Leads, projects, invoices and the rest of the internal tools arrive in later releases." %>

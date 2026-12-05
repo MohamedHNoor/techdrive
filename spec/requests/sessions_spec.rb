@@ -9,7 +9,7 @@ RSpec.describe "Sessions", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include(%(action="/login"))
-      expect(response.body).to include("Sign in", "Forgot password?")
+      expect(response.body).to include("Welcome back", "Sign in", "Forgot password?", "Back to website")
       expect(response.body).not_to match(/sign up/i)
     end
   end
@@ -236,12 +236,12 @@ RSpec.describe "Sessions: landing area after sign-in", type: :request do
   end
 
   it "returns to the page that asked for sign-in" do
-    get admin_styleguide_path(demo: "toasts")
+    get admin_staff_members_path(filter: "invited")
     expect(response).to redirect_to(login_path)
 
     sign_in_as(create(:user, :admin))
 
-    expect(response).to redirect_to("http://www.example.com/admin/styleguide?demo=toasts")
+    expect(response).to redirect_to("http://www.example.com/admin/staff?filter=invited")
   end
 
   it "sends a signed-in visitor of /login to their area" do

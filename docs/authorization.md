@@ -113,7 +113,7 @@ contact, `Ap` = approver. Blank means no access.
 | Change requests: review, quote | yes | `Sp` (quote amounts: `PM` or `can_manage_finance`) |
 | Invoices, payments, receipts: read | yes | `can_view_finance` |
 | Invoices: create, issue, void; credit notes; record bank transfers; refunds | yes | `can_manage_finance` |
-| CMS content: pages, sections, FAQs, navigation links, media library, publishing and ordering (`Admin::ContentPolicy`, used through `policy_class:` for every CMS record; sections load only through their page) | yes | `can_manage_content` |
+| CMS content: pages, sections, FAQs, navigation links, media library. The admin screens and `Admin::ContentPolicy` were removed on 2026-12-05 (the public site became a fixed design); the flag stays, unused, for a future content screen | yes | `can_manage_content` |
 | Reports: financial | yes | `can_view_finance` |
 | Reports: CRM | yes | `can_manage_leads` |
 | Reports: projects and workload | yes | `PM` for their projects |
@@ -178,9 +178,10 @@ app/policies/
 
 Feature 10 placed the CMS and settings policies under `admin/`
 (`Admin::ContentPolicy`, `Admin::SettingsPolicy`) with the other internal
-screens. Active Storage's direct-upload endpoint answers 404 for everyone
-(`config/initializers/active_storage.rb`): uploads go only through the
-authorized media library form, which also identifies each file from its bytes.
+screens; the content policy went with the content screens on 2026-12-05.
+Active Storage's direct-upload endpoint answers 404 for everyone
+(`config/initializers/active_storage.rb`), so with the media library gone
+nothing in the app accepts uploads.
 
 Portal controllers call namespaced policies explicitly
 (`authorize [:client, @project]`, `policy_scope([:client, Project])`) because

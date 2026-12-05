@@ -4,8 +4,8 @@ RSpec.describe "Public page navigation", type: :system do
   before do
     page.current_window.resize_to(1400, 1400)
     page.driver.browser.execute_cdp("Emulation.setEmulatedMedia", features: [ { name: "prefers-reduced-motion", value: "no-preference" } ])
-    create(:page, slug: "about", title: "About", status: "published")
-    create(:navigation_link, label: "About", url: "/about", status: "published")
+    create(:page, slug: "privacy", title: "Privacy Policy", status: "published")
+    create(:navigation_link, label: "Privacy", url: "/privacy", status: "published")
   end
 
   after do
@@ -28,10 +28,10 @@ RSpec.describe "Public page navigation", type: :system do
     observe_transitions
 
     expect(page.evaluate_script("getComputedStyle(document.documentElement, '::view-transition-new(root)').animationDuration")).to eq("0.22s")
-    within("nav[aria-label=Primary]") { click_link "About" }
+    within("nav[aria-label=Primary]") { click_link "Privacy" }
 
-    expect(page).to have_current_path("/about")
-    expect(page).to have_css("h1", text: "About")
+    expect(page).to have_current_path("/privacy")
+    expect(page).to have_css("h1", text: "Privacy Policy")
     expect(page.evaluate_script("window.pageTransitionCount")).to be >= 1
   end
 
@@ -40,10 +40,10 @@ RSpec.describe "Public page navigation", type: :system do
     visit root_path
     observe_transitions
 
-    within("nav[aria-label=Primary]") { click_link "About" }
+    within("nav[aria-label=Primary]") { click_link "Privacy" }
 
-    expect(page).to have_current_path("/about")
-    expect(page).to have_css("h1", text: "About")
+    expect(page).to have_current_path("/privacy")
+    expect(page).to have_css("h1", text: "Privacy Policy")
     expect(page.evaluate_script("window.pageTransitionCount")).to eq(0)
   end
 
@@ -51,9 +51,9 @@ RSpec.describe "Public page navigation", type: :system do
     visit root_path
     page.execute_script("document.startViewTransition = undefined")
 
-    within("nav[aria-label=Primary]") { click_link "About" }
+    within("nav[aria-label=Primary]") { click_link "Privacy" }
 
-    expect(page).to have_current_path("/about")
-    expect(page).to have_css("h1", text: "About")
+    expect(page).to have_current_path("/privacy")
+    expect(page).to have_css("h1", text: "Privacy Policy")
   end
 end

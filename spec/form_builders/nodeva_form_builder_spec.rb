@@ -103,6 +103,31 @@ RSpec.describe NodevaFormBuilder, type: :helper do
     end
   end
 
+  describe "#password_field" do
+    it "renders a plain password input by default" do
+      html = form { |f| f.password_field :name }
+
+      expect(html.at("input#sample_name")["type"]).to eq("password")
+      expect(html.at("[data-controller]")).to be_nil
+    end
+
+    it "adds a hidden show-password button tied to the field when revealable" do
+      html = form { |f| f.password_field :name, label: "Password", revealable: true, data: { action: "input->x#y" } }
+
+      wrapper = html.at(".password-field[data-controller='password-visibility']")
+      input = wrapper.at("input#sample_name")
+      button = wrapper.at("button.password-toggle")
+      expect(input.attributes.slice("type", "data-password-visibility-target", "data-action").transform_values(&:value))
+        .to eq("type" => "password", "data-password-visibility-target" => "input", "data-action" => "input->x#y")
+      expect(input["revealable"]).to be_nil
+      expect(button.attributes.slice("type", "aria-pressed", "aria-controls").transform_values(&:value))
+        .to eq("type" => "button", "aria-pressed" => "false", "aria-controls" => "sample_name")
+      expect(button.key?("hidden")).to be(true)
+      expect(button.at(".sr-only").text).to eq("Show password")
+      expect(html.at("label[for='sample_name']").text).to eq("Password")
+    end
+  end
+
   describe "#select" do
     it "renders the choices with a label, hint and error wiring" do
       sample.errors.add(:plan, :inclusion)

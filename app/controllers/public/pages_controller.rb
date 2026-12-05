@@ -1,7 +1,8 @@
 class Public::PagesController < Public::BaseController
+  # The home page is a fixed design (public/pages/home); its Page record only supplies SEO.
   def home
     @page = Page.published.find_by(slug: "home")
-    load_sections
+    @services = Service.published.ordered.to_a
   end
 
   def show
@@ -12,7 +13,7 @@ class Public::PagesController < Public::BaseController
   private
     def load_sections
       @sections = @page ? @page.page_sections.published.with_rich_text_body.includes(media_asset: { file_attachment: :blob }).to_a : []
-      @services = @sections.any? { it.kind == "services" } ? Service.published.with_attached_image.ordered.to_a : []
+      @services = @sections.any? { it.kind == "services" } ? Service.published.ordered.to_a : []
       # One FAQ section per page: a second would repeat the list and the FAQPage JSON-LD.
       faqs_section = @sections.find { it.kind == "faqs" }
       @faqs = faqs_section ? Faq.published.with_rich_text_answer.ordered.to_a : []
@@ -25,6 +26,5 @@ class Public::PagesController < Public::BaseController
         else section.heading.present? || section.body.present?
         end
       end
-      @hero_section = @sections.find { it.kind == "hero" } if action_name == "home"
     end
 end

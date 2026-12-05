@@ -1,13 +1,29 @@
 # Default form builder (docs/design-system.md §7, §9): every field gets a
 # visible label, an optional hint and inline errors, linked to the control with
-# aria-describedby. Builder-only options (label:, hint:, toggle:) never reach
-# the Rails helpers.
+# aria-describedby. Builder-only options (label:, hint:, toggle:, revealable:)
+# never reach the Rails helpers.
 class NodevaFormBuilder < ActionView::Helpers::FormBuilder
-  TEXT_FIELDS = %i[ text_field email_field password_field telephone_field url_field number_field date_field ].freeze
+  TEXT_FIELDS = %i[ text_field email_field telephone_field url_field number_field date_field ].freeze
 
   TEXT_FIELDS.each do |helper|
     define_method(helper) do |attribute, options = {}|
       field(attribute, options, base: "input") { |html_options| super(attribute, html_options) }
+    end
+  end
+
+  # With revealable: true, a button inside the field shows or hides the password.
+  def password_field(attribute, options = {})
+    options = options.dup
+    revealable = options.delete(:revealable)
+    id = options[:id] || field_id(attribute)
+    if revealable
+      data = (options.delete(:data) || {}).to_h.symbolize_keys
+      options[:data] = data.merge("password-visibility-target": "input")
+    end
+
+    field(attribute, options, base: "input") do |html_options|
+      control = super(attribute, html_options)
+      revealable ? @template.render("components/password_reveal", control: control, field_id: id) : control
     end
   end
 

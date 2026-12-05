@@ -1,1 +1,174 @@
-<%= render "page", home: true %>
+<%# The home page: a fixed design (design.md, V2 Home artboard). Its copy lives here, not in
+    the CMS; the home Page record supplies only the search title and description. %>
+<% settings = SiteSetting.current %>
+<% content_for :title, @page&.seo_title.presence || settings.default_seo_title.presence || settings.agency_name %>
+<% content_for :description, @page&.seo_description.presence || settings.default_seo_description %>
+<% content_for :structured_data, agency_json_ld(settings) %>
+<% arrow = tag.svg(tag.path(d: "M3 8h10M9 4l4 4-4 4"), class: "size-4", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor",
+                   "stroke-width": "2", "stroke-linecap": "round", "aria-hidden": "true") %>
+<% check = tag.svg(tag.path(d: "M3 8.5l3 3 7-7"), class: "size-4 shrink-0", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor",
+                   "stroke-width": "2", "stroke-linecap": "round", "aria-hidden": "true") %>
+
+<section class="lp-hero lp-home-hero" aria-labelledby="home-title">
+  <div class="lp-wrap lp-home-hero-grid">
+    <div class="hero-copy">
+      <p class="lp-pill"><span class="lp-pill-dot" aria-hidden="true"></span>Websites · Custom software · Integrations</p>
+      <h1 id="home-title" class="lp-display">Software built to keep you <span class="lp-hl">moving.</span></h1>
+      <p class="lp-lede">We design and build websites, custom software and the integrations that join your tools together. Follow every step, from first call to launch, in your client portal.</p>
+      <div class="lp-actions">
+        <%= contact_mail_to(subject: "New project", class: "lp-btn lp-btn-primary lp-btn-lg") do %>Start a project <%= arrow %><% end %>
+        <%= link_to "See how we work", "#how", class: "lp-btn lp-btn-lg" %>
+      </div>
+      <ul class="lp-checks">
+        <li><%= check %>One team, design to launch</li>
+        <li><%= check %>Working previews every sprint</li>
+        <li><%= check %>Support after launch</li>
+      </ul>
+    </div>
+
+    <figure class="lp-live">
+      <div class="lp-live-head">
+        <p class="lp-live-title">Harbour &amp; Co. <span>/ Projects</span></p>
+        <span class="lp-live-tag"><span aria-hidden="true"></span>Example</span>
+      </div>
+      <ul class="lp-live-rows" aria-label="Example projects">
+        <% homepage_example_projects.each do |project| %>
+          <li class="<%= "is-#{project[:tone]}" %>">
+            <div class="lp-live-row">
+              <span class="lp-live-id"><%= project[:id] %></span>
+              <span class="lp-live-name"><%= project[:title] %></span>
+              <span class="lp-live-status"><%= project[:status] %></span>
+            </div>
+            <%= route_track(project[:stage]) %>
+          </li>
+        <% end %>
+      </ul>
+      <figcaption class="lp-live-foot"><span>Discover · Design · Build · Launch</span><span>An example client view</span></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="how" class="lp-section lp-k-process_steps" tabindex="-1" aria-labelledby="how-title">
+  <div class="lp-wrap">
+    <div class="lp-head">
+      <div>
+        <p class="lp-eyebrow">How we work</p>
+        <h2 id="how-title" class="lp-h2">Every project takes the same route.</h2>
+      </div>
+      <div class="lp-head-side">
+        <p class="lp-lede">Four stops, in the same order every time, and always visible. You never have to ask where your project is up to.</p>
+      </div>
+    </div>
+    <ol class="lp-ruler">
+      <li>
+        <p class="lp-route-tag">Discover</p>
+        <h3>Map it out</h3>
+        <p>Tell us the problem. We look at what you have, what you need and what it should cost.</p>
+      </li>
+      <li>
+        <p class="lp-route-tag">Design</p>
+        <h3>Shape it</h3>
+        <p>Wireframes and designs you can click through and comment on before anything is built.</p>
+      </li>
+      <li>
+        <p class="lp-route-tag">Build</p>
+        <h3>Build it</h3>
+        <p>Short sprints, with a working version to try every week or two. Integrations tested against your real tools.</p>
+      </li>
+      <li>
+        <p class="lp-route-tag">Launch</p>
+        <h3>Launch it</h3>
+        <p>We go live, train your team and stay on to support and improve what we built.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<% if @services.any? %>
+  <section id="services" class="lp-section is-band lp-k-services" tabindex="-1" aria-labelledby="services-title">
+    <div class="lp-wrap">
+      <div class="lp-head">
+        <div>
+          <p class="lp-eyebrow">Services</p>
+          <h2 id="services-title" class="lp-h2">One team, design to launch.</h2>
+        </div>
+      </div>
+      <%# The lead card spans two of four tracks; the volt card takes what is left of the last row. %>
+      <ul class="lp-bento" aria-label="Services" style="--cta-span: <%= 4 - (@services.size + 1) % 4 %>">
+        <% @services.each_with_index do |service, index| %>
+          <li class="<%= "is-lead" if index.zero? %>">
+            <div class="lp-bento-card">
+              <% if index.zero? %>
+                <span class="lp-eyebrow">Featured</span>
+              <% else %>
+                <span class="lp-bento-icon"><%= icon service_icon_name(service), css_class: "size-5" %></span>
+              <% end %>
+              <h3><%= service.name %></h3>
+              <% if service.summary.present? %>
+                <p><%= service.summary %></p>
+              <% end %>
+            </div>
+          </li>
+        <% end %>
+        <% if settings.contact_email.present? %>
+          <li class="is-cta">
+            <%= contact_mail_to(subject: "Not sure what we need", class: "lp-bento-card") do %>
+              <h3>Not sure what you need?</h3>
+              <span class="lp-bento-more">Talk it through with us</span>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+  </section>
+<% end %>
+
+<section id="portal" class="lp-home-portal" tabindex="-1" aria-labelledby="portal-title">
+  <div class="lp-wrap lp-home-portal-grid">
+    <div class="lp-home-portal-copy">
+      <p class="lp-eyebrow">Client portal</p>
+      <h2 id="portal-title" class="lp-h2">Your project, on one screen.</h2>
+      <p class="lp-lede">See what’s being built, what’s next and what needs your sign-off, from your desk or your phone. No chasing for updates.</p>
+      <dl class="lp-home-features">
+        <div><dt>Live progress</dt><dd>Every project on its route.</dd></div>
+        <div><dt>Approvals</dt><dd>Sign off designs and scope.</dd></div>
+        <div><dt>Files and invoices</dt><dd>All in one place.</dd></div>
+      </dl>
+      <%= link_to "Sign in to your portal", login_path, class: "lp-btn lp-btn-lg" %>
+    </div>
+
+    <div class="lp-phone" role="img" aria-label="Example: the client portal on a phone, with one approval waiting and three projects on their routes">
+      <div class="lp-phone-top"><span class="logo-word">techdrive</span><span class="lp-phone-avatar">JL</span></div>
+      <p class="lp-phone-greeting">Morning, Jordan</p>
+      <div class="lp-phone-waiting">
+        <span>Waiting on you · PRJ-0418</span>
+        <strong>Approve the field mapping for your Xero sync?</strong>
+        <span class="lp-phone-button">Review</span>
+      </div>
+      <% homepage_phone_projects.each do |project| %>
+        <div class="lp-phone-card">
+          <div><strong><%= project[:title] %></strong><span><%= project[:status] %></span></div>
+          <%= route_track(project[:stage]) %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</section>
+
+<section id="contact" class="lp-close" tabindex="-1" aria-labelledby="close-title">
+  <div class="lp-wrap lp-close-grid">
+    <div class="lp-close-copy">
+      <h2 id="close-title">Got something to build? Let’s get it moving.</h2>
+      <div class="lp-actions">
+        <%= contact_mail_to "Start a project", subject: "New project", class: "lp-btn lp-btn-light lp-btn-lg" %>
+        <%= contact_mail_to "Book a call", subject: "Book a call", class: "lp-btn lp-btn-ink-outline lp-btn-lg" %>
+      </div>
+    </div>
+    <svg class="lp-close-mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+      <rect width="40" height="40" rx="10" fill="#0A0D12"/>
+      <rect x="8" y="9" width="24" height="5.5" rx="1.5" fill="#D2FF3C"/>
+      <path d="M17 17h6l5 15H12z" fill="#D2FF3C"/>
+      <path d="M19.45 19h1.1l.15 3h-1.4zM19.2 24h1.6l.18 3.5h-1.96zM18.92 29.5h2.16l.12 2.5h-2.4z" fill="#0A0D12"/>
+    </svg>
+  </div>
+</section>

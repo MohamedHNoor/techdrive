@@ -15,158 +15,151 @@ reusable components for Nodeva Digital. Source: PRD §20. Decisions: ADR-006
 
 ## 2. Brand tokens
 
-The PRD palette matches Tailwind's default palette exactly, which makes
-derived shades easy to justify:
+TechDrive V2, "Volt" (2026-12-05): ink surfaces, one volt accent, a signal
+blue and an amber for status. The design reference is the V2 page of the
+"TechDrive modern app design" canvas; `design.md` summarises the system.
 
-| Brand token | Hex | Tailwind equivalent |
+| Token | Hex | Use |
 |---|---|---|
-| Midnight | `#0B1220` | (custom, darker than slate-950) |
-| Navy | `#162338` | (custom) |
-| Teal | `#14B8A6` | teal-500 |
-| Sky Blue | `#38BDF8` | sky-400 |
-| Mint | `#5EEAD4` | teal-300 |
-| Indigo | `#6366F1` | indigo-500 |
-| Slate | `#334155` | slate-700 |
-| Light Grey | `#E2E8F0` | slate-200 |
-| Cloud White | `#F8FAFC` | slate-50 |
+| Ink | `#0A0D12` | app background, public header, heroes, footer; text on light |
+| Graphite | `#11151C` / `#191E27` | raised surfaces and panels on ink |
+| Fog | `#EDF0F4` | text on ink |
+| Paper | `#F5F6F8` | public content bands (white `#FFFFFF` alternates) |
+| Volt | `#D2FF3C` | the accent: fills with ink text, never text on light |
+| Signal | `#2B63F5` | in progress (`#8AB0FF` as text on ink) |
+| Amber | `#FF7A1A` | needs attention (`#FFB070` as text on ink) |
 
-Brand tokens are also exposed as Tailwind theme colours for the rare cases
-where a daisyUI semantic colour does not fit (for example hero gradients):
+They are also Tailwind theme colours for the rare cases where a daisyUI
+semantic colour does not fit:
 
 ```css
 @theme {
-  --color-midnight: #0B1220;
-  --color-navy: #162338;
-  --color-brand-teal: #14B8A6;
-  --color-brand-sky: #38BDF8;
-  --color-brand-mint: #5EEAD4;
-  --color-brand-indigo: #6366F1;
+  --color-brand-ink: #0A0D12;
+  --color-brand-graphite: #191E27;
+  --color-brand-fog: #EDF0F4;
+  --color-brand-volt: #D2FF3C;
+  --color-brand-signal: #2B63F5;
+  --color-brand-amber: #FF7A1A;
 
-  --font-heading: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-heading: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
 }
 ```
 
 Use daisyUI semantic classes (`bg-base-100`, `text-primary`, `btn-primary`)
-everywhere else, so colours come from the theme tokens rather than per-page classes (PRD §28.7).
+everywhere else, so colours come from the theme tokens rather than per-page
+classes (PRD §28.7). The public site has its own scoped tokens in
+`public-site.css` (`html:has(> body.lp-site)`).
 
 ## 3. Contrast analysis (WCAG 2.2 AA)
 
-Measured contrast ratios (AA needs 4.5:1 for normal text, 3:1 for large text
-and UI component boundaries):
+AA needs 4.5:1 for normal text and 3:1 for large text and UI boundaries.
 
 | Pair | Ratio | Verdict |
 |---|---|---|
-| Cloud White on Midnight | 17.89 | pass |
-| Light Grey on Navy | 12.79 | pass |
-| Teal on Midnight | 7.52 | pass |
-| Midnight on Teal (button text) | 7.52 | pass |
-| **White on Teal** | **2.49** | **fail** |
-| Sky Blue on Midnight | 8.74 | pass |
-| Mint on Midnight | 12.66 | pass |
-| Indigo on Midnight | 4.19 | fail for body text, pass for large text and UI |
-| **Teal on white** | **2.49** | **fail** |
-| **Sky Blue on white** | **2.14** | **fail** |
-| Indigo on white | 4.47 | fail by a hair |
-| teal-700 `#0F766E` on white | 5.47 | pass |
-| sky-700 `#0369A1` on white | 5.93 | pass |
-| indigo-600 `#4F46E5` on white | 6.29 | pass |
-| Slate on white | 10.35 | pass |
-| slate-500 `#64748B` on white | 4.76 | pass (muted text) |
+| Fog on Ink | 17.02 | pass |
+| Fog on Graphite `#191E27` | 14.62 | pass |
+| Ink on Volt (buttons, close band) | 16.78 | pass |
+| Volt on Ink (small text) | 16.78 | pass |
+| Muted `#98A2B3` on Ink | 7.56 | pass |
+| Meta `#7C8597` on Ink / `#191E27` | 5.24 / 4.50 | pass |
+| White on Signal `#2B63F5` | 4.99 | pass |
+| Ink on Amber `#FF7A1A` | 7.46 | pass |
+| Field edge `#6B7486` on `#191E27` | 3.56 | pass (3:1, UI) |
+| Ink-2 `#3A4250` on Volt | 8.73 | pass |
+| Muted `#5A6373` on Paper / white | 5.60 / 6.06 | pass |
+| **Volt on white** | **1.1** | **fail: never text on light** |
 
-Consequences, built into the themes below:
+Consequences:
 
-- Teal buttons use **Midnight text**, never white.
-- The site is dark only (2026-12-02), so the white-background figures above
-  matter only for email, which uses teal-700 on white. The former light theme
-  used teal-700, sky-700 and indigo-600 for the same reason.
-- Indigo is an accent for large text, icons and decoration in the dark theme,
-  not body text.
+- Volt fills carry ink text; on light bands volt is a fill or a decoration,
+  never a text colour. Focus rings are ink on light bands and volt on ink.
+- Signal `#2F6BFF` measured 4.499 with white, a hair under AA, so the theme
+  uses `#2B63F5`.
 
 ## 4. Themes
 
-One custom daisyUI theme, `nodeva-dark`. PRD §20.3 planned a light theme too;
-it was removed on 2026-12-02 at the owner's request (see ADR-027). State colours
-(info, success, warning, error) are not in the brand palette; the values below
-are **proposed** Tailwind palette choices that pass contrast and can be changed.
+Two custom daisyUI themes. `nodeva-dark` (the name is internal; the specs and
+every layout refer to it) is the default everywhere; `nodeva-portal` is the
+client portal's light canvas.
 
 ```css
-/* app/assets/tailwind/application.css */
-@import "tailwindcss";
-@source not "./daisyui{,*}.mjs";
-
-@plugin "./daisyui.mjs" {
-  themes: false;            /* only the custom theme below is emitted */
-}
-
 @plugin "./daisyui-theme.mjs" {
   name: "nodeva-dark";
   default: true;
   prefersdark: false;
   color-scheme: dark;
 
-  --color-base-100: #0B1220;          /* Midnight */
-  --color-base-200: #162338;          /* Navy */
-  --color-base-300: #1E2D45;          /* derived: one step lighter than Navy */
-  --color-base-content: #F8FAFC;      /* Cloud White */
-  --color-primary: #14B8A6;           /* Teal */
-  --color-primary-content: #0B1220;
-  --color-secondary: #38BDF8;         /* Sky Blue */
-  --color-secondary-content: #0B1220;
-  --color-accent: #5EEAD4;            /* Mint */
-  --color-accent-content: #0B1220;
-  --color-neutral: #334155;           /* Slate */
-  --color-neutral-content: #E2E8F0;   /* Light Grey */
-  --color-info: #38BDF8;
-  --color-info-content: #0B1220;
-  --color-success: #34D399;           /* proposed: emerald-400 */
-  --color-success-content: #0B1220;
-  --color-warning: #FBBF24;           /* proposed: amber-400 */
-  --color-warning-content: #0B1220;
-  --color-error: #F87171;             /* proposed: red-400 */
-  --color-error-content: #0B1220;
+  --color-base-100: #0A0D12;          /* Ink */
+  --color-base-200: #11151C;          /* Graphite */
+  --color-base-300: #191E27;          /* Graphite, raised */
+  --color-base-content: #EDF0F4;      /* Fog */
+  --color-primary: #D2FF3C;           /* Volt */
+  --color-primary-content: #0A0D12;
+  --color-secondary: #2B63F5;         /* Signal */
+  --color-secondary-content: #FFFFFF;
+  --color-accent: #FF7A1A;            /* Amber */
+  --color-accent-content: #0A0D12;
+  --color-neutral: #272D39;
+  --color-neutral-content: #EDF0F4;
+  --color-info: #8AB0FF;
+  --color-info-content: #0A0D12;
+  --color-success: #D2FF3C;
+  --color-success-content: #0A0D12;
+  --color-warning: #FFB070;
+  --color-warning-content: #0A0D12;
+  --color-error: #F87171;
+  --color-error-content: #0A0D12;
 
-  --radius-selector: 1rem;
-  --radius-field: 0.5rem;
-  --radius-box: 0.75rem;
+  --radius-selector: 0.5rem;
+  --radius-field: 0.625rem;
+  --radius-box: 1rem;
   --size-selector: 0.25rem;
   --size-field: 0.25rem;
   --border: 1px;
   --depth: 0;
   --noise: 0;
 }
-
 ```
 
-Theme (ADR-027, amended 2026-12-02): the whole site is dark only. Every layout
-(public, auth, admin, portal) renders `<html data-theme="nodeva-dark">`; there
-is no theme toggle, theme cookie or Turbo theme sync. The app sidebar is a
-darker navy (`--sidebar-bg`) than the content area. On the public site the
-hero, closing call to action, footer and floating header pill use a near-black
-ink band; the sections between them alternate midnight page and navy band
-surfaces, and buttons on the ink bands use the bright brand teal with midnight
-text. Every colour/content pair above was measured and passes AA for normal
-text (base-content on base-300 is 13.24); `spec/design/theme_contrast_spec.rb`
-re-measures them. Any change to these values must be re-measured (task P1-09).
+`nodeva-portal` is light: base-100 white, base-200 paper `#F5F6F8`, base-300
+`#E2E5EA`, ink `#0A0D12` text and an ink primary with fog text, signal
+secondary, volt accent, and darker states (info `#1D4FD8`, success `#4A6600`,
+warning `#A8430A`, error `#B42318`, each with white text). The token block
+restates the surfaces, text, lines, focus ring (signal) and states for it under
+`[data-theme="nodeva-portal"]`.
+
+Every layout renders `<html data-theme="nodeva-dark">`, with no theme toggle.
+The portal layout sets `data-theme="nodeva-portal"` on `<body>`, so a Turbo
+visit (which keeps `<html>` but swaps `<body>`) changes it; the portal sidebar
+carries `data-theme="nodeva-dark"` and stays ink, like the artboard. Admin,
+sign-in, account (for staff) and MFA stay dark. The public
+site keeps that attribute but restyles itself from its body
+(`html:has(> body.lp-site)` in `public-site.css`): ink header, heroes and
+footer around paper and white bands, and a volt closing band. Nothing layout-
+specific may live on `<html>` itself, because Turbo keeps that element (it
+only updates `lang`) when a visit crosses layouts. Every theme colour/content pair passes AA for normal text;
+`spec/design/theme_contrast_spec.rb` re-measures them, so any change to these
+values must be re-measured.
 
 ## 5. Typography
 
 | Use | Font | Tailwind | Notes |
 |---|---|---|---|
-| Headings, nav, buttons on marketing pages | Space Grotesk (variable, 400-700) | `font-heading` | |
-| Body, forms, tables | Inter (variable) | `font-sans` (default) | |
-| Code, amounts in tables, IDs, document numbers | JetBrains Mono | `font-mono` | `tabular-nums` for amounts |
+| Headings | Bricolage Grotesque (variable, weight 200-800, optical size) | `font-heading` | 700, tracking about -0.04em |
+| Body, forms, tables, wordmark | Geist (variable, 100-900) | `font-sans` (default) | the `techdrive` wordmark is Geist 650 |
+| IDs, labels, timestamps, codes | Geist Mono (variable, 100-900) | `font-mono` | `tabular-nums` for amounts |
 
-Fonts are self-hosted `woff2` files in `app/assets/fonts/` (all three are SIL
-Open Font License, licence texts alongside), declared with `@font-face` and
-`font-display: swap`. Only the Latin variable-weight subsets from Fontsource
-5.3.0 are included. The `url("/<file>.woff2")` logical paths are rewritten by
-Propshaft to digested asset paths; verified in a production asset build in
-feature 3a.
+Fonts are self-hosted `woff2` files in `app/assets/fonts/` (SIL Open Font
+License, licence texts alongside), declared once in `application.css` with
+`font-display: swap`. They are the Latin subsets from Fontsource 5.3.0;
+Bricolage uses the file with the optical-size axis so headings tighten as
+they grow. The `url("/<file>.woff2")` logical paths are rewritten by Propshaft
+to digested asset paths.
 
-Type scale (Tailwind defaults): page title `text-3xl` (admin) / `text-4xl
-md:text-6xl` (hero), section title `text-2xl`, card title `text-lg`, body
+Type scale: page title `text-3xl` (app) / `--text-display` (public hero),
+section title `--text-section`, card title `text-lg` to `--text-title`, body
 `text-base`, meta `text-sm`. Line length capped at `max-w-prose` for long text.
 
 ## 6. Layouts
@@ -175,8 +168,9 @@ All layouts share a `shared/_head` partial (meta, CSP nonce, assets, favicons)
 and a `shared/_flash` region rendered as toasts.
 
 ### 6.1 `public` (dark)
-- Sticky header: logo, primary navigation from `navigation_links` (header),
-  "Start a Project" button. Below `lg`, navigation collapses into a drawer
+- Sticky header (V2): one ink bar with the logo, primary navigation from
+  `navigation_links` (header), a "Sign in" link for signed-out visitors and
+  the contact link as the volt button. Below `lg`, navigation collapses into a drawer
   that slides in **from the right** over a dimmed page, toggled by a real
   `<button>` with `aria-expanded` (a custom Stimulus `drawer` controller, not
   the daisyUI checkbox drawer, which cannot be driven by a button). The drawer
@@ -191,16 +185,26 @@ and a `shared/_flash` region rendered as toasts.
   (`sticky-header` controller). In-page `#` links glide to their target
   (`smooth-scroll` controller). `reveal` fades content up as it scrolls into
   view.
-- Logo: the N mark artwork (`app/assets/images/nodeva-mark.png`) plus the
-  "Nodeva DIGITAL" wordmark, in `layouts/shared/_logo`.
+- Logo (V2): the road-T mark, a T whose crossbar is a horizon and whose stem
+  is a road with lane markings, on a volt tile, plus the lowercase
+  `techdrive` wordmark in Geist 650, in `layouts/shared/_logo` (inline SVG; the
+  tile is `fill-primary`, the glyph `fill-primary-content`). The app icons in
+  `public/` are drawn from the same geometry.
 - `<main id="main">` with a "Skip to content" link as the first focusable
   element.
-- Footer (revised 2026-12-02): a slim bar with the copyright line, links to
-  published legal pages (privacy, terms) and sign in or out. Contact (phone,
-  address) and social columns from `site_settings` appear above it only when set.
-  There are no footer navigation links, tagline or footer text.
-- Hero (PRD §4.2, revised 2026-12-02): near-black ink band, oversized headline,
-  subheading left and CTAs right, then the interactive demo
+- Footer (V2): on ink. The logo and a one-line description, then columns that
+  appear only when they have content: Services (published services), Explore
+  (the header links), Contact (phone, address) and Follow (social links from
+  `site_settings`). Below, a slim bar with the copyright line, links to
+  published legal pages (privacy, terms) and sign in or out.
+- Home page (V2, 2026-12-05): a fixed design in `public/pages/home` (its
+  copy lives in the template; the home `Page` record supplies only SEO, and
+  admin says so). Ink hero with the example live-projects panel and route
+  tracks, the "How we work" route, the services bento built from published
+  services, the client-portal band and the volt close. The interactive demo
+  was removed.
+- Hero sections on supporting pages (PRD §4.2): ink band on a faint grid,
+  headline, subheading and CTAs left-aligned
   (`public/pages/_demo`) with clearly labelled example data, shown at every
   width. A non-homepage hero with a media asset falls back to a framed image.
   **That fallback image appears on desktop only (`lg`, 1024px and up)**; on mobile
@@ -212,8 +216,9 @@ and a `shared/_flash` region rendered as toasts.
 
 ### 6.2 `auth` (dark)
 Centered card for sign-in, password reset, invitation acceptance and MFA
-challenge. Logo and no navigation. Page `--app-bg`, card `--app-surface`.
-Built in feature 3b.
+challenge. Logo and no navigation. Page `--app-bg` with a faint grid that
+fades toward the edges (`.auth-grid`), card `--app-surface` with a 22px
+radius and a deep shadow (`.auth-card`). Built in feature 3b.
 
 ### 6.3 `admin` (dark)
 - Shared app shell (`layouts/shared/_app_shell`, built in feature 3b): a dark
@@ -245,25 +250,49 @@ dashboard (UI filter only; see `authorization.md` §1.5).
 ### 6.5 `mailer`
 Table-based responsive HTML email layout with inline styles generated from a
 small set of brand values (no Tailwind in email), plus a plain-text layout
-(PRD §14.3). Built in feature 3b: max 600px, a "Nodeva Digital" text wordmark
-in teal-700 (no images), a white card on Cloud White, and the footer
-"Nodeva Digital · Digital products. Built to perform." in both parts.
+(PRD §14.3). Built in feature 3b: max 600px, a lowercase `techdrive` text
+wordmark in ink (no images), a white card on paper `#F5F6F8`, and the footer
+"TechDrive · Digital products. Built to perform." in both parts.
 
-### 6.6 Theme across layouts and the dev preview
+### 6.6 Theme across layouts
 Every layout renders the same `nodeva-dark` theme on `<html>`, so Turbo visits
 between layouts need no theme sync (Turbo keeps the existing `<html>` element
-across visits). In development and test,
-`/dev/layouts/:layout` (`public`, `auth`, `admin`, `portal`) previews each
-layout with sample content; the route is not drawn in production. Flash toasts
-sit below the headers (`top-18`, `z-25`), under drawers and backdrops.
+across visits). The portal's light canvas rides on `<body>`, which Turbo
+replaces on every visit. Flash toasts sit below the headers (`top-18`,
+`z-25`), under drawers and backdrops.
+
+### 6.7 Sign-in and dashboards
+The auth layout is an ink page with a top bar (logo, "Back to website") and
+the card centred over a faint grid; headings use `.auth-title` (Bricolage 700,
+34px). Sign-in reads "Welcome back", offers a show-password button
+(`password_field ..., revealable: true`, the `password-visibility`
+controller), puts "Forgot password?" above a full-width volt "Sign in", and
+"New to TechDrive? Get in touch" (a mail link) under the card.
+
+The app sidebar follows the Admin artboard: ink with a rule on its right,
+15px links 42px tall with 18px icons, muted text, the current item on
+graphite in white 600. It ends with the signed-in person (initials, name, and
+their role or client organisation), linking to their account; admin adds a
+"Staff" tag beside the logo. The admin lists Dashboard, then the design's
+delivery screens that aren't built yet (Delivery board, New enquiries,
+Projects, Clients, Time and reports) dimmed and tagged "Soon", not links
+(`sidebar_nav` items with no path, `IconHelper#sidebar_soon_item`), then Team
+(the staff screens) and Settings. The website content screens (Pages,
+Services, FAQs, Navigation, Media) were removed on 2026-12-05.
+
+Dashboards open with `.dash-head`: a mono date eyebrow (admin), a large
+greeting ("Afternoon, Sam") and a lede. The admin dashboard shows
+`.dash-stats` cards with real counts: active team members, active client
+organisations, client users and pending invitations. The portal's empty state
+sits in a `.dash-panel` titled "Projects and requests".
 
 ## 7. Components
 
 Implemented as ERB partials in `app/views/components/` with strict locals
-(ADR-006). Each component has a preview section on the `/admin/styleguide`
-page so it can be checked in one place. The route is drawn only in
-development and test until authentication exists; feature 6 makes it
-admin-only.
+(ADR-006). View specs cover each partial. System specs drive them on real
+admin screens; components no screen uses yet (dropdown, modal) are placed on
+the admin dashboard by `inject_component` (`spec/support`). The styleguide
+page and layout previews were removed with the old pages (2026-12-05).
 
 | Component | Partial / helper | Built on | Phase |
 |---|---|---|---|
