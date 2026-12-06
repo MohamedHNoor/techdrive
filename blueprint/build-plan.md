@@ -30,10 +30,14 @@ Do not renumber completed features; their archived specs refer to those IDs.
 - [x] 10. **CMS foundation** - Active Storage, publish/draft, slugs, ordering, Action Text rich text, site settings, media library [P2-01 to P2-05]
 - [x] 11. **Pages, sections and navigation** - editable pages and homepage sections, header and footer links [P2-06, P2-07]
 - [x] 12. **Services** - admin-managed services with images and SEO, public index and detail [P2-08]
-- [ ] 13. **Portfolio and case studies** - entries with gallery, technologies and SEO, public portfolio and case study pages [P2-09]
-- [ ] 14. **Testimonials and FAQs** - permission-gated testimonials, FAQs [P2-10, P2-11]
-- [ ] 15. **Public site pages and SEO** - homepage assembly with hidden empty sections, about, process, pricing, privacy, terms, meta tags, sitemap, image variants [P2-12, P2-13, P2-18, P2-19]
-- [ ] 16. **Enquiry form and email pipeline** - spam-protected enquiry stored as a lead, Resend setup, acknowledgement and admin emails, delivery log, admin enquiry list [P2-14 to P2-17, P2-20]
+- [x] 15. **Sitemap** - `sitemap.xml` listing the public pages, and a Sitemap line in `robots.txt` [P2-18 part]
+- [ ] 16. **Enquiry form and email pipeline** - `/contact` page with a spam-protected enquiry form stored as a lead ("Start a project" and the header Contact link go there, and it joins the sitemap), Resend setup, acknowledgement and admin emails, delivery log, admin enquiry list [P2-14 to P2-17, P2-20]
+
+Features 13 (Portfolio and case studies) and 14 (Testimonials and FAQs) were
+dropped on 2026-12-07. The V2 redesign removed the website content screens and
+every public page except home, privacy and terms, and there is no real
+portfolio or testimonial content yet. Add them back with `/feature` when there
+is. Their numbers are not reused.
 
 ## Phase 3 - CRM and proposals
 

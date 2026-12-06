@@ -1,6 +1,6 @@
 # Nodeva Digital - Project Overview
 
-<!-- blueprint:source-hash 4efbaa1328812f95800ffe6f8c141698e1dfa5da3ebedc592844056bcdee65cc -->
+<!-- blueprint:source-hash 4545d83d4bf5ae6970369ea165ce11061cf7313215c6387db8221d7fd518d333 -->
 
 > One Rails 8.1 app that runs the Nodeva Digital agency end to end: public site, CRM and proposals, project delivery, client portal, billing and reports. Detailed references live in `docs/` (PRD, architecture, schema, authorization, design system, integrations, testing, deployment, decisions).
 
@@ -10,7 +10,7 @@ A new NZ web agency would otherwise juggle a marketing site, CRM, proposal tool,
 
 ## Users
 
-- **Visitors** - browse services and portfolio, submit an enquiry.
+- **Visitors** - read about the agency's services, submit an enquiry.
 - **Administrators** - everything: staff, permissions, clients, CRM, proposals, projects, finance, content, settings, reports, audit log.
 - **Staff** - see only assigned projects and assigned leads. Four flags, all off by default: `can_manage_leads`, `can_manage_content`, `can_view_finance`, `can_manage_finance` (manage implies view).
 - **Client users** - belong to one or more client organisations. Role `owner` (whole organisation, invites colleagues) or `collaborator` (only projects they are added to), plus flags `billing_contact` and `approver` (owners have both).
@@ -53,12 +53,12 @@ Build order from `build-plan.md`. Headline: the full agency lifecycle, with bill
 
 **Phase 2 - Public website and CMS**
 10. **CMS foundation** - Active Storage, publish/draft, slugs, Action Text rich text, site settings, media.
-11. **Pages, sections and navigation** - editable pages and homepage sections.
-12. **Services** - managed services, public pages.
-13. **Portfolio and case studies** - entries, galleries, technologies.
-14. **Testimonials and FAQs** - permission-gated testimonials, FAQs.
-15. **Public site pages and SEO** - homepage, about, process, pricing, legal, meta, sitemap.
-16. **Enquiry form and email pipeline** - enquiry to lead, Resend, delivery log.
+11. **Pages, sections and navigation** - pages, sections, header and footer links.
+12. **Services** - services with images and SEO.
+15. **Sitemap** - `sitemap.xml` for the public pages; Sitemap line in `robots.txt`.
+16. **Enquiry form and email pipeline** - `/contact` form to lead ("Start a project" and header Contact link there), Resend, acknowledgement and admin emails, delivery log, admin enquiry list.
+
+The public site is a fixed home page plus contact, privacy and terms. Content data changes through the content script (`db/content/populate.rb`) and migrations; the admin content screens and public service pages built in 10-12 were removed by owner decision on 2026-12-05. Features 13 (portfolio) and 14 (testimonials and FAQs) were dropped on 2026-12-07 until real content exists; their numbers are not reused.
 
 **Phase 3 - CRM and proposals**
 17. **Client organisations and invitations** - organisations, contacts, portal invitations.
@@ -116,13 +116,12 @@ All tables: `id uuid` PK, timestamps, real FKs (RESTRICT), enums as strings with
 - **OrganizationMembership**: `user_id`, `client_organization_id` (unique pair), `role` (owner/collaborator), `billing_contact`, `approver`, `invited_by_id`, `deactivated_at`.
 - **AuditLog** (append-only): `actor_id`, `actor_label`, `action` (e.g. `invoice.issued`), polymorphic `auditable`, `client_organization_id`, `project_id`, `visibility` (internal/client), `metadata jsonb`, `ip_address`, `user_agent`, `request_id`.
 
-### CMS and enquiries (10-16)
+### CMS and enquiries (10-12, 15-16)
 - **SiteSetting** (singleton): agency name, tagline, contact details, `social_links jsonb`, footer, default SEO, `time_zone`; billing fields added in 35 (`legal_name`, `nzbn`, `gst_number`, `default_tax_rate_bps`, `default_tax_label`, `invoice_payment_terms_days`, `bank_instructions_nzd/usd`, `reminder_offsets_days int[]`).
 - **Page** (`slug`, `title`, `status`, SEO, `system`) has many **PageSection** (`kind`, `position`, `status`, heading, body, CTAs, `media_asset_id`, `items jsonb`).
 - **NavigationLink** (`location`, `label`, `url`, `position`, `status`); **MediaAsset** (`title`, `alt_text`, `decorative`, file).
 - **Service** (`name`, `slug`, `summary`, `description`, image, `position`, `status`, SEO).
-- **PortfolioProject** (`title`, `slug`, `client_name`, `category`, `description`, `challenge`, `solution`, `project_url`, `completed_on`, `featured`, `status`, SEO) has many **PortfolioImage** (alt text) and **PortfolioTechnology**.
-- **Testimonial** (`quote`, author, `company`, `portfolio_project_id`, `permission_confirmed_at`; publish requires permission); **Faq**.
+- **Faq** (stored, not shown on the site).
 - **Lead**: contact fields, `country`, `service_id`, `budget_range`, `timeline`, `description`, `source`, `stage` (new/contacted/qualified/proposal_sent/negotiation/won/lost), consent and submission metadata; feature 18+ adds `budget_cents`, `currency`, `assigned_to_id`, `position`, `lost_reason`, `archived_at`, `converted_at`, `client_organization_id`, `project_id`.
 - **EmailDelivery**: `mailer`, `action`, `recipient`, polymorphic `record`, `status`, `provider_message_id`, `attempts`, timestamps, error fields.
 
@@ -177,7 +176,7 @@ Not a product for sale. The platform helps the agency win and bill client work (
 - Hero: Midnight background, teal and blue accents, left-aligned "Digital products that drive real business growth." with "Start a Project" and "View Our Work"; separate laptop image, no text in images.
 - Amounts always show the currency code (`NZD 1,250.00`). Tables become cards on mobile; drawer navigation collapses.
 - Main routes:
-  - `/`, `/about`, `/services`, `/portfolio`, `/process`, `/pricing`, `/contact`, `/privacy`, `/terms` - public site (dark by default).
+  - `/`, `/contact`, `/privacy`, `/terms`, `/sitemap.xml` - public site (dark by default).
   - `/login`, `/logout`, `/forgot-password`, `/reset-password/:token`, `/invitations/:token`, `/mfa/challenge`, `/proposal_reviews/:token` - auth and signed links (light by default).
   - `/admin` - dashboard, leads (pipeline), client organisations, proposals, projects, tasks, time, invoices, payments, messages, staff, content, reports, settings.
   - `/portal` - dashboard, projects, conversations, files, milestones, change requests, proposals, invoices, payments, organisation members, profile.
@@ -209,4 +208,5 @@ Not a product for sale. The platform helps the agency win and bill client work (
 | OD-18 | Internal cost rates for profitability | 42 |
 | OD-07 | GST and international tax treatment | real invoices, 48 |
 | OD-01, 02, 03, 08, 15 | Host, domain, email domain, backup retention, error monitoring | 46-47 |
-| OD-12, OD-13 | Legal text; real portfolio, testimonials, hero image | 48 |
+| OD-12 | Privacy, terms and data retention text | 48 |
+| OD-13 | Real portfolio and testimonials with permission | only if they return |

@@ -33,7 +33,7 @@ perform." Name and domain are subject to availability and trademark checks.
 One agency (not multi-agency SaaS), with three kinds of signed-in users plus
 public visitors:
 
-- **Visitors**: prospective clients browsing services and portfolio and
+- **Visitors**: prospective clients reading about the agency's services and
   submitting a project enquiry.
 - **Administrators**: run the agency. Full access: staff and permissions,
   clients, CRM, proposals, projects, invoicing, payments, content, settings,
@@ -65,9 +65,13 @@ readiness phase (decision OD-11). Built in eight phases (PRD §24):
    administrator MFA by emailed code, staff roles and flags, Pundit default
    deny, public/admin/portal areas, brand themes, layouts and components,
    audit log.
-2. **Public website and CMS**: all PRD §4.1 pages, homepage sections, services,
-   portfolio and case studies, testimonials, FAQs, navigation, SEO, enquiry
-   form stored as leads with acknowledgement and admin notification emails.
+2. **Public website and CMS**: a fixed home page, a contact page with the
+   enquiry form, and privacy and terms pages. Content data (site settings,
+   services, navigation, pages) changes through the content script and
+   migrations, with no admin content screens (owner decision, 2026-12-05).
+   SEO tags and a sitemap. The enquiry form is stored as a lead, with
+   acknowledgement and admin notification emails. Portfolio, case studies,
+   testimonials and FAQs were dropped on 2026-12-07 until real content exists.
 3. **CRM and proposals**: lead pipeline (Kanban), assignment, follow-ups,
    activity timeline, client organisations and invitations, numbered
    proposals with line items, milestone schedules and PDFs, signed-link
@@ -149,8 +153,8 @@ order: `docs/database-schema.md`.
 - **Billing**: invoices, invoice items, payments, payment allocations,
   receipts, credit notes, refunds, Stripe webhook events.
 - **CMS**: site settings (also agency legal and billing settings), pages,
-  page sections, navigation links, media assets, services, portfolio
-  projects, portfolio images, portfolio technologies, testimonials, FAQs.
+  page sections, navigation links, media assets, services, FAQs (stored but
+  not shown).
 - **Operations**: email deliveries (every send logged), audit logs
   (security, permission, commercial, financial and content events).
 
@@ -274,7 +278,7 @@ Full list with boundaries: `docs/decisions.md`.
 | OD-08 | Backup retention | Phase 8 |
 | OD-10 | Hourly rates by staff and project (proposed: per project membership, else project default) | Phase 4 |
 | OD-12 | Privacy policy, terms, data retention text | Launch |
-| OD-13 | Real portfolio, testimonials with permission, hero image | Launch |
+| OD-13 | Real portfolio, testimonials with permission | Only if portfolio or testimonials return |
 | OD-14 | Agency legal name, NZBN, GST number, address, bank details | Phase 6 issuing |
 | OD-15 | Error monitoring provider | Phase 8 |
 | OD-16 | Bank accounts per currency | Phase 6 |

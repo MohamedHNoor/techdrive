@@ -2,9 +2,12 @@ Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
 
   # The public site is the home page plus the legal pages. HTML only, so
-  # /privacy.html is not a second address for /privacy.
+  # /privacy.html is not a second address for /privacy. The sitemap and
+  # robots.txt answer at their one fixed path, with the format set by the route.
   scope module: :public, format: false do
     root "pages#home"
+    get "sitemap.xml", to: "sitemaps#show", as: :sitemap, defaults: { format: "xml" }
+    get "robots.txt", to: "robots#show", as: :robots, defaults: { format: "text" }
     get ":slug", to: "pages#show", constraints: { slug: /privacy|terms/ }, as: :public_page
   end
 
