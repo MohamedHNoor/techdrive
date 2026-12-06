@@ -1,6 +1,6 @@
 # Architecture
 
-System architecture for the Nodeva Digital agency platform. Requirements come
+System architecture for the TechDrive agency platform. Requirements come
 from `PRD.md`; decisions are referenced by ID from `decisions.md`.
 
 ## 1. System context
@@ -34,10 +34,10 @@ process. There is no separate frontend application (ADR-001).
 
 | Area | Namespace | Mount | Layout | Theme | Who |
 |---|---|---|---|---|---|
-| Public website | `Public::` | `/` | `public` | `nodeva-dark` | Everyone |
-| Authentication | top level (`SessionsController`, `PasswordsController`, `InvitationsController`, `Mfa::`) | `/login`, `/logout`, `/forgot-password`, `/reset-password/:token`, `/invitations`, `/mfa` | `auth` | `nodeva-dark` | Everyone |
-| Internal dashboard | `Admin::` | `/admin` | `admin` | `nodeva-dark` | Administrators and staff (ADR-005) |
-| Client portal | `Client::` | `/portal` | `portal` | `nodeva-dark`, light `nodeva-portal` body | Client users |
+| Public website | `Public::` | `/` | `public` | `techdrive-dark` | Everyone |
+| Authentication | top level (`SessionsController`, `PasswordsController`, `InvitationsController`, `Mfa::`) | `/login`, `/logout`, `/forgot-password`, `/reset-password/:token`, `/invitations`, `/mfa` | `auth` | `techdrive-dark` | Everyone |
+| Internal dashboard | `Admin::` | `/admin` | `admin` | `techdrive-dark` | Administrators and staff (ADR-005) |
+| Client portal | `Client::` | `/portal` | `portal` | `techdrive-dark`, light `techdrive-portal` body | Client users |
 | Webhooks | `Webhooks::` | `/webhooks/stripe` (later `/webhooks/resend`) | none | none | Stripe, Resend |
 | Health | Rails | `/up` | none | none | Load balancer |
 

@@ -73,7 +73,8 @@ jobs:
 
     services:
       postgres:
-        image: postgres
+        # Pinned so a new PostgreSQL major is a deliberate change, not a surprise.
+        image: postgres:19
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -99,6 +100,10 @@ jobs:
 
       - name: Prepare test database
         run: bin/rails db:test:prepare
+
+      # System specs need app/assets/builds/tailwind.css, which is git-ignored.
+      - name: Build CSS
+        run: bin/rails tailwindcss:build
 
       - name: Run specs
         run: bundle exec rspec

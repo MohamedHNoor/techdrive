@@ -1,5 +1,5 @@
 # Development data only: clearly fictional people on example.test. Production
-# administrators are created with bin/rails nodeva:create_admin (ADR-009).
+# administrators are created with bin/rails techdrive:create_admin (ADR-009).
 return unless Rails.env.development?
 
 DEVELOPMENT_PASSWORD = "development-only-password"

@@ -10,6 +10,7 @@ CI.run do
   step "Security: Brakeman code analysis", "bin/brakeman --quiet --no-pager --exit-on-warn --exit-on-error"
 
   step "Tests: Prepare database", "bin/rails db:test:prepare"
+  step "Tests: Build CSS", "bin/rails tailwindcss:build"
   step "Tests: RSpec", "bundle exec rspec"
 
   # Optional: set a green GitHub commit status to unblock PR merge.

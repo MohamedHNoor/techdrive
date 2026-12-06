@@ -12,7 +12,7 @@
 
 @source not "./daisyui{,*}.mjs";
 
-/* Only the two themes below are emitted: nodeva-dark everywhere, and nodeva-portal for the
+/* Only the two themes below are emitted: techdrive-dark everywhere, and techdrive-portal for the
    client portal's light canvas (docs/design-system.md §4). */
 @plugin "./daisyui.mjs" {
   themes: false;
@@ -58,7 +58,7 @@
 }
 
 @plugin "./daisyui-theme.mjs" {
-  name: "nodeva-dark";
+  name: "techdrive-dark";
   default: true;
   prefersdark: false;
   color-scheme: dark;
@@ -95,7 +95,7 @@
 }
 
 @plugin "./daisyui-theme.mjs" {
-  name: "nodeva-portal";
+  name: "techdrive-portal";
   default: false;
   prefersdark: false;
   color-scheme: light;
@@ -135,7 +135,7 @@
 /* The token block: every colour, space, radius and duration the stylesheets use.
    Brand values stay hex (docs/design-system.md §2; spec/design/theme_contrast_spec.rb parses them). */
 :root,
-[data-theme="nodeva-dark"] {
+[data-theme="techdrive-dark"] {
   /* Surfaces, darkest to lightest. */
   --ink-bg: #06080C;
   --page-bg: #0A0D12;
@@ -215,8 +215,8 @@
 }
 
 /* The client portal's light canvas (portal layout, on <body> so Turbo visits swap it). The
-   sidebar keeps nodeva-dark: it carries data-theme="nodeva-dark", which restores the tokens above. */
-[data-theme="nodeva-portal"] {
+   sidebar keeps techdrive-dark: it carries data-theme="techdrive-dark", which restores the tokens above. */
+[data-theme="techdrive-portal"] {
   --page-bg: #F5F6F8;
   --band-bg: #EEF0F3;
   --ink-raised: #FFFFFF;
@@ -724,7 +724,7 @@ trix-toolbar .trix-button.trix-active {
   color: var(--color-base-content);
 }
 
-[data-theme="nodeva-dark"] trix-toolbar .trix-button--icon::before {
+[data-theme="techdrive-dark"] trix-toolbar .trix-button--icon::before {
   filter: invert(1);
 }
 

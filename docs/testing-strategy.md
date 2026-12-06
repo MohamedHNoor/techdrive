@@ -1,6 +1,6 @@
 # Testing Strategy
 
-Unit, integration, system and security testing for Nodeva Digital. Source:
+Unit, integration, system and security testing for TechDrive. Source:
 PRD §23, §28.11, §28.19. Framework decision: ADR-002 (RSpec, chosen by the
 product owner on 2026-10-25, replacing the PRD's "Rails test framework").
 

@@ -6,7 +6,7 @@ class ApplicationController < ActionController::Base
   allow_browser versions: :modern
 
   # Labels, hints and accessible errors on every form (docs/design-system.md §7).
-  default_form_builder NodevaFormBuilder
+  default_form_builder TechDriveFormBuilder
 
   # Changes to the importmap will invalidate the etag for HTML responses
   stale_when_importmap_changes

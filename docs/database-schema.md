@@ -1,6 +1,6 @@
 # Database Schema
 
-PostgreSQL schema plan for Nodeva Digital: tables, columns, associations,
+PostgreSQL schema plan for TechDrive: tables, columns, associations,
 constraints, indexes, ERD and migration order. Decisions referenced by ID are
 in `decisions.md`.
 
@@ -94,7 +94,7 @@ Index: `(user_id, last_active_at)`.
 | Column | Type | Rules |
 |---|---|---|
 | user_id | uuid ! | FK -> users, U |
-| role | string ! | `admin` (exactly one, from `nodeva:create_admin`), `staff`, `developer`, `customer_support`, `bookkeeper`; job roles are labels only |
+| role | string ! | `admin` (exactly one, from `techdrive:create_admin`), `staff`, `developer`, `customer_support`, `bookkeeper`; job roles are labels only |
 | job_title | string | |
 | can_manage_leads | boolean ! | default false (A-04) |
 | can_manage_content | boolean ! | default false |

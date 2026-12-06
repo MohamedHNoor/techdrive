@@ -23,13 +23,13 @@ They do not represent real client work.
 
 | Asset | Saved file |
 |---|---|
-| Websites | `db/content/images/nodeva-websites.jpg` |
-| Custom web applications | `db/content/images/nodeva-custom-web-applications.jpg` |
-| SaaS development | `db/content/images/nodeva-saas-development.jpg` |
-| Client portals and dashboards | `db/content/images/nodeva-client-portals.jpg` |
-| API integrations | `db/content/images/nodeva-api-integrations.jpg` |
-| Maintenance and support | `db/content/images/nodeva-maintenance.jpg` |
-| E-commerce | `db/content/images/nodeva-commerce.jpg` |
+| Websites | `db/content/images/techdrive-websites.jpg` |
+| Custom web applications | `db/content/images/techdrive-custom-web-applications.jpg` |
+| SaaS development | `db/content/images/techdrive-saas-development.jpg` |
+| Client portals and dashboards | `db/content/images/techdrive-client-portals.jpg` |
+| API integrations | `db/content/images/techdrive-api-integrations.jpg` |
+| Maintenance and support | `db/content/images/techdrive-maintenance.jpg` |
+| E-commerce | `db/content/images/techdrive-commerce.jpg` |
 
 ## Image prompts
 

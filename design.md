@@ -11,7 +11,7 @@ The locked system for the whole product: public site (layouts/public) and app (a
 - Logo: `layouts/shared/_logo.html.erb`, the road-T mark (the crossbar is a horizon, the stem a road running up to it with lane markings) on a rounded tile, and the lowercase wordmark `techdrive` in Geist 650. Volt tile and ink glyph by default; ink tile and volt glyph where the mark sits on volt. App icons in `public/` are drawn from the same 40-unit geometry: `favicon.ico` (16, 32 and 48px, edges snapped to the pixel grid, no lane marks at 16px), `icon.svg`, `apple-touch-icon.png` (180px) and `icon.png` (512px, the web app manifest and social previews)
 
 ## Tokens
-App: `app/assets/tailwind/application.css` (`@theme`, the `nodeva-dark` and `nodeva-portal` daisyUI themes and the token block). Public site: `app/assets/tailwind/public-site.css`, block `html:has(> body.lp-site)` (keyed to the body, which Turbo swaps, not to an attribute on `<html>`, which it keeps). The roles:
+App: `app/assets/tailwind/application.css` (`@theme`, the `techdrive-dark` and `techdrive-portal` daisyUI themes and the token block). Public site: `app/assets/tailwind/public-site.css`, block `html:has(> body.lp-site)` (keyed to the body, which Turbo swaps, not to an attribute on `<html>`, which it keeps). The roles:
 ```css
 --ink: #0A0D12;  --graphite: #11151C;  --graphite-2: #191E27;  --night-rule: #272D39;
 --fog: #EDF0F4;  --night-muted: #98A2B3;  --night-meta: #7C8597;
@@ -26,7 +26,7 @@ Faces are self-hosted (ADR-019) from `app/assets/fonts/`, Fontsource 5.3.0, SIL 
 ## Surfaces
 - Public: an ink header bar (no banner) and an ink footer (logo and line, Services, Explore, Contact and Follow columns, the legal row); ink heroes and title bands; paper content sections alternating with white bands (`.is-band`); one volt closing band (`.lp-close`).
 - Admin: ink page and sidebar (a rule between them), graphite surfaces, a "Staff" tag by the logo; muted 15px sidebar links, the active one on graphite in white; screens not built yet listed dimmed with a "Soon" tag; the signed-in person at the sidebar's foot. Dashboards open with a mono date eyebrow, a large greeting and stat cards.
-- Portal: the same ink sidebar beside a paper canvas (`nodeva-portal` on `<body>`), white panels with a light rule, ink buttons.
+- Portal: the same ink sidebar beside a paper canvas (`techdrive-portal` on `<body>`), white panels with a light rule, ink buttons.
 - Sign-in: an ink page with a top bar ("Back to website"), a graphite card ("Welcome back", show-password button, full-width volt "Sign in") over a faint grid, and "New to TechDrive? Get in touch" below.
 - Cards are rounded (20px) with a one-pixel rule; dark panels carry a deep shadow. No bevels, no gradient washes, no glows.
 

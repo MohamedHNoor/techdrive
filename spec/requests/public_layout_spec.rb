@@ -7,7 +7,7 @@ RSpec.describe "Public layout", type: :request do
 
     html = Nokogiri::HTML(response.body)
     expect(html.at("html")["lang"]).to eq("en-NZ")
-    expect(html.at("html")["data-theme"]).to eq("nodeva-dark")
+    expect(html.at("html")["data-theme"]).to eq("techdrive-dark")
 
     first_link = html.at("body a")
     expect(first_link.text.strip).to eq("Skip to content")
@@ -59,13 +59,13 @@ RSpec.describe "Public layout", type: :request do
     end
 
     it "emails the agency from a Start a project button in the header and at the end of the mobile menu" do
-      SiteSetting.instance.update!(contact_email: "info@techdrive.co.nz")
+      SiteSetting.instance.update!(contact_email: "info@techdrive.dev")
       create(:navigation_link, label: "How we work", url: "/#how", status: "published")
       create(:navigation_link, label: "Contact", url: "/#contact", status: "published")
 
       get root_path
 
-      mail = "mailto:info@techdrive.co.nz?subject=New%20project"
+      mail = "mailto:info@techdrive.dev?subject=New%20project"
       expect(html.css('nav[aria-label="Primary"] a').map(&:text)).to eq([ "How we work", "Contact" ])
       expect(html.at("header .site-pill a.lp-btn[href='#{mail}']").text).to eq("Start a project")
       expect(html.css("#public-drawer ul a").map(&:text)).to eq([ "How we work", "Contact" ])
@@ -79,7 +79,7 @@ RSpec.describe "Public layout", type: :request do
     end
 
     it "marks new-tab links for screen readers and keeps the opener out" do
-      create(:navigation_link, label: "GitHub", url: "https://github.com/nodeva", new_tab: true, status: "published")
+      create(:navigation_link, label: "GitHub", url: "https://github.com/techdrive", new_tab: true, status: "published")
 
       get root_path
       link = html.at('nav[aria-label="Primary"] a')
@@ -101,9 +101,9 @@ RSpec.describe "Public layout", type: :request do
     end
 
     it "shows the agency's phone, address and social links, escaped, but not the email" do
-      SiteSetting.instance.update!(agency_name: "Nodeva <b>Digital</b>", contact_email: "hello@nodeva.example",
+      SiteSetting.instance.update!(agency_name: "TechDrive <b>Digital</b>", contact_email: "hello@techdrive.example",
                                    phone: "+64 9 123 4567", address: "1 Queen Street\nAuckland",
-                                   social_link_linkedin: "https://www.linkedin.com/company/nodeva")
+                                   social_link_linkedin: "https://www.linkedin.com/company/techdrive")
 
       get root_path
       footer = html.at("footer")
@@ -111,10 +111,10 @@ RSpec.describe "Public layout", type: :request do
       expect(footer.at("a[href^='mailto:']")).to be_nil
       expect(footer.at("a[href='tel:+6491234567']").text).to eq("+64 9 123 4567")
       expect(footer.at("address").text).to eq("1 Queen Street\nAuckland")
-      social = footer.at("a[href='https://www.linkedin.com/company/nodeva']")
+      social = footer.at("a[href='https://www.linkedin.com/company/techdrive']")
       expect(social.text).to include("LinkedIn")
       expect(social["rel"]).to eq("noopener noreferrer me")
-      expect(footer.text).to include("© #{Date.current.year} Nodeva <b>Digital</b>")
+      expect(footer.text).to include("© #{Date.current.year} TechDrive <b>Digital</b>")
       expect(response.body).not_to include("<b>Digital</b>")
     end
 

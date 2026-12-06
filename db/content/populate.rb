@@ -8,7 +8,7 @@ ApplicationRecord.transaction do
 
   settings = SiteSetting.instance
   defaults = {
-    contact_email: "info@techdrive.co.nz",
+    contact_email: "info@techdrive.dev",
     default_seo_title: "TechDrive | Websites & Custom Software",
     default_seo_description: "Websites, web applications and practical software for your business. Explore TechDrive's services and start a conversation about your next project."
   }
@@ -26,7 +26,7 @@ ApplicationRecord.transaction do
   images = image_details.to_h do |key, (title, alt_text)|
     asset = MediaAsset.find_or_create_by!(title:) do |record|
       record.alt_text = alt_text
-      record.file = { io: File.open(Rails.root.join("db/content/images/nodeva-#{key}.jpg")), filename: "nodeva-#{key}.jpg", content_type: "image/jpeg" }
+      record.file = { io: File.open(Rails.root.join("db/content/images/techdrive-#{key}.jpg")), filename: "techdrive-#{key}.jpg", content_type: "image/jpeg" }
     end
     [ key, asset ]
   end
@@ -69,8 +69,8 @@ ApplicationRecord.transaction do
     service.assign_attributes(summary:, description: paragraphs.map { "<p>#{it}</p>" }.join,
                               seo_title: "#{name} | TechDrive", seo_description: summary.truncate(160),
                               image_alt: images.fetch(image_key).alt_text, status: "published")
-    service.image = { io: File.open(Rails.root.join("db/content/images/nodeva-#{image_key}.jpg")),
-                      filename: "nodeva-#{image_key}.jpg", content_type: "image/jpeg" }
+    service.image = { io: File.open(Rails.root.join("db/content/images/techdrive-#{image_key}.jpg")),
+                      filename: "techdrive-#{image_key}.jpg", content_type: "image/jpeg" }
     service.save!
   end
 

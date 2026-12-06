@@ -67,7 +67,7 @@ RSpec.describe "Components", type: :system do
     page.driver.browser.logs.get(:browser)
     visit admin_root_path
 
-    expect(page.evaluate_script("document.documentElement.dataset.theme")).to eq("nodeva-dark")
+    expect(page.evaluate_script("document.documentElement.dataset.theme")).to eq("techdrive-dark")
     expect(page).to have_css(".dash-stat", count: 4)
     expect(page).to have_link("Avery Admin", href: account_path)
     expect(page).to have_css("#app-sidebar .sidebar-person-detail", text: "Administrator")
@@ -82,7 +82,7 @@ RSpec.describe "Components", type: :system do
 
     expect(page).to have_css("h1", text: /\A(Morning|Afternoon|Evening), Jordan\z/)
     expect(page.evaluate_script("[document.body.dataset.theme, document.getElementById('app-sidebar').dataset.theme]"))
-      .to eq([ "nodeva-portal", "nodeva-dark" ])
+      .to eq([ "techdrive-portal", "techdrive-dark" ])
     expect(page.evaluate_script("[document.body, document.getElementById('app-sidebar')].map(el => getComputedStyle(el).backgroundColor)"))
       .to eq([ "rgb(245, 246, 248)", "rgb(10, 13, 18)" ])
     expect(console_errors).to be_empty

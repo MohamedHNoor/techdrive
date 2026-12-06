@@ -2,7 +2,7 @@
 # visible label, an optional hint and inline errors, linked to the control with
 # aria-describedby. Builder-only options (label:, hint:, toggle:, revealable:)
 # never reach the Rails helpers.
-class NodevaFormBuilder < ActionView::Helpers::FormBuilder
+class TechDriveFormBuilder < ActionView::Helpers::FormBuilder
   TEXT_FIELDS = %i[ text_field email_field telephone_field url_field number_field date_field ].freeze
 
   TEXT_FIELDS.each do |helper|

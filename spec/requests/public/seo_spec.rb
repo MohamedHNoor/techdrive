@@ -6,9 +6,9 @@ RSpec.describe "Public SEO tags", type: :request do
   def json_ld = html.css("script[type='application/ld+json']").map { JSON.parse(it.text) }
 
   it "gives the homepage a canonical URL, matching social tags and agency structured data" do
-    SiteSetting.instance.update!(agency_name: "TechDrive", contact_email: "info@techdrive.co.nz",
+    SiteSetting.instance.update!(agency_name: "TechDrive", contact_email: "info@techdrive.dev",
                                  default_seo_description: "Websites and software for NZ businesses.",
-                                 social_link_linkedin: "https://www.linkedin.com/company/nodeva")
+                                 social_link_linkedin: "https://www.linkedin.com/company/techdrive")
     create(:page, slug: "home", status: "published", seo_title: "Web Design & Custom Software in New Zealand | TechDrive")
 
     get root_path
@@ -23,9 +23,9 @@ RSpec.describe "Public SEO tags", type: :request do
 
     graph = json_ld.sole.fetch("@graph")
     business = graph.find { it["@type"] == "ProfessionalService" }
-    expect(business).to include("name" => "TechDrive", "url" => "http://www.example.com/", "email" => "info@techdrive.co.nz",
+    expect(business).to include("name" => "TechDrive", "url" => "http://www.example.com/", "email" => "info@techdrive.dev",
                                 "areaServed" => { "@type" => "Country", "name" => "New Zealand" },
-                                "sameAs" => [ "https://www.linkedin.com/company/nodeva" ])
+                                "sameAs" => [ "https://www.linkedin.com/company/techdrive" ])
     expect(business).not_to have_key("telephone")
     expect(graph.find { it["@type"] == "WebSite" }).to include("url" => "http://www.example.com/")
   end
@@ -79,12 +79,12 @@ RSpec.describe "Public SEO tags", type: :request do
   end
 
   it "keeps stored text from closing the structured data script" do
-    SiteSetting.instance.update!(agency_name: "Nodeva</script><script>alert(1)</script>")
+    SiteSetting.instance.update!(agency_name: "TechDrive</script><script>alert(1)</script>")
     create(:page, slug: "home", status: "published")
 
     get root_path
 
     expect(response.body).not_to include("</script><script>alert(1)")
-    expect(json_ld.sole.fetch("@graph").first["name"]).to eq("Nodeva</script><script>alert(1)</script>")
+    expect(json_ld.sole.fetch("@graph").first["name"]).to eq("TechDrive</script><script>alert(1)</script>")
   end
 end

@@ -7,7 +7,7 @@
 
 ## 1. Problem - What problem are we solving?
 
-Nodeva Digital is a new web development and software engineering agency
+TechDrive is a new web development and software engineering agency
 serving New Zealand and international clients. Running an agency normally
 means juggling a marketing site, a CRM, proposals, project tools, client
 email threads, invoicing and payment tracking in separate products, with
@@ -25,8 +25,8 @@ support fixed-price, hourly and milestone billing, collect payments through
 Stripe and verified bank transfers, issue invoices and receipts, reduce
 manual admin, and report on the business.
 
-Brand: working name Nodeva Digital, tagline "Digital products. Built to
-perform." Name and domain are subject to availability and trademark checks.
+Brand: TechDrive, at techdrive.dev (OD-02, decided 2026-12-07), tagline
+"Digital products. Built to perform."
 
 ## 2. Users - Who is this for?
 
@@ -203,12 +203,10 @@ Professional, technical, trustworthy. Full detail: `docs/design-system.md`.
 - Palette: Midnight #0B1220, Navy #162338, Teal #14B8A6, Sky Blue #38BDF8,
   Mint #5EEAD4, Indigo #6366F1, Slate #334155, Light Grey #E2E8F0, Cloud White
   #F8FAFC.
-- Themes: every area supports light and dark mode with a sun/moon toggle that
-  applies site-wide and is remembered (ADR-027). Defaults: `nodeva-dark` for
-  the public site, `nodeva-light` for admin, portal and sign-in. The app
-  sidebar and public footer stay dark in both modes. White text on brand Teal fails contrast (2.49:1), so teal
-  buttons use Midnight text and the light theme uses darker teal, sky and
-  indigo siblings. Every theme colour pair passes WCAG AA.
+- Themes: every layout renders `techdrive-dark`, with no theme toggle
+  (ADR-027 as superseded 2026-12-02). The client portal puts
+  `techdrive-portal`, a light canvas, on its body while the sidebar stays
+  dark. Every theme colour pair passes WCAG AA.
 - Fonts (self-hosted): Space Grotesk headings, Inter body, JetBrains Mono for
   amounts, codes and technical accents.
 - Homepage hero: Midnight background, teal and blue accents, left-aligned
@@ -239,8 +237,8 @@ Launch all at once after Phase 8 (OD-11). Details: `docs/deployment.md`.
   credentials, `RAILS_MASTER_KEY`, optional `SOLID_QUEUE_IN_PUMA`.
 - Recurring jobs: session cleanup, follow-up reminders, proposal expiry,
   overdue invoices, payment reminders, Stripe reconciliation.
-- Domain, email domain (SPF, DKIM, DMARC) and storage provider: TODO (OD-02,
-  OD-03, OD-04).
+- Domain: techdrive.dev (OD-02), reaching the app only through `APP_HOST`.
+  Email domain (SPF, DKIM, DMARC) and storage provider: TODO (OD-03, OD-04).
 - Backups with point-in-time recovery and a restore drill before launch;
   retention TODO (OD-08).
 
@@ -270,7 +268,6 @@ Full list with boundaries: `docs/decisions.md`.
 | ID | Decision | Needed by |
 |---|---|---|
 | OD-01 | Hosting provider | Phase 8 |
-| OD-02 | Final agency domain | Phase 8 |
 | OD-03 | Production email domain | Phase 8 (admins cannot sign in outside development without it) |
 | OD-04 | File storage provider | Phase 4 production files, Phase 8 |
 | OD-05 | PDF library (proposed Prawn) | Phase 3 |
@@ -289,4 +286,5 @@ Full list with boundaries: `docs/decisions.md`.
 Resolved during planning: RSpec (ADR-002), single admin area (ADR-005),
 partial components (ADR-006), emailed admin MFA codes (ADR-010), self-hosted
 fonts (ADR-019), Action Text for CMS rich text (ADR-026), four staff flags off by default (A-04 / OD-09), signed-link
-proposal acceptance (OD-06), launch all at once after Phase 8 (OD-11).
+proposal acceptance (OD-06), launch all at once after Phase 8 (OD-11),
+agency domain techdrive.dev (OD-02, 2026-12-07).

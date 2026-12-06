@@ -1,6 +1,6 @@
 <%# Admin and portal shell: dark sidebar (sticky from lg, left drawer below), top bar, main.
     Locals: area (top bar fallback title), nav_label (sidebar name), theme (the body's theme, so a
-    Turbo visit swaps it; the sidebar stays nodeva-dark), badge (a tag beside the logo). %>
+    Turbo visit swaps it; the sidebar stays techdrive-dark), badge (a tag beside the logo). %>
 <%# locals: (area:, nav_label:, theme: nil, badge: nil) -%>
 <body class="min-h-screen font-sans text-base-content antialiased" style="background: var(--app-bg)" <%= tag.attributes("data-theme": theme) %>>
   <%= render "layouts/shared/skip_link" %>
@@ -12,7 +12,7 @@
     <div class="nav-backdrop fixed inset-0 z-30 bg-brand-ink/60 lg:hidden"
          data-drawer-target="backdrop" data-action="click->drawer#close"></div>
 
-    <aside id="app-sidebar" aria-label="<%= nav_label %>" data-theme="nodeva-dark"
+    <aside id="app-sidebar" aria-label="<%= nav_label %>" data-theme="techdrive-dark"
            class="nav-panel nav-panel-start fixed inset-y-0 left-0 z-40 flex w-[min(82%,15.5rem)] flex-col gap-7 overflow-y-auto overscroll-contain border-r px-3.5 py-[1.375rem] lg:visible lg:sticky lg:top-0 lg:h-screen lg:w-auto lg:translate-none"
            style="background: var(--sidebar-bg); color: var(--sidebar-text); border-color: var(--sidebar-border)"
            data-drawer-target="panel">

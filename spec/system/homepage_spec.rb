@@ -8,7 +8,7 @@ RSpec.describe "Home page", type: :system do
 
   it "shows the fixed design on desktop and phone, with service cards as text and the agency's email as the action" do
     create(:service, :with_image, name: "Business websites", status: "published")
-    SiteSetting.instance.update!(contact_email: "info@techdrive.co.nz")
+    SiteSetting.instance.update!(contact_email: "info@techdrive.dev")
 
     page.current_window.resize_to(1400, 1000)
     visit root_path
@@ -17,12 +17,12 @@ RSpec.describe "Home page", type: :system do
     expect(page).to have_css(".lp-live-rows .lp-track[role='img'][aria-label='Build, stage 3 of 4']", count: 2)
     expect(page).to have_css("ul.lp-bento h3", text: "Business websites")
     expect(page).to have_no_link("Business websites")
-    expect(page).to have_link("Book a call", href: "mailto:info@techdrive.co.nz?subject=Book%20a%20call")
+    expect(page).to have_link("Book a call", href: "mailto:info@techdrive.dev?subject=Book%20a%20call")
 
     page.current_window.resize_to(375, 812)
     visit root_path
     expect(page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth")).to be(true)
-    expect(page).to have_link("Start a project", href: "mailto:info@techdrive.co.nz?subject=New%20project", minimum: 1)
+    expect(page).to have_link("Start a project", href: "mailto:info@techdrive.dev?subject=New%20project", minimum: 1)
 
     click_link "See how we work"
     expect(page.evaluate_script("location.hash")).to eq("#how")
@@ -52,10 +52,10 @@ RSpec.describe "Home page", type: :system do
         page.current_window.resize_to(width, height)
 
         visit root_path
-        expect(page).to have_css("html[data-theme='nodeva-dark']")
+        expect(page).to have_css("html[data-theme='techdrive-dark']")
         expect(page).to have_css("main h1", count: 1)
         expect(page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth")).to be(true)
-        expect(page).to have_link("Start a project", href: "mailto:info@techdrive.co.nz?subject=New%20project", minimum: 1)
+        expect(page).to have_link("Start a project", href: "mailto:info@techdrive.dev?subject=New%20project", minimum: 1)
       end
 
       page.current_window.resize_to(1400, 1000)

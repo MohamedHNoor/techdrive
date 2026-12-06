@@ -62,15 +62,15 @@ RSpec.describe "App layout", type: :system do
     sign_in_through_browser(create(:user, :client))
     themes = -> { page.evaluate_script("[document.documentElement.dataset.theme, document.body.dataset.theme || null]") }
     expect(page).to have_current_path(client_root_path)
-    expect(themes.call).to eq([ "nodeva-dark", "nodeva-portal" ])
+    expect(themes.call).to eq([ "techdrive-dark", "techdrive-portal" ])
 
     page.execute_script("Turbo.visit('#{root_path}')")
     expect(page).to have_css("h1", text: "Software built to keep you moving.")
-    expect(themes.call).to eq([ "nodeva-dark", nil ])
+    expect(themes.call).to eq([ "techdrive-dark", nil ])
 
     page.execute_script("Turbo.visit('#{client_root_path}')")
-    expect(page).to have_css("body[data-theme='nodeva-portal'] #app-sidebar[data-theme='nodeva-dark']", visible: :all)
-    expect(themes.call).to eq([ "nodeva-dark", "nodeva-portal" ])
+    expect(page).to have_css("body[data-theme='techdrive-portal'] #app-sidebar[data-theme='techdrive-dark']", visible: :all)
+    expect(themes.call).to eq([ "techdrive-dark", "techdrive-portal" ])
     expect(page).to have_no_css("button[aria-label^='Switch to']", visible: :all)
   end
 

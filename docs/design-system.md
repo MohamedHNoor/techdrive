@@ -1,7 +1,7 @@
 # Design System
 
 Tailwind CSS v4 (CSS-first configuration) and daisyUI 5 themes, layouts and
-reusable components for Nodeva Digital. Source: PRD §20. Decisions: ADR-006
+reusable components for TechDrive. Source: PRD §20. Decisions: ADR-006
 (ERB partial components), ADR-019 (self-hosted fonts).
 
 ## 1. Current setup (inspected)
@@ -80,13 +80,13 @@ Consequences:
 
 ## 4. Themes
 
-Two custom daisyUI themes. `nodeva-dark` (the name is internal; the specs and
-every layout refer to it) is the default everywhere; `nodeva-portal` is the
+Two custom daisyUI themes. `techdrive-dark` (the name is internal; the specs and
+every layout refer to it) is the default everywhere; `techdrive-portal` is the
 client portal's light canvas.
 
 ```css
 @plugin "./daisyui-theme.mjs" {
-  name: "nodeva-dark";
+  name: "techdrive-dark";
   default: true;
   prefersdark: false;
   color-scheme: dark;
@@ -123,17 +123,17 @@ client portal's light canvas.
 }
 ```
 
-`nodeva-portal` is light: base-100 white, base-200 paper `#F5F6F8`, base-300
+`techdrive-portal` is light: base-100 white, base-200 paper `#F5F6F8`, base-300
 `#E2E5EA`, ink `#0A0D12` text and an ink primary with fog text, signal
 secondary, volt accent, and darker states (info `#1D4FD8`, success `#4A6600`,
 warning `#A8430A`, error `#B42318`, each with white text). The token block
 restates the surfaces, text, lines, focus ring (signal) and states for it under
-`[data-theme="nodeva-portal"]`.
+`[data-theme="techdrive-portal"]`.
 
-Every layout renders `<html data-theme="nodeva-dark">`, with no theme toggle.
-The portal layout sets `data-theme="nodeva-portal"` on `<body>`, so a Turbo
+Every layout renders `<html data-theme="techdrive-dark">`, with no theme toggle.
+The portal layout sets `data-theme="techdrive-portal"` on `<body>`, so a Turbo
 visit (which keeps `<html>` but swaps `<body>`) changes it; the portal sidebar
-carries `data-theme="nodeva-dark"` and stays ink, like the artboard. Admin,
+carries `data-theme="techdrive-dark"` and stays ink, like the artboard. Admin,
 sign-in, account (for staff) and MFA stay dark. The public
 site keeps that attribute but restyles itself from its body
 (`html:has(> body.lp-site)` in `public-site.css`): ink header, heroes and
@@ -255,7 +255,7 @@ wordmark in ink (no images), a white card on paper `#F5F6F8`, and the footer
 "TechDrive · Digital products. Built to perform." in both parts.
 
 ### 6.6 Theme across layouts
-Every layout renders the same `nodeva-dark` theme on `<html>`, so Turbo visits
+Every layout renders the same `techdrive-dark` theme on `<html>`, so Turbo visits
 between layouts need no theme sync (Turbo keeps the existing `<html>` element
 across visits). The portal's light canvas rides on `<body>`, which Turbo
 replaces on every visit. Flash toasts sit below the headers (`top-18`,
@@ -300,7 +300,7 @@ page and layout previews were removed with the old pages (2026-12-05).
 | Card | `components/_card` | `card`, `card-body` | P1 |
 | Badge | `components/_badge` | `badge` | P1 |
 | Status indicator | `components/_status_badge` + `status_badge(record)` helper | badge colour mapping per status (table in §8) | P1 |
-| Form field (label, input, hint, error) | `components/_field` used by a custom `NodevaFormBuilder` | `fieldset`, `input`, `label` | P1 |
+| Form field (label, input, hint, error) | `components/_field` used by a custom `TechDriveFormBuilder` | `fieldset`, `input`, `label` | P1 |
 | Select | form builder `select` | `select` | P1 |
 | Textarea | form builder `text_area` | `textarea` | P1 |
 | Checkbox / toggle | form builder | `checkbox`, `toggle` | P1 |
@@ -325,7 +325,7 @@ page and layout previews were removed with the old pages (2026-12-05).
 | Progress | `components/_progress` | `progress` with label | P4 |
 | Chat message list | `components/_message` | `chat` | P5 |
 
-`NodevaFormBuilder` (`app/form_builders/`) is the default builder for every
+`TechDriveFormBuilder` (`app/form_builders/`) is the default builder for every
 `form_with`. Each field gets a visible label, an optional hint and inline errors;
 the control carries `aria-describedby` (hint, then error ids) and
 `aria-invalid` when it has errors. Forms start with `f.error_summary`, which

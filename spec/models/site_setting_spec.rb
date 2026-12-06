@@ -47,8 +47,8 @@ RSpec.describe SiteSetting do
     end
 
     it "checks and normalizes the contact email" do
-      setting.contact_email = "  Hello@Nodeva.Example "
-      expect(setting.contact_email).to eq("hello@nodeva.example")
+      setting.contact_email = "  Hello@TechDrive.Example "
+      expect(setting.contact_email).to eq("hello@techdrive.example")
       expect(setting).to be_valid
 
       setting.contact_email = "not an email"
@@ -63,21 +63,21 @@ RSpec.describe SiteSetting do
 
   describe "social links" do
     it "stores one link per filled network in network order and drops blanks" do
-      setting.social_link_github = "https://github.com/nodeva"
-      setting.social_link_linkedin = " https://www.linkedin.com/company/nodeva "
+      setting.social_link_github = "https://github.com/techdrive"
+      setting.social_link_linkedin = " https://www.linkedin.com/company/techdrive "
       setting.social_link_x = ""
       setting.save!
 
       expect(setting.reload.social_links).to eq([
-        { "network" => "linkedin", "url" => "https://www.linkedin.com/company/nodeva" },
-        { "network" => "github", "url" => "https://github.com/nodeva" }
+        { "network" => "linkedin", "url" => "https://www.linkedin.com/company/techdrive" },
+        { "network" => "github", "url" => "https://github.com/techdrive" }
       ])
-      expect(setting.social_link_github).to eq("https://github.com/nodeva")
+      expect(setting.social_link_github).to eq("https://github.com/techdrive")
       expect(setting.social_link_facebook).to be_nil
     end
 
     it "removes a link when its field is cleared" do
-      setting.update!(social_link_linkedin: "https://www.linkedin.com/company/nodeva")
+      setting.update!(social_link_linkedin: "https://www.linkedin.com/company/techdrive")
       setting.update!(social_link_linkedin: "")
 
       expect(setting.reload.social_links).to eq([])

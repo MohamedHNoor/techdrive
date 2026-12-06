@@ -1,6 +1,6 @@
 # Integrations
 
-Stripe, Resend, file storage and background jobs for Nodeva Digital.
+Stripe, Resend, file storage and background jobs for TechDrive.
 Decisions: ADR-015 (Stripe), ADR-016 (PDF), ADR-017 (private files), ADR-018
 (Resend), ADR-023 (jobs).
 
@@ -9,7 +9,7 @@ Decisions: ADR-015 (Stripe), ADR-016 (PDF), ADR-017 (private files), ADR-018
 | Variable | Used by | Dev / test | Production |
 |---|---|---|---|
 | `APP_HOST` | URLs in emails, Stripe redirects, canonical URLs | `localhost:3000` | final domain (OD-02) |
-| `MAIL_FROM` | default sender | `Nodeva Digital <hello@example.test>` | address on the verified domain (OD-03) |
+| `MAIL_FROM` | default sender | `TechDrive <hello@example.test>` | address on the verified domain (OD-03) |
 | `ADMIN_NOTIFICATION_EMAIL` | new enquiry notifications | any | agency inbox |
 | `RESEND_API_KEY` | Resend | unset (no real sends) | set |
 | `RESEND_WEBHOOK_SECRET` | delivery events (optional, P8) | unset | set if enabled |

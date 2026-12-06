@@ -22,7 +22,7 @@ RSpec.describe "Theme contrast" do
   end
 
   it "defines the dark theme and the portal's light theme" do
-    expect(themes.keys).to contain_exactly("nodeva-dark", "nodeva-portal")
+    expect(themes.keys).to contain_exactly("techdrive-dark", "techdrive-portal")
   end
 
   themes.each do |name, colors|

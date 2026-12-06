@@ -1,6 +1,6 @@
 # Deployment and Operations
 
-Deployment options and operational requirements for Nodeva Digital. Hosting
+Deployment options and operational requirements for TechDrive. Hosting
 is open (OD-01); this document compares options and lists what any choice
 must provide. Source: PRD §21, §22, §24 Phase 8, §25.24.
 

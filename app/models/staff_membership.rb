@@ -2,7 +2,7 @@ class StaffMembership < ApplicationRecord
   belongs_to :user
 
   # Roles other than admin are job labels; access comes from the staff flags.
-  # The single administrator is created only by bin/rails nodeva:create_admin.
+  # The single administrator is created only by bin/rails techdrive:create_admin.
   enum :role, { admin: "admin", staff: "staff", developer: "developer", customer_support: "customer_support",
     bookkeeper: "bookkeeper" }, validate: true
 

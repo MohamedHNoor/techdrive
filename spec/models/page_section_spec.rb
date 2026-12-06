@@ -97,7 +97,11 @@ RSpec.describe PageSection do
     image = create(:media_asset)
     create(:page_section, page:, kind: "hero", media_asset: image)
 
-    expect { image.delete }.to raise_error(ActiveRecord::InvalidForeignKey)
+    # PostgreSQL up to 18 reports a RESTRICT key as 23503, which Rails raises as
+    # InvalidForeignKey; 19 reports 23001, which Rails leaves as StatementInvalid.
+    expect { image.delete }.to raise_error(ActiveRecord::StatementInvalid) { |error|
+      expect(error.cause).to be_a(PG::ForeignKeyViolation).or be_a(PG::RestrictViolation)
+    }
   end
 
   it "appends within its page" do

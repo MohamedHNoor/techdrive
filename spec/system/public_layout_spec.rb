@@ -20,7 +20,7 @@ RSpec.describe "Public layout", type: :system do
     end
 
     visit root_path
-    expect(theme).to eq("nodeva-dark")
+    expect(theme).to eq("techdrive-dark")
     expect(page).to have_no_button("Switch to light mode")
     expect(surface_colors.call).to eq([ "rgb(245, 246, 248)", "rgb(10, 13, 18)", "rgb(10, 13, 18)" ])
   end

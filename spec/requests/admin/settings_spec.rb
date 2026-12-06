@@ -5,10 +5,10 @@ RSpec.describe "Admin settings", type: :request do
 
   let(:valid_params) do
     { site_setting: { agency_name: "TechDrive",
-                      contact_email: "hello@nodeva.example", phone: "+64 9 000 0000", address: "Auckland",
+                      contact_email: "hello@techdrive.example", phone: "+64 9 000 0000", address: "Auckland",
                       default_seo_title: "TechDrive",
                       default_seo_description: "Web and app development", time_zone: "Pacific/Auckland",
-                      social_link_linkedin: "https://www.linkedin.com/company/nodeva", social_link_x: "" } }
+                      social_link_linkedin: "https://www.linkedin.com/company/techdrive", social_link_x: "" } }
   end
 
   describe "the administrator" do
@@ -35,13 +35,13 @@ RSpec.describe "Admin settings", type: :request do
       expect(flash[:notice]).to eq("Settings saved.")
       setting = SiteSetting.instance
       expect(setting.phone).to eq("+64 9 000 0000")
-      expect(setting.social_links).to eq([ { "network" => "linkedin", "url" => "https://www.linkedin.com/company/nodeva" } ])
+      expect(setting.social_links).to eq([ { "network" => "linkedin", "url" => "https://www.linkedin.com/company/techdrive" } ])
 
       audit = AuditLog.last
       expect(audit).to have_attributes(action: "settings.changed", actor: world.admin, auditable: setting)
       expect(audit.metadata["changed"]).to match_array(%w[ contact_email phone address default_seo_title
                                                           default_seo_description social_links ])
-      expect(audit.metadata.to_json).not_to include("hello@nodeva.example", "linkedin.com")
+      expect(audit.metadata.to_json).not_to include("hello@techdrive.example", "linkedin.com")
     end
 
     it "writes no audit row when nothing changed" do
@@ -66,9 +66,9 @@ RSpec.describe "Admin settings", type: :request do
     it "ignores attributes that are not on the form" do
       setting = SiteSetting.instance
 
-      patch admin_settings_path, params: { site_setting: { agency_name: "Nodeva", singleton: false, id: SecureRandom.uuid } }
+      patch admin_settings_path, params: { site_setting: { agency_name: "TechDrive Studio", singleton: false, id: SecureRandom.uuid } }
 
-      expect(setting.reload).to have_attributes(agency_name: "Nodeva", singleton: true)
+      expect(setting.reload).to have_attributes(agency_name: "TechDrive Studio", singleton: true)
     end
   end
 

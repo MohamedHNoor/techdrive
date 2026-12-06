@@ -1,6 +1,6 @@
 # Authorization
 
-User roles, permissions and client-organisation isolation for Nodeva Digital.
+User roles, permissions and client-organisation isolation for TechDrive.
 Authentication and MFA decisions: ADR-009, ADR-010, ADR-024. Pundit: ADR-011.
 
 ## 1. Principles
@@ -30,7 +30,7 @@ Authentication and MFA decisions: ADR-009, ADR-010, ADR-024. Pundit: ADR-011.
 | Actor | How it is determined |
 |---|---|
 | Visitor | No session |
-| Administrator | Active `staff_memberships` row with `role = admin`. There is exactly one, created by `bin/rails nodeva:create_admin`; it has full control (decided 2026-10-26) |
+| Administrator | Active `staff_memberships` row with `role = admin`. There is exactly one, created by `bin/rails techdrive:create_admin`; it has full control (decided 2026-10-26) |
 | Staff | Active `staff_memberships` row with any other role: `staff`, `developer`, `customer_support` or `bookkeeper`. These roles are job labels only; access comes from the flags in §2.1 |
 | Client user | One or more active `organization_memberships` rows |
 | System | Jobs, webhooks; acts without a user and is logged as `actor_label` `system`/`stripe`/`resend` |
@@ -261,7 +261,7 @@ store the requested path (validated as internal before redirecting back).
 | Session revocation | Users can see and end their sessions; administrators can end any user's sessions; deactivation ends all sessions |
 | Cookies | Signed permanent cookie from the generator, `httponly`, `same_site: :lax`, `secure` in production |
 | CSRF | Rails default for all non-webhook controllers |
-| First administrator | `bin/rails nodeva:create_admin` prompts for name, email and password; refuses if an administrator exists |
+| First administrator | `bin/rails techdrive:create_admin` prompts for name, email and password; refuses if an administrator exists |
 
 ## 7. Audit events
 

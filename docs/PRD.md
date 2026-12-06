@@ -1,8 +1,8 @@
-# NODEVA DIGITAL — PRODUCT REQUIREMENTS DOCUMENT
+# TECHDRIVE — PRODUCT REQUIREMENTS DOCUMENT
 
 **Version:** 1.0  
 **Status:** Approved requirements baseline; technical decisions subject to implementation planning  
-**Product:** Nodeva Digital Agency Management Platform  
+**Product:** TechDrive Agency Management Platform  
 **Application type:** Full-stack Ruby on Rails web application  
 **Primary market:** New Zealand and international clients  
 **Default currencies:** NZD for New Zealand clients, USD for international clients
@@ -11,7 +11,7 @@
 
 ## 1. Product Overview
 
-Nodeva Digital is a web development and software engineering agency platform combining:
+TechDrive is a web development and software engineering agency platform combining:
 
 1. A public marketing and portfolio website.
 2. An internal administration and CRM dashboard.
@@ -47,7 +47,7 @@ It is not initially a multi-agency SaaS platform.
 
 ### 1.3 Branding
 
-**Working name:** Nodeva Digital  
+**Working name:** TechDrive  
 **Tagline:** Digital products. Built to perform.
 
 Brand values:
@@ -190,7 +190,7 @@ The homepage must contain:
 4. Service highlights.
 5. Featured portfolio projects.
 6. Development process.
-7. Reasons to work with Nodeva Digital.
+7. Reasons to work with TechDrive.
 8. Testimonials.
 9. Frequently asked questions.
 10. Project enquiry CTA.
@@ -1104,8 +1104,8 @@ Prefer standard Rails routing and conventions.
 
 Create two named themes:
 
-- nodeva-dark
-- nodeva-light
+- techdrive-dark
+- techdrive-light
 
 Public marketing pages should default to the dark theme.
 
@@ -1373,7 +1373,7 @@ Verify that:
 - Monitoring.
 - Production documentation.
 
-**Deliverable:** Production-ready Nodeva Digital platform.
+**Deliverable:** Production-ready TechDrive platform.
 
 ---
 

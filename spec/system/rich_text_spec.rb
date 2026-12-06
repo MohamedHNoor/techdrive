@@ -41,7 +41,7 @@ RSpec.describe "Rich text editor", type: :system do
     expect(page).to have_stored_html("<h2>Our process</h2>")
     expect(hidden_value).not_to include("<h1>")
 
-    expect(page.evaluate_script("document.documentElement.dataset.theme")).to eq("nodeva-dark")
+    expect(page.evaluate_script("document.documentElement.dataset.theme")).to eq("techdrive-dark")
     expect(console_errors).to be_empty
   end
 

@@ -4,7 +4,7 @@ require "active_support/core_ext/integer/time"
 # (SECRET_KEY_BASE_DUMMY) runs without it.
 app_host = ENV["APP_HOST"].presence
 if app_host.nil? && ENV["SECRET_KEY_BASE_DUMMY"].blank?
-  raise "APP_HOST must be set in production (the public host name, e.g. nodeva.example)"
+  raise "APP_HOST must be set in production (the public host name, e.g. techdrive.dev)"
 end
 
 # The default email sender (docs/integrations.md §1), checked the same way.

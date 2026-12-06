@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe LinkUrlValidator do
   it "accepts site paths and https addresses" do
-    [ "/", "/services", "/services/web-design?ref=home#top", "https://example.test", "https://www.linkedin.com/company/nodeva" ]
+    [ "/", "/services", "/services/web-design?ref=home#top", "https://example.test", "https://www.linkedin.com/company/techdrive" ]
       .each { expect(described_class.valid?(it)).to be(true), it }
   end
 

@@ -1,6 +1,6 @@
 # Decisions, Assumptions and Open Questions
 
-This is the decision log for Nodeva Digital. Other documents refer to entries
+This is the decision log for TechDrive. Other documents refer to entries
 here by ID (`ADR-xxx`, `A-xx`, `OD-xx`).
 
 - **Accepted** decisions follow directly from `PRD.md` or are standard Rails
@@ -118,7 +118,7 @@ TOTP apps and passkeys. Design:
   and sign-out; `sessions.mfa_verified_at` unlocks `/admin`.
 - Required for administrators only. No recovery codes: account recovery is
   the same email channel, and a locked-out administrator is restored by
-  another administrator or the `nodeva:create_admin`-style console task.
+  another administrator or the `techdrive:create_admin`-style console task.
 - No new gems (`rotp` and `rqrcode` are not needed).
 
 Trade-off accepted: anyone who controls an administrator's mailbox can pass
@@ -237,8 +237,8 @@ earlier proposal (Commonmarker restricted Markdown), which needed a gem and
 Markdown syntax.
 
 ### ADR-027 User light/dark mode across the whole site - Accepted (product owner, 2026-10-25)
-Every area (public, auth, admin, portal) supports both `nodeva-light` and
-`nodeva-dark`. Defaults follow PRD §20.3: public pages start dark, admin and
+Every area (public, auth, admin, portal) supports both a light and a dark
+theme. Defaults follow PRD §20.3: public pages start dark, admin and
 portal start light. A sun/moon toggle in the public header and the app top bar
 switches theme; the choice applies site-wide and is remembered in a
 long-lived cookie (`theme=light|dark`) so the server renders the right
@@ -247,8 +247,8 @@ brand anchor. Updated 2026-10-29: the public hero and footer follow the selected
 theme, using light surfaces and dark text in light mode. Reference implementation:
 `prototypes/theme.css`.
 **Superseded 2026-12-02 (product owner):** the whole site is dark only. The
-`nodeva-light` theme, the sun/moon toggle, the `theme` cookie and the Turbo
-theme sync were removed; every layout renders `nodeva-dark`. PRD §20.3 and the
+light theme, the sun/moon toggle, the `theme` cookie and the Turbo
+theme sync were removed; every layout renders `techdrive-dark`. PRD §20.3 and the
 project plan still describe both themes and need the owner's update.
 
 ### ADR-025 Hosting with Kamal on a Sydney-region server - Proposed (resolves PRD OD-1 partially)
@@ -299,7 +299,7 @@ be invented during implementation.
 | ID | Decision | PRD ref | Needed by | Current boundary |
 |---|---|---|---|---|
 | OD-01 | Hosting provider | §27.1 | P8 (P2 if staged launch) | Build and test locally; `deployment.md` compares options. |
-| OD-02 | Final agency domain | §27.2 | P2 (SEO canonical URLs) | Use `APP_HOST` env var; no hardcoded domain. |
+| OD-02 | Final agency domain | §27.2 | P2 (SEO canonical URLs) | **Resolved 2026-12-07:** techdrive.dev. It still reaches the app only through the `APP_HOST` env var; no hardcoded domain. |
 | OD-03 | Production email sending domain | §27.3 | P2 (real sends) | Development and test never send real email. |
 | OD-04 | File storage provider (S3, Cloudflare R2, other) | §27.4 | P4 (private files in production) | Disk service locally; storage config by env. |
 | OD-05 | PDF library | §27.5 | P3 | Proposed: Prawn (ADR-016). |

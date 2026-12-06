@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe NodevaFormBuilder, type: :helper do
+RSpec.describe TechDriveFormBuilder, type: :helper do
   let(:sample_class) do
     Class.new do
       include ActiveModel::Model
@@ -13,7 +13,7 @@ RSpec.describe NodevaFormBuilder, type: :helper do
   let(:sample) { sample_class.new }
 
   def form(object = sample, **options, &fields)
-    Nokogiri::HTML.fragment(helper.form_with(model: object, url: "/samples", builder: NodevaFormBuilder, **options, &fields))
+    Nokogiri::HTML.fragment(helper.form_with(model: object, url: "/samples", builder: TechDriveFormBuilder, **options, &fields))
   end
 
   describe "text-style fields" do
@@ -95,7 +95,7 @@ RSpec.describe NodevaFormBuilder, type: :helper do
     end
 
     it "works without an object" do
-      html = Nokogiri::HTML.fragment(helper.form_with(url: "/search", builder: NodevaFormBuilder) { |f| f.text_field :query, hint: "Name or email" })
+      html = Nokogiri::HTML.fragment(helper.form_with(url: "/search", builder: TechDriveFormBuilder) { |f| f.text_field :query, hint: "Name or email" })
 
       expect(html.at("label[for='query']").text).to eq("Query")
       expect(html.at("#query")["aria-describedby"]).to eq("query_hint")

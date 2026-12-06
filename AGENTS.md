@@ -13,7 +13,7 @@ for optional tool settings.
 
 ## What this is
 
-Nodeva Digital App - a Rails 8.1 web application.
+TechDrive - a Rails 8.1 web application.
 
 > TODO: one-line product purpose, once `blueprint/project-plan.md` is filled in.
 
@@ -337,7 +337,10 @@ Rails 8.1 on Ruby 3.4.13 with Bundler. Run from the project root.
 - Test database: `bin/rails db:test:prepare`
 
 Tests are a gate. `bin/ci` and the GitHub Actions `test` job run
-`bin/rails db:test:prepare` and `bundle exec rspec` against PostgreSQL.
+`bin/rails db:test:prepare`, `bin/rails tailwindcss:build` and
+`bundle exec rspec` against PostgreSQL (CI pins `postgres:19`). The CSS build
+is required: system specs need `app/assets/builds/tailwind.css`, which is
+git-ignored.
 
 Check and Continuous Mode reuse the `Browser tests` command above. Chrome must
 be installed locally; GitHub's Ubuntu runners include it.

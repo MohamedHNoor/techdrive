@@ -1,4 +1,4 @@
-# Creates the first administrator from the console (bin/rails nodeva:create_admin).
+# Creates the first administrator from the console (bin/rails techdrive:create_admin).
 # Refuses once any active administrator exists (docs/authorization.md §6).
 class Staff::CreateFirstAdmin
   Result = Data.define(:success?, :record, :errors)

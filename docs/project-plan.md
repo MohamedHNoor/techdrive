@@ -1,6 +1,6 @@
 # Implementation Plan
 
-Phased implementation roadmap for Nodeva Digital, following PRD §24. Every
+Phased implementation roadmap for TechDrive, following PRD §24. Every
 phase lists the twelve planning elements (objectives, dependencies,
 migrations, models, routes, services and jobs, UI, authorization, tests,
 acceptance criteria, deliverables, tasks). Tasks have unique IDs
@@ -135,7 +135,7 @@ and `pages_helper.rb` are replaced by `Public::PagesController`.
   with `deliver_now`), `Mfa::VerifyCode` (expiry, attempt limit, constant-time
   compare, sets `mfa_verified_at`) per ADR-010.
 - `SessionCleanupJob` (recurring daily: delete expired sessions).
-- Rake task `nodeva:create_admin`.
+- Rake task `techdrive:create_admin`.
 
 ### 7. UI pages and reusable components
 - Pages: sign in, password reset (request and edit), invitation acceptance,
@@ -179,7 +179,7 @@ and `pages_helper.rb` are replaced by `Public::PagesController`.
 1. `bundle exec rspec` (including system specs) runs in CI on every pull
    request with PostgreSQL, alongside the existing scans.
 2. All application tables use UUID primary keys.
-3. The first administrator is created by `bin/rails nodeva:create_admin`;
+3. The first administrator is created by `bin/rails techdrive:create_admin`;
    there is no public sign-up.
 4. Administrators must enter a code emailed to them on every new session
    before using `/admin`; codes expire after 10 minutes, lock after 5 wrong
@@ -188,7 +188,7 @@ and `pages_helper.rb` are replaced by `Public::PagesController`.
    deactivate staff (PRD §25.5 foundation).
 6. Staff land in `/admin`, client users in `/portal`; each is refused the
    other area; visitors see the dark public layout.
-7. Every area supports `nodeva-light` and `nodeva-dark` with a remembered
+7. Every area supports a light and a dark theme with a remembered
    site-wide toggle; defaults are dark for public, light for admin and portal
    (ADR-027); fonts are self-hosted; all theme colour pairs pass AA.
 8. Core components exist with styleguide previews, keyboard support and
@@ -208,13 +208,13 @@ accepted ADRs, `docs/decisions.md` statuses updated.
 - [x] **P1-03** UUID generator config and `ApplicationRecord.implicit_order_column`; `bin/rails db:prepare`; test that a generated model gets a UUID.
 - [x] **P1-04** Base configuration: default time zone `Pacific/Auckland`, `en-NZ` date and number formats, production `assume_ssl`/`force_ssl`/`hosts` from `APP_HOST`, Content Security Policy with nonces, Active Record Encryption keys in credentials. _Number formats keep the `en` defaults, which already match NZ._
 - [ ] **P1-05** Run the authentication generator; extend users (name, time zone, deactivation, invitation columns) and sessions (`last_active_at`, MFA code columns, `mfa_verified_at`); inactivity and absolute expiry; block deactivated users; generic password reset; tests.
-- [ ] **P1-06** `StaffMembership` model and `User` role helpers; `nodeva:create_admin` rake task; development seeds with clearly fictional users on `example.test`.
+- [ ] **P1-06** `StaffMembership` model and `User` role helpers; `techdrive:create_admin` rake task; development seeds with clearly fictional users on `example.test`.
 - [ ] **P1-07** Minimal `ClientOrganization` and `OrganizationMembership`; staff/client exclusivity validation; factories and the shared spec world (testing-strategy §3).
 - [x] **P1-08** Self-hosted fonts in `app/assets/fonts/`; `@font-face` and `@theme` tokens in `application.css`; verify Propshaft digests the font URLs in a production asset build.
-- [x] **P1-09** `nodeva-dark` and `nodeva-light` daisyUI themes with built-in themes disabled; re-measure contrast for the final values.
+- [x] **P1-09** dark and light daisyUI themes with built-in themes disabled; re-measure contrast for the final values.
 - [ ] **P1-10** Pundit: install, `ApplicationPolicy` default deny, `Authorization` concern, error handling (403 admin, 404 portal), base controllers for each namespace, routes and placeholder dashboards; replace `PagesController` with `Public::PagesController`.
 - [x] **P1-11** Layouts `public`, `auth`, `admin`, `portal`, `mailer` with shared head, flash toasts, skip link and responsive drawer; theme per layout. _Public layout, shared head, flash and skip link done in feature 3a; auth, admin, portal and mailer layouts in 3b. The portal organisation switcher and policy-filtered sidebar items come with P1-10 and P5._
-- [x] **P1-12** `NodevaFormBuilder` and field component with labels, hints, error summary and `aria-describedby`.
+- [x] **P1-12** `TechDriveFormBuilder` and field component with labels, hints, error summary and `aria-describedby`.
 - [x] **P1-13** Core components and Stimulus controllers (`toast`, `modal`, `confirm`, `drawer`); remove `hello_controller.js`; admin-only styleguide page in non-production environments.
 - [ ] **P1-14** Post-sign-in routing by actor; safe return-to handling; area access rules; tests.
 - [ ] **P1-15** `AuditLog` model with `record!`; security events from sessions, passwords, invitations, MFA and staff changes.
@@ -1063,7 +1063,7 @@ axe checks on every page type; restore drill verification script.
 6. All PRD §25 acceptance criteria verified and recorded.
 
 ### 11. Deliverables
-Production-ready Nodeva Digital platform (PRD §24 Phase 8).
+Production-ready TechDrive platform (PRD §24 Phase 8).
 
 ### 12. Implementation tasks
 - [ ] **P8-01** Security review: Brakeman clean, risk register (architecture §8) walk-through, policy and route audit, CSP and security headers, dependency review, secret scan of the repository history.

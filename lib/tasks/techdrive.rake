@@ -1,6 +1,6 @@
 require "io/console"
 
-namespace :nodeva do
+namespace :techdrive do
   desc "Create the first administrator (prompts for name, email and password)"
   task create_admin: :environment do
     prompt = ->(label) { print "#{label}: "; $stdin.gets.to_s.strip }

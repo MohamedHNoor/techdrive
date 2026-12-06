@@ -18,7 +18,7 @@ require "action_cable/engine"
 # you've limited to :test, :development, or :production.
 Bundler.require(*Rails.groups)
 
-module NodevaDigitalApp
+module TechDrive
   class Application < Rails::Application
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.1
@@ -33,7 +33,7 @@ module NodevaDigitalApp
     # These settings can be overridden in specific environments using the files
     # in config/environments, which are processed later.
     #
-    # NodevaFormBuilder renders field errors itself, so Rails must not wrap
+    # TechDriveFormBuilder renders field errors itself, so Rails must not wrap
     # invalid fields in div.field_with_errors.
     config.action_view.field_error_proc = ->(html_tag, _instance) { html_tag }
 

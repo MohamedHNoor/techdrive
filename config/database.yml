@@ -22,13 +22,13 @@ default: &default
 
 development:
   <<: *default
-  database: nodeva_digital_app_development
+  database: techdrive_development
 
   # The specified database role being used to connect to PostgreSQL.
   # To create additional roles in PostgreSQL see `$ createuser --help`.
   # When left blank, PostgreSQL will use the default role. This is
   # the same name as the operating system user running Rails.
-  #username: nodeva_digital_app
+  #username: techdrive
 
   # The password associated with the PostgreSQL role (username).
   #password:
@@ -56,7 +56,7 @@ development:
 # Do not set this db to the same as development or production.
 test:
   <<: *default
-  database: nodeva_digital_app_test
+  database: techdrive_test
 
 # As with config/credentials.yml, you never want to store sensitive information,
 # like your database password, in your source code. If your source code is
@@ -87,18 +87,18 @@ test:
 production:
   primary: &primary_production
     <<: *default
-    database: nodeva_digital_app_production
-    username: nodeva_digital_app
-    password: <%= ENV["NODEVA_DIGITAL_APP_DATABASE_PASSWORD"] %>
+    database: techdrive_production
+    username: techdrive
+    password: <%= ENV["TECHDRIVE_DATABASE_PASSWORD"] %>
   cache:
     <<: *primary_production
-    database: nodeva_digital_app_production_cache
+    database: techdrive_production_cache
     migrations_paths: db/cache_migrate
   queue:
     <<: *primary_production
-    database: nodeva_digital_app_production_queue
+    database: techdrive_production_queue
     migrations_paths: db/queue_migrate
   cable:
     <<: *primary_production
-    database: nodeva_digital_app_production_cable
+    database: techdrive_production_cable
     migrations_paths: db/cable_migrate
