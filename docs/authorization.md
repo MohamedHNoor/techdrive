@@ -92,7 +92,8 @@ contact, `Ap` = approver. Blank means no access.
 | Dashboard | full | own workload, assigned projects and leads |
 | Staff accounts and permissions | manage | |
 | Agency settings (`Admin::SettingsPolicy`, `/admin/settings`) | manage | |
-| Audit log, email log, webhook log, jobs | read | |
+| Email log (`Admin::EmailDeliveryPolicy`, `/admin/email-deliveries`) | read | |
+| Audit log, webhook log, jobs | read | |
 | Leads: list/show | all | assigned to them; all with `can_manage_leads` |
 | Leads: edit, stage change, notes, follow-ups | all | assigned to them; all with `can_manage_leads` |
 | Leads: assign | yes | `can_manage_leads` |

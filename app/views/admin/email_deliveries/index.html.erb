@@ -1,0 +1,60 @@
+<% content_for :title, "Email log · TechDrive" %>
+<% content_for :page_title, "Email log" %>
+
+<div class="grid max-w-4xl gap-6">
+  <div>
+    <h1 class="font-heading text-3xl font-semibold">Email log</h1>
+    <p class="mt-1 text-sm text-base-content/70">Every email about an enquiry, newest first.</p>
+  </div>
+
+  <% if @deliveries.any? %>
+    <%# One card per email (docs/design-system.md §7.1). Links read only record_type and record_id, so no row loads its record. %>
+    <ul class="grid gap-3" aria-label="Emails">
+      <% @deliveries.each do |delivery| %>
+        <li class="rounded-box border border-base-content/10 bg-(--app-surface) p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-semibold"><%= delivery.display_name %></h2>
+            <%= status_badge(delivery.status) %>
+          </div>
+          <dl class="mt-2 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <dt class="text-base-content/70">To</dt>
+              <dd class="break-all"><%= delivery.recipient %></dd>
+            </div>
+            <div>
+              <dt class="text-base-content/70">Queued</dt>
+              <dd><time datetime="<%= delivery.created_at.iso8601 %>"><%= l(delivery.created_at, format: :long) %></time></dd>
+            </div>
+            <% finished_label, finished_at = delivery.failed? ? [ "Failed", delivery.failed_at ] : [ "Sent", delivery.sent_at ] %>
+            <div>
+              <dt class="text-base-content/70"><%= finished_label %></dt>
+              <dd>
+                <% if finished_at %>
+                  <time datetime="<%= finished_at.iso8601 %>"><%= l(finished_at, format: :long) %></time>
+                <% else %>
+                  Not yet
+                <% end %>
+              </dd>
+            </div>
+            <div>
+              <dt class="text-base-content/70">Attempts</dt>
+              <dd><%= delivery.attempts %></dd>
+            </div>
+            <% if delivery.error_class %>
+              <div class="sm:col-span-2 lg:col-span-4">
+                <dt class="text-base-content/70"><%= delivery.failed? ? "Error" : "Last error" %></dt>
+                <dd class="break-words"><%= delivery.error_class %>: <%= delivery.error_message %></dd>
+              </div>
+            <% end %>
+          </dl>
+          <% if delivery.record_type == "Lead" %>
+            <%= link_to "View enquiry", admin_enquiry_path(delivery.record_id), class: "link mt-3 inline-block text-sm" %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <%= render "components/empty_state", icon: "doc", title: "No emails yet",
+               message: "Emails about enquiries will appear here once they are queued." %>
+  <% end %>
+</div>

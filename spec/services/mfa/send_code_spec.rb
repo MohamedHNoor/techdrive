@@ -27,6 +27,19 @@ RSpec.describe Mfa::SendCode do
     expect(audit.metadata.to_json).not_to include(sent_code, session.reload.mfa_code_digest)
   end
 
+  it "keeps the code out of a debug log (F-18)" do
+    io = StringIO.new
+    original = ActionMailer::Base.logger
+    ActionMailer::Base.logger = ActiveSupport::BroadcastLogger.new(ActiveSupport::Logger.new(io, level: :debug))
+
+    described_class.call(session)
+
+    expect(sent_code).to match(/\A\d{6}\z/)
+    expect(io.string).not_to include(sent_code)
+  ensure
+    ActionMailer::Base.logger = original
+  end
+
   it "replaces the previous code and resets the attempts" do
     allow(SecureRandom).to receive(:random_number).with(1_000_000).and_return(111_111, 222_222)
     described_class.call(session)

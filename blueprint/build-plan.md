@@ -31,9 +31,9 @@ Do not renumber completed features; their archived specs refer to those IDs.
 - [x] 11. **Pages, sections and navigation** - editable pages and homepage sections, header and footer links [P2-06, P2-07]
 - [x] 12. **Services** - admin-managed services with images and SEO, public index and detail [P2-08]
 - [x] 15. **Sitemap** - `sitemap.xml` listing the public pages, and a Sitemap line in `robots.txt` [P2-18 part]
-- [ ] 16. **Enquiry form and email pipeline** - `/contact` page with a spam-protected enquiry form stored as a lead ("Start a project" and the header Contact link go there, and it joins the sitemap), Resend setup, acknowledgement and admin emails, delivery log, admin enquiry list [P2-14 to P2-17, P2-20]
+- [x] 16. **Enquiry form and email pipeline** - `/contact` page with a spam-protected enquiry form stored as a lead ("Start a project" and the header Contact link go there, and it joins the sitemap), Resend setup, acknowledgement and admin emails, delivery log, admin enquiry list [P2-14 to P2-17, P2-20]
   - [x] 16a. **Contact page, enquiry form and enquiry list** - `/contact` page with a spam-protected enquiry form (honeypot, timing check, rate limit, consent, country, service and timeline; no budget field, owner decision 2026-12-07) stored as a lead, a thank-you page, "Start a project" and the header Contact link go there, `/contact` joins the sitemap, read-only admin enquiry list and detail, axe helper and enquiry journey system spec [P2-14, P2-17 part, P2-20]
-  - [ ] 16b. **Enquiry emails and delivery log** - Resend setup, `email_deliveries` with delivery tracking, acknowledgement and new-enquiry emails with HTML and text parts, retry and failure handling, admin-only email delivery log [P2-15, P2-16, P2-17 part]
+  - [x] 16b. **Enquiry emails and delivery log** - Resend setup, `email_deliveries` with delivery tracking, acknowledgement and new-enquiry emails with HTML and text parts, retry and failure handling, admin-only email delivery log [P2-15, P2-16, P2-17 part]
 
 Features 13 (Portfolio and case studies) and 14 (Testimonials and FAQs) were
 dropped on 2026-12-07. The V2 redesign removed the website content screens and

@@ -1,0 +1,14 @@
+<%# Everything the visitor wrote is escaped text; the description keeps its line breaks through CSS, never HTML. %>
+<p>A new enquiry came in through the website on <%= l(@lead.created_at, format: :long) %>.</p>
+
+<p style="margin: 0;"><strong>Name:</strong> <%= @lead.contact_name %></p>
+<p style="margin: 0;"><strong>Email:</strong> <%= mail_to @lead.email %></p>
+<p style="margin: 0;"><strong>Company:</strong> <%= @lead.company_name.presence || "Not given" %></p>
+<p style="margin: 0;"><strong>Country:</strong> <%= @lead.country_name %></p>
+<p style="margin: 0;"><strong>Service:</strong> <%= @lead.service_label %></p>
+<p style="margin: 0 0 16px;"><strong>Timeline:</strong> <%= @lead.timeline_label %></p>
+
+<p style="margin: 0;"><strong>Project description</strong></p>
+<p style="margin: 0 0 24px; white-space: pre-line;"><%= @lead.description %></p>
+
+<p><%= link_to "Open the enquiry", admin_enquiry_url(@lead) %></p>

@@ -89,6 +89,47 @@ RSpec.describe "Enquiries", type: :request do
       expect(response.body).to include("We read every enquiry and will reply by email.")
     end
 
+    it "queues the acknowledgement and the agency notification for the stored enquiry" do
+      expect { submit }.to have_enqueued_mail(EnquiryMailer, :acknowledgement).and have_enqueued_mail(EnquiryMailer, :new_lead_notification)
+
+      expect(EmailDelivery.where(record: Lead.last).pluck(:action, :recipient, :status)).to contain_exactly(
+        [ "acknowledgement", "jordan@example.test", "queued" ], [ "new_lead_notification", "admin@example.test", "queued" ])
+      expect(response).to redirect_to(contact_thanks_path)
+    end
+
+    it "still thanks the visitor and keeps the enquiry when the emails cannot be queued" do
+      allow_any_instance_of(EmailDeliveryJob).to receive(:enqueue)
+        .and_raise(SolidQueue::Job::EnqueueError, "ActiveRecord::ConnectionNotEstablished: the queue database is down")
+      allow(Rails.error).to receive(:report).and_call_original
+
+      expect { submit }.to change(Lead, :count).by(1)
+
+      expect(response).to redirect_to(contact_thanks_path)
+      expect(EmailDelivery.where(record: Lead.last).pluck(:status, :error_class)).to eq([ %w[ failed SolidQueue::Job::EnqueueError ] ] * 2)
+      expect(Rails.error).to have_received(:report).with(instance_of(SolidQueue::Job::EnqueueError)).twice
+    end
+
+    it "logs the emails as failed when the queue refuses them without raising" do
+      allow_any_instance_of(EmailDeliveryJob).to receive(:enqueue).and_return(false)
+
+      submit
+
+      expect(response).to redirect_to(contact_thanks_path)
+      expect(EmailDelivery.pluck(:status, :error_class, :error_message)).to eq(
+        [ [ "failed", "ActiveJob::EnqueueError", "The delivery job was not enqueued" ] ] * 2)
+    end
+
+    it "sends no email for an enquiry it does not store" do
+      invalid = answers.merge(description: "")
+      expect { submit(lead: invalid) }.not_to have_enqueued_mail
+      expect { submit(lead: answers.merge(consent: "0")) }.not_to have_enqueued_mail
+      expect { submit(website: "https://spam.example") }.not_to have_enqueued_mail
+      expect { submit(token: "forged") }.not_to have_enqueued_mail
+      expect { submit(token: form_token(1.second.ago)) }.not_to have_enqueued_mail
+
+      expect(EmailDelivery.count).to eq(0)
+    end
+
     it "keeps only the first 1,000 characters of the user agent" do
       submit(user_agent: "a" * 1_200)
 
@@ -200,6 +241,7 @@ RSpec.describe "Enquiries", type: :request do
           expect { submit }.not_to change(Lead, :count)
 
           expect(response).to have_http_status(:too_many_requests)
+          expect(EmailDelivery.count).to eq(0)
           expect(html.at("[role=alert]").text.squish).to include(
             "You've sent several enquiries in a short time. Please try again later, or email info@techdrive.dev.")
           expect(html.at("#lead_contact_name")["value"]).to eq("Jordan Lee")

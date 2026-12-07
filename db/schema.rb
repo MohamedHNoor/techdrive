@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_020000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_063738) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -85,6 +85,30 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_020000) do
     t.check_constraint "country::text ~ '^[A-Z]{2}$'::text", name: "client_organizations_country_check"
     t.check_constraint "default_currency::text = ANY (ARRAY['NZD'::character varying, 'USD'::character varying]::text[])", name: "client_organizations_default_currency_check"
     t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'inactive'::character varying, 'archived'::character varying]::text[])", name: "client_organizations_status_check"
+  end
+
+  create_table "email_deliveries", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "mailer", null: false
+    t.string "action", null: false
+    t.string "recipient", null: false
+    t.string "subject"
+    t.string "record_type"
+    t.uuid "record_id"
+    t.string "status", default: "queued", null: false
+    t.string "provider_message_id"
+    t.integer "attempts", default: 0, null: false
+    t.datetime "sent_at"
+    t.datetime "delivered_at"
+    t.datetime "failed_at"
+    t.string "error_class"
+    t.string "error_message"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["provider_message_id"], name: "index_email_deliveries_on_provider_message_id", unique: true, where: "(provider_message_id IS NOT NULL)"
+    t.index ["record_type", "record_id"], name: "index_email_deliveries_on_record"
+    t.index ["status", "created_at"], name: "index_email_deliveries_on_status_and_created_at"
+    t.check_constraint "attempts >= 0", name: "email_deliveries_attempts_check"
+    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying, 'sent'::character varying, 'delivered'::character varying, 'bounced'::character varying, 'complained'::character varying, 'failed'::character varying]::text[])", name: "email_deliveries_status_check"
   end
 
   create_table "faqs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|

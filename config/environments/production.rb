@@ -12,6 +12,15 @@ if ENV["MAIL_FROM"].blank? && ENV["SECRET_KEY_BASE_DUMMY"].blank?
   raise "MAIL_FROM must be set in production (an address on the verified sending domain)"
 end
 
+# Resend delivers every email, and new enquiries notify the agency inbox
+# (docs/integrations.md §1 and §3).
+if ENV["RESEND_API_KEY"].blank? && ENV["SECRET_KEY_BASE_DUMMY"].blank?
+  raise "RESEND_API_KEY must be set in production (the Resend API key for sending email)"
+end
+if ENV["ADMIN_NOTIFICATION_EMAIL"].blank? && ENV["SECRET_KEY_BASE_DUMMY"].blank?
+  raise "ADMIN_NOTIFICATION_EMAIL must be set in production (the agency inbox for new enquiries)"
+end
+
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
 
@@ -71,6 +80,9 @@ Rails.application.configure do
 
   # Set host to be used by links generated in mailer templates.
   config.action_mailer.default_url_options = { host: app_host, protocol: "https" }
+
+  # Deliver through Resend (config/initializers/resend.rb sets the key).
+  config.action_mailer.delivery_method = :resend
 
   # Specify outgoing SMTP server. Remember to add smtp/* credentials via bin/rails credentials:edit.
   # config.action_mailer.smtp_settings = {

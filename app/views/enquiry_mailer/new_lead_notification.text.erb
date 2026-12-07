@@ -1,0 +1,13 @@
+A new enquiry came in through the website on <%= l(@lead.created_at, format: :long) %>.
+
+Name: <%= @lead.contact_name %>
+Email: <%= @lead.email %>
+Company: <%= @lead.company_name.presence || "Not given" %>
+Country: <%= @lead.country_name %>
+Service: <%= @lead.service_label %>
+Timeline: <%= @lead.timeline_label %>
+
+Project description:
+<%= @lead.description %>
+
+Open the enquiry: <%= admin_enquiry_url(@lead) %>

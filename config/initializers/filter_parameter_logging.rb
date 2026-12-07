@@ -8,6 +8,7 @@ Rails.application.config.filter_parameters += [
   # The emailed administrator sign-in code (ADR-010). Exact match, so names
   # that merely contain "code" are still logged.
   /\Acode\z/,
-  # An enquiry's sender and message (personal data, PRD §21).
-  :contact_name, :description
+  # An enquiry's sender and message (personal data, PRD §21), and the address
+  # an email went to.
+  :contact_name, :description, :recipient
 ]

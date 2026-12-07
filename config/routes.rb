@@ -54,6 +54,7 @@ Rails.application.routes.draw do
 
     resource :settings, only: %i[ show update ]
     resources :enquiries, only: %i[ index show ]
+    resources :email_deliveries, path: "email-deliveries", only: :index
   end
 
   namespace :client, path: "portal" do

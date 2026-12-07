@@ -2,11 +2,11 @@ require "rails_helper"
 
 RSpec.describe StatusBadgeHelper, type: :helper do
   {
-    "badge-ghost" => %w[ draft pending todo new ],
+    "badge-ghost" => %w[ draft pending todo new queued ],
     "badge-info" => %w[ in_progress contacted sent under_review planning ],
     "badge-warning" => %w[ submitted awaiting_client awaiting_approval changes_requested overdue blocked on_hold quoted ],
-    "badge-success" => %w[ approved completed paid accepted won active ],
-    "badge-error" => %w[ rejected lost failed voided cancelled ],
+    "badge-success" => %w[ approved completed paid accepted won active delivered ],
+    "badge-error" => %w[ rejected lost failed voided cancelled bounced complained ],
     "badge-outline badge-info" => %w[ partially_paid partially_refunded ]
   }.each do |css, statuses|
     statuses.each do |status|
@@ -14,6 +14,10 @@ RSpec.describe StatusBadgeHelper, type: :helper do
         expect(helper.status_badge_class(status)).to eq(css)
       end
     end
+  end
+
+  it "maps every email delivery status" do
+    EmailDelivery::STATUSES.each { |status| expect { helper.status_badge_class(status) }.not_to raise_error }
   end
 
   it "accepts symbols" do

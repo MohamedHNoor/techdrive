@@ -79,7 +79,7 @@ RSpec.describe "Admin dashboard", type: :request do
 
       expect(sidebar_items).to eq([ [ "a", "Dashboard" ], [ "span", "Delivery board Soon" ], [ "a", "Enquiries" ],
                                     [ "span", "Projects Soon" ], [ "span", "Clients Soon" ], [ "span", "Time and reports Soon" ],
-                                    [ "a", "Team" ], [ "a", "Settings" ] ])
+                                    [ "a", "Team" ], [ "a", "Email log" ], [ "a", "Settings" ] ])
       expect(Nokogiri::HTML(response.body).css("#app-sidebar nav span.is-soon").map { it["title"] })
         .to all(end_with("(coming soon)"))
     end

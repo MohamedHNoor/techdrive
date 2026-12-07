@@ -82,3 +82,6 @@ end
 
 # Authorization policies, default deny [https://github.com/varvet/pundit]
 gem "pundit", "~> 2.5"
+
+# Email delivery through Resend, as the production Action Mailer delivery method (ADR-018) [https://github.com/resend/resend-ruby]
+gem "resend", "~> 1.22"

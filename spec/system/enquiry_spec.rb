@@ -2,7 +2,9 @@ require "rails_helper"
 
 # The enquiry journey (P2-20), with axe on every page the visitor sees.
 RSpec.describe "Enquiry", type: :system do
-  it "takes a visitor from the home page through the form's errors to the thank-you page and stores the lead" do
+  include ActiveJob::TestHelper
+
+  it "takes a visitor from the home page through the form's errors to the thank-you page, stores the lead and emails about it" do
     create(:service, name: "Business websites", status: "published")
     SiteSetting.instance.update!(contact_email: "info@techdrive.dev")
 
@@ -42,6 +44,17 @@ RSpec.describe "Enquiry", type: :system do
     expect(Lead.sole).to have_attributes(contact_name: "Jordan Lee", email: "jordan@example.test", country: "NZ",
                                          service_label: "Business websites", timeline: "1_3_months", source: "website",
                                          stage: "new", consent_version: Lead::CONSENT_VERSION)
+
+    perform_enqueued_jobs
+    sign_in_through_browser(world.admin)
+    click_link "Email log"
+    expect(page).to have_css("h1", text: "Email log")
+    within("ul[aria-label='Emails']") do
+      expect(page).to have_css("li", count: 2)
+      expect(page).to have_css("li", text: /Enquiry acknowledgement.*Sent.*jordan@example\.test/m)
+      expect(page).to have_css("li", text: /New enquiry notification.*Sent.*admin@example\.test/m)
+    end
+    expect_wcag_clean
   end
 
   it "searches the country list from the keyboard, matching the start of a word first" do

@@ -162,12 +162,20 @@ webhook list.
 ### 3.1 Setup
 
 - Gem `resend`; `config.action_mailer.delivery_method = :resend` in
-  production only; `Resend.api_key = ENV.fetch("RESEND_API_KEY")` in an
-  initializer.
-- Development: `delivery_method = :file` (or `:test`) plus Action Mailer
-  previews in `spec/mailers/previews/`. Real sends from development need an
-  explicit opt-in env var and a test recipient.
-- Test: `:test` delivery.
+  production only; `config/initializers/resend.rb` sets `Resend.api_key` from
+  `RESEND_API_KEY`. Production refuses to boot without `RESEND_API_KEY` or
+  `ADMIN_NOTIFICATION_EMAIL`, like `APP_HOST` and `MAIL_FROM`.
+- Development: `delivery_method = :file` (written to `tmp/mails`) plus Action
+  Mailer previews in `spec/mailers/previews/`. Nothing outside production calls
+  Resend; real sends from development would need an explicit opt-in env var
+  and a test recipient, which no feature has needed yet.
+- Test: `:test` delivery. Specs that exercise the `:resend` path stub
+  `POST https://api.resend.com/emails` with WebMock.
+- Logs: `ApplicationMailer` delivers with the mailer logger silenced below
+  info, so Action Mailer's debug dump of each encoded message (sign-in codes,
+  enquiry details) is never written. In Rails 8.1 that also drops its
+  "Delivered mail" line, which production at info never printed; the delivery
+  log records each send instead. `recipient` is in the parameter filter.
 - DNS (P8 / OD-03): verify the sending domain in Resend; add the SPF and DKIM
   records Resend provides; publish DMARC starting at `p=none` with reporting,
   moving to `quarantine` after monitoring.
@@ -181,13 +189,39 @@ class ApplicationMailer < ActionMailer::Base
 end
 ```
 
-- Mail is always sent with `deliver_later` (Solid Queue `mailers` queue).
-- An `EmailDelivery` row (status `queued`) is created when mail is enqueued,
-  through a small concern on mailers that accepts the business `record`.
-- An Action Mailer `after_deliver` callback marks the row `sent` and stores
-  the Resend email ID (`provider_message_id`) from the delivery response.
-- Delivery jobs retry on network errors (`retry_on` with polynomial backoff,
-  5 attempts); final failure marks the row `failed` with the error class.
+- Tracked mail uses the `TracksDelivery` concern
+  (`app/mailers/concerns/tracks_delivery.rb`). Today only `EnquiryMailer`
+  includes it; the password reset, invitation and MFA emails are not tracked.
+- `Mailer.deliver_tracked_later(action, to:, record:)` creates the
+  `EmailDelivery` row (status `queued`) and then enqueues the mail with
+  `deliver_later`, passing only the row, so job arguments and their log lines
+  hold no personal data. It is called after the business record is saved,
+  never inside a transaction. If the queue cannot take the job
+  (`SolidQueue::Job::EnqueueError`, or `ActiveJob::EnqueueError` when
+  `deliver_later` returns false), the row is marked `failed`, the error is
+  reported, and the caller carries on: the stored record is never lost.
+- The mailer action builds the message only while its row is `queued`, so a
+  re-run job sends nothing for a `sent` or `failed` row. Each message carries
+  the Resend idempotency key `email-delivery/<row id>`, so a retry after a
+  timeout that Resend did accept cannot send twice.
+- An `around_deliver` callback counts each attempt, records the error class
+  and message of a failed attempt, and on success marks the row `sent` with
+  `sent_at`, `subject` and the Resend email ID (`provider_message_id`, which
+  the gem sets as the message's `message_id`; other delivery methods leave it
+  empty).
+- `EmailDeliveryJob` (the concern's `delivery_job`) retries network errors
+  (`Net::OpenTimeout`, `Net::ReadTimeout`, `Net::WriteTimeout`, `EOFError`,
+  `Errno::ECONNREFUSED`, `Errno::ECONNRESET`, `Errno::ETIMEDOUT`,
+  `Errno::EHOSTUNREACH`, `Errno::ENETUNREACH`, `Errno::EPIPE`, `SocketError`,
+  `OpenSSL::SSL::SSLError`), Resend's 429 and its 5xx answers (`Resend::Error::ServerError`) with
+  polynomial backoff, 5 attempts in all. Resend's 400, 401, 404 and 422
+  answers, other 4xx answers, a missing API key and any other error fail at
+  once. A final failure marks the row `failed` with `failed_at`, the error
+  class and its message (cut to 1,000 characters), and reports the error. A
+  job whose row was deleted is discarded.
+- Mail runs on the default queue; `config/queue.yml` works every queue.
+- Administrators read the rows at `/admin/email-deliveries`
+  (`Admin::EmailDeliveryPolicy`).
 - Optional (P8): a Resend webhook endpoint (`/webhooks/resend`, signature
   verified) updates `delivered`, `bounced` and `complained`.
 
@@ -273,7 +307,7 @@ public_s3:      { service: S3, bucket: <%= ENV["STORAGE_PUBLIC_BUCKET"] %>, publ
 | Queue | Jobs | Notes |
 |---|---|---|
 | `critical` | `StripeEventJob` | highest priority, low latency |
-| `mailers` | Action Mailer delivery jobs | |
+| `mailers` | Action Mailer delivery jobs | planned; until `critical` needs its own worker, mail runs on `default` |
 | `default` | notifications, PDFs, broadcasts | |
 | `low` | reconciliation, reminders, exports | |
 
