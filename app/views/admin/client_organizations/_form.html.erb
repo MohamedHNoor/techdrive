@@ -1,0 +1,45 @@
+<%# Add and edit form. Status shows on edit only, and not for an archived organisation, which changes
+    status through Restore. The checks are the server's, so fields carry aria-required, not required. %>
+<%# locals: (organization:) -%>
+<%= form_with model: [ :admin, organization ], class: "grid gap-4" do |form| %>
+  <%= form.error_summary %>
+  <%= form.text_field :name, label: "Organisation name", maxlength: 150, autocomplete: "off", aria: { required: true } %>
+
+  <div class="grid gap-4 sm:grid-cols-2">
+    <%# The native select, which the searchable-select controller turns into a list with a search box;
+        without JavaScript it stays a plain select. %>
+    <div data-controller="searchable-select" data-searchable-select-search-value="Search countries"
+         data-searchable-select-empty-value="No country matches">
+      <%= form.select :country, Country.options, { prompt: "Choose a country", label: "Country" },
+                      { aria: { required: true },
+                        data: { searchable_select_target: "select", action: "change->searchable-select#sync" } } %>
+    </div>
+    <%= form.select :default_currency, %w[ NZD USD ],
+                    { include_blank: ("Based on country" if organization.new_record?), label: "Default currency",
+                      hint: "New Zealand clients default to NZD, everyone else to USD." } %>
+  </div>
+
+  <% if organization.persisted? && organization.status_in_database != "archived" %>
+    <%= form.select :status, [ [ "Active", "active" ], [ "Inactive", "inactive" ] ], { label: "Status" } %>
+  <% end %>
+
+  <div class="grid gap-4 sm:grid-cols-2">
+    <%= form.email_field :billing_email, label: "Billing email", maxlength: 255, autocomplete: "off", spellcheck: false %>
+    <%= form.telephone_field :phone, label: "Phone", autocomplete: "off" %>
+  </div>
+
+  <div class="grid gap-4 sm:grid-cols-2">
+    <%= form.text_field :address_line1, label: "Address line 1", autocomplete: "off" %>
+    <%= form.text_field :address_line2, label: "Address line 2", autocomplete: "off" %>
+    <%= form.text_field :city, label: "City", autocomplete: "off" %>
+    <%= form.text_field :region, label: "Region", autocomplete: "off" %>
+    <%= form.text_field :postal_code, label: "Postcode", autocomplete: "off" %>
+    <%= form.text_field :tax_identifier, label: "Tax identifier", hint: "For example an NZBN or VAT number", autocomplete: "off" %>
+  </div>
+
+  <%= form.text_area :notes, label: "Internal notes", hint: "Only TechDrive staff see these.", rows: 5, maxlength: 5_000 %>
+
+  <div>
+    <%= render "components/button", label: organization.new_record? ? "Add client" : "Save changes", type: "submit" %>
+  </div>
+<% end %>

@@ -55,6 +55,13 @@ Rails.application.routes.draw do
     resource :settings, only: %i[ show update ]
     resources :enquiries, only: %i[ index show ]
     resources :email_deliveries, path: "email-deliveries", only: :index
+
+    resources :client_organizations, path: "clients", only: %i[ index new create show edit update ] do
+      scope module: :client_organizations do
+        resource :archive, only: %i[ create destroy ]
+        resources :contacts, only: :index
+      end
+    end
   end
 
   namespace :client, path: "portal" do

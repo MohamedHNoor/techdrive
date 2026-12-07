@@ -118,9 +118,11 @@ Index: `(user_id, last_active_at)`.
 | address_line1, address_line2, city, region, postal_code | string | P3 |
 | tax_identifier | string | P3 (for example NZBN or VAT number) |
 | notes | text | P3; internal only |
-| archived_at | timestamptz | P3 |
+| archived_at | timestamptz | P3; set exactly when `status` is `archived` |
 
-Index: `lower(name)`, `status`.
+Index: `lower(name)`, `status`. Check `client_organizations_archived_check`:
+`(status = 'archived') = (archived_at IS NOT NULL)`. Only archive and restore
+(feature 17a) move a record into or out of `archived`; records are never deleted.
 
 ### organization_memberships (P1 minimal, P3 complete)
 | Column | Type | Rules |
@@ -133,7 +135,7 @@ Index: `lower(name)`, `status`.
 | invited_by_id | uuid | FK -> users; P3 |
 | deactivated_at | timestamptz | |
 
-Index: U `(user_id, client_organization_id)`; `(client_organization_id, role)`.
+Index: U `(user_id, client_organization_id)`; `(client_organization_id, role)`; `invited_by_id`.
 
 ### audit_logs (append-only, P1)
 | Column | Type | Rules |

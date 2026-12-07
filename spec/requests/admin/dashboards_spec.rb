@@ -32,7 +32,7 @@ RSpec.describe "Admin dashboard", type: :request do
     client = create(:user, :client)
     create(:organization_membership, user: create(:user), client_organization: client.organization_memberships.first.client_organization)
     create(:user, :client).organization_memberships.first.update!(deactivated_at: Time.current)
-    create(:client_organization, status: "archived")
+    create(:client_organization, :archived)
     sign_in_as(admin)
 
     get admin_root_path
@@ -78,7 +78,7 @@ RSpec.describe "Admin dashboard", type: :request do
       get admin_root_path
 
       expect(sidebar_items).to eq([ [ "a", "Dashboard" ], [ "span", "Delivery board Soon" ], [ "a", "Enquiries" ],
-                                    [ "span", "Projects Soon" ], [ "span", "Clients Soon" ], [ "span", "Time and reports Soon" ],
+                                    [ "span", "Projects Soon" ], [ "a", "Clients" ], [ "span", "Time and reports Soon" ],
                                     [ "a", "Team" ], [ "a", "Email log" ], [ "a", "Settings" ] ])
       expect(Nokogiri::HTML(response.body).css("#app-sidebar nav span.is-soon").map { it["title"] })
         .to all(end_with("(coming soon)"))
@@ -100,6 +100,16 @@ RSpec.describe "Admin dashboard", type: :request do
       get admin_root_path
 
       expect(sidebar_links).to eq([ "Dashboard" ])
+    end
+
+    it "links Clients for staff who can manage leads, and keeps it dimmed for other staff" do
+      sign_in_as(world.staff_leads)
+      get admin_root_path
+      expect(sidebar_links).to eq([ "Dashboard", "Enquiries", "Clients" ])
+
+      sign_in_as(world.staff_sam)
+      get admin_root_path
+      expect(sidebar_items).to include([ "span", "Clients Soon" ])
     end
 
     it "highlights the current section" do

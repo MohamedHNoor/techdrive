@@ -1,0 +1,16 @@
+<%# The saved name, so a refused edit never shows a blank or rejected name in the title or trail. %>
+<% name = @organization.name_in_database %>
+<% content_for :title, "Edit #{name} · Clients · TechDrive" %>
+<% content_for :page_title, "Clients" %>
+
+<div class="grid max-w-2xl gap-6">
+  <div>
+    <%= render "components/breadcrumbs",
+               items: [ [ "Clients", admin_client_organizations_path ], [ name, admin_client_organization_path(@organization) ], [ "Edit", nil ] ] %>
+    <h1 class="break-words font-heading text-3xl font-semibold">Edit <%= name %></h1>
+  </div>
+
+  <%= render "components/card" do %>
+    <%= render "form", organization: @organization %>
+  <% end %>
+</div>

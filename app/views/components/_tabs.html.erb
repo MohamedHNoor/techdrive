@@ -1,0 +1,15 @@
+<%# Tabs as links (docs/design-system.md §7): each tab is its own page, so they sit in a labelled nav and
+    the current one carries aria-current="page"; they work without JavaScript. This is not the ARIA tab
+    pattern, which needs panels and arrow-key handling. `items` are [label, href] pairs. %>
+<%# locals: (label:, items:, current:) -%>
+<%= tag.nav aria: { label: label } do %>
+  <div class="tabs tabs-border">
+    <% items.each do |item_label, href| %>
+      <% if item_label == current %>
+        <%= link_to item_label, href, class: "tab tab-active", aria: { current: "page" } %>
+      <% else %>
+        <%= link_to item_label, href, class: "tab" %>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

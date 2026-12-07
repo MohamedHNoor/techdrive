@@ -99,8 +99,8 @@ contact, `Ap` = approver. Blank means no access.
 | Leads: assign | yes | `can_manage_leads` |
 | Lead conversion | yes | `can_manage_leads` |
 | Proposals: create, edit draft, issue | yes | `can_manage_leads` |
-| Client organisations: list/show | all | organisations of their projects; all with `can_manage_leads` |
-| Client organisations: create/edit, invite users | yes | `can_manage_leads` |
+| Client organisations: list/show (`Admin::ClientOrganizationPolicy`, `/admin/clients`, with its Profile and Contacts tabs) | all | all with `can_manage_leads`; organisations of their projects once projects exist (24) |
+| Client organisations: create/edit, archive/restore, invite users (17b) | yes | `can_manage_leads` |
 | Projects: list/show | all | `Sp` |
 | Projects: create, assign staff, change billing terms | yes | |
 | Projects: edit details, status, progress | yes | `PM` |

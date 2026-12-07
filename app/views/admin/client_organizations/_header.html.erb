@@ -1,0 +1,29 @@
+<%# The overview header shared by the Profile and Contacts tabs. %>
+<%# locals: (organization:, current:) -%>
+<div class="grid gap-4">
+  <div>
+    <%= render "components/breadcrumbs", items: [ [ "Clients", admin_client_organizations_path ], [ organization.name, nil ] ] %>
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div class="flex min-w-0 flex-wrap items-center gap-3">
+        <h1 class="break-words font-heading text-3xl font-semibold"><%= organization.name %></h1>
+        <%= status_badge organization.status %>
+      </div>
+      <% if policy([ :admin, organization ]).update? %>
+        <div class="flex flex-wrap gap-2">
+          <%= render "components/button", label: "Edit", href: edit_admin_client_organization_path(organization), variant: "outline" %>
+          <% if organization.archived? %>
+            <%= button_to "Restore", admin_client_organization_archive_path(organization), method: :delete, class: "btn btn-outline" %>
+          <% else %>
+            <%= button_to "Archive", admin_client_organization_archive_path(organization), class: "btn btn-outline",
+                          form: { data: { turbo_confirm: "Archive #{organization.name}? It moves to the archived list. " \
+                                                          "Its contacts can still sign in to the portal." } } %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <%= render "components/tabs", label: "Client sections", current: current,
+             items: [ [ "Profile", admin_client_organization_path(organization) ],
+                      [ "Contacts", admin_client_organization_contacts_path(organization) ] ] %>
+</div>

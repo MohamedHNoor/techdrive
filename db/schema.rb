@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_063738) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_074049) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -80,8 +80,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_063738) do
     t.string "status", default: "active", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "billing_email"
+    t.string "phone"
+    t.string "address_line1"
+    t.string "address_line2"
+    t.string "city"
+    t.string "region"
+    t.string "postal_code"
+    t.string "tax_identifier"
+    t.text "notes"
+    t.datetime "archived_at"
     t.index "lower((name)::text)", name: "index_client_organizations_on_lower_name"
     t.index ["status"], name: "index_client_organizations_on_status"
+    t.check_constraint "(status::text = 'archived'::text) = (archived_at IS NOT NULL)", name: "client_organizations_archived_check"
     t.check_constraint "country::text ~ '^[A-Z]{2}$'::text", name: "client_organizations_country_check"
     t.check_constraint "default_currency::text = ANY (ARRAY['NZD'::character varying, 'USD'::character varying]::text[])", name: "client_organizations_default_currency_check"
     t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'inactive'::character varying, 'archived'::character varying]::text[])", name: "client_organizations_status_check"
@@ -182,7 +193,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_063738) do
     t.datetime "deactivated_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.uuid "invited_by_id"
     t.index ["client_organization_id", "role"], name: "idx_on_client_organization_id_role_873c5d4191"
+    t.index ["invited_by_id"], name: "index_organization_memberships_on_invited_by_id"
     t.index ["user_id", "client_organization_id"], name: "idx_on_user_id_client_organization_id_6c363ad9b0", unique: true
     t.check_constraint "role::text = ANY (ARRAY['owner'::character varying, 'collaborator'::character varying]::text[])", name: "organization_memberships_role_check"
   end
@@ -312,6 +325,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_063738) do
   add_foreign_key "media_assets", "users", column: "uploaded_by_id", on_delete: :restrict
   add_foreign_key "organization_memberships", "client_organizations"
   add_foreign_key "organization_memberships", "users"
+  add_foreign_key "organization_memberships", "users", column: "invited_by_id"
   add_foreign_key "page_sections", "media_assets", on_delete: :restrict
   add_foreign_key "page_sections", "pages", on_delete: :cascade
   add_foreign_key "sessions", "users", on_delete: :cascade

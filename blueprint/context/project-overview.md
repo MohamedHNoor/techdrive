@@ -1,6 +1,6 @@
 # TechDrive - Project Overview
 
-<!-- blueprint:source-hash 547248e87c7ff7989435b1686dc68dd8ad0873e0f8171ccd345f17b78ae4b2a4 -->
+<!-- blueprint:source-hash 77837b682740f15bd136d03fd8f087fb08c41946841673e405c982509a9ce5c5 -->
 
 > One Rails 8.1 app that runs the TechDrive agency (techdrive.dev) end to end: public site, CRM and proposals, project delivery, client portal, billing and reports. Detailed references live in `docs/` (PRD, architecture, schema, authorization, design system, integrations, testing, deployment, decisions).
 
@@ -61,7 +61,7 @@ Build order from `build-plan.md`. Headline: the full agency lifecycle, with bill
 The public site is a fixed home page plus contact, privacy and terms. Content data changes through the content script (`db/content/populate.rb`) and migrations; the admin content screens and public service pages built in 10-12 were removed by owner decision on 2026-12-05. Features 13 (portfolio) and 14 (testimonials and FAQs) were dropped on 2026-12-07 until real content exists; their numbers are not reused.
 
 **Phase 3 - CRM and proposals**
-17. **Client organisations and invitations** - organisations, contacts, portal invitations.
+17. **Client organisations and invitations** - organisations, contacts, portal invitations. Split: 17a organisation records and admin screens (table and tabs components); 17b contacts and portal invitations. P3-01 groundwork moves to first use: Pagy, pagination and timeline to 18; amount and `money` to 21.
 18. **Lead management** - list, search, detail, timeline, notes.
 19. **Pipeline, assignment and notifications** - Kanban, assignment, live notifications.
 20. **Follow-ups and reminders** - per-lead follow-ups with reminder emails.

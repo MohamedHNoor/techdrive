@@ -1,0 +1,13 @@
+<% content_for :title, "Add client · Clients · TechDrive" %>
+<% content_for :page_title, "Clients" %>
+
+<div class="grid max-w-2xl gap-6">
+  <div>
+    <%= render "components/breadcrumbs", items: [ [ "Clients", admin_client_organizations_path ], [ "Add client", nil ] ] %>
+    <h1 class="font-heading text-3xl font-semibold">Add client</h1>
+  </div>
+
+  <%= render "components/card" do %>
+    <%= render "form", organization: @organization %>
+  <% end %>
+</div>

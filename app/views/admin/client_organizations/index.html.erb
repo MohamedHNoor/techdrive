@@ -1,0 +1,31 @@
+<% content_for :title, "Clients · TechDrive" %>
+<% content_for :page_title, "Clients" %>
+
+<div class="grid max-w-5xl gap-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h1 class="font-heading text-3xl font-semibold">Clients</h1>
+    <% if policy([ :admin, ClientOrganization ]).create? %>
+      <%= render "components/button", label: "Add client", href: new_admin_client_organization_path %>
+    <% end %>
+  </div>
+
+  <%= render "components/tabs", label: "Client lists", current: @archived ? "Archived" : "Current",
+             items: [ [ "Current", admin_client_organizations_path ], [ "Archived", admin_client_organizations_path(status: "archived") ] ] %>
+
+  <% if @organizations.any? %>
+    <%= render "components/table", caption: @archived ? "Archived clients" : "Current clients", rows: @organizations,
+               columns: [ { label: "Name", primary: true,
+                            cell: ->(organization) { link_to organization.name, admin_client_organization_path(organization), class: "link link-hover" } },
+                          { label: "Country", cell: ->(organization) { organization.country_name } },
+                          { label: "Currency", cell: ->(organization) { organization.default_currency } },
+                          { label: "Status", cell: ->(organization) { status_badge organization.status } },
+                          { label: "Contacts", cell: ->(organization) { organization.contacts_count } } ] %>
+  <% elsif @archived %>
+    <%= render "components/empty_state", icon: "building", title: "No archived clients",
+               message: "Clients you archive will be listed here." %>
+  <% else %>
+    <%= render "components/empty_state", icon: "building", title: "No clients yet",
+               message: "Add a client organisation to keep its details in one place.",
+               action_label: "Add client", action_path: new_admin_client_organization_path %>
+  <% end %>
+</div>

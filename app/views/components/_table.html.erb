@@ -1,0 +1,51 @@
+<%# Responsive table (docs/design-system.md §7.1): a real table from `md` up and a card list below it, both
+    built from one column definition. Each column is { label:, cell: ->(row) { ... } } and exactly one has
+    `primary: true`; it heads each row and titles each card. A cell returns escaped text or HTML the caller
+    built. Callers pass loaded rows and show the empty state themselves. %>
+<%# locals: (caption:, rows:, columns:) -%>
+<% primaries = columns.select { it[:primary] } %>
+<% raise ArgumentError, "a table needs exactly one primary column" unless primaries.one? %>
+<% primary = primaries.first %>
+<% details = columns.reject { it.equal?(primary) } %>
+<div class="hidden overflow-x-auto rounded-box border border-base-content/10 bg-(--app-surface) md:block">
+  <table class="table">
+    <caption class="sr-only"><%= caption %></caption>
+    <thead>
+      <tr>
+        <% columns.each do |column| %>
+          <th scope="col"><%= column[:label] %></th>
+        <% end %>
+      </tr>
+    </thead>
+    <tbody>
+      <% rows.each do |row| %>
+        <tr>
+          <% columns.each do |column| %>
+            <% if column.equal?(primary) %>
+              <th scope="row" class="break-words"><%= column[:cell].call(row) %></th>
+            <% else %>
+              <td class="break-words"><%= column[:cell].call(row) %></td>
+            <% end %>
+          <% end %>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>
+<%= tag.ul class: "grid gap-3 md:hidden", aria: { label: caption } do %>
+  <% rows.each do |row| %>
+    <li class="rounded-box border border-base-content/10 bg-(--app-surface) p-4">
+      <div class="break-words font-semibold"><%= primary[:cell].call(row) %></div>
+      <% if details.any? %>
+        <dl class="mt-2 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+          <% details.each do |column| %>
+            <div>
+              <dt class="text-base-content/70"><%= column[:label] %></dt>
+              <dd class="break-words"><%= column[:cell].call(row) %></dd>
+            </div>
+          <% end %>
+        </dl>
+      <% end %>
+    </li>
+  <% end %>
+<% end %>

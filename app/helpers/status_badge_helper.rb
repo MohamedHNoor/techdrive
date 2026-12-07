@@ -1,7 +1,7 @@
 module StatusBadgeHelper
   # Status groups from docs/design-system.md §8. Later features add their statuses here.
   STATUS_BADGE_GROUPS = {
-    "badge-ghost" => %w[ draft pending todo new deactivated queued ],
+    "badge-ghost" => %w[ draft pending todo new deactivated queued inactive archived ],
     "badge-info" => %w[ in_progress contacted sent under_review planning invited ],
     "badge-warning" => %w[ submitted awaiting_client awaiting_approval changes_requested overdue blocked on_hold quoted ],
     "badge-success" => %w[ approved completed paid accepted won active published delivered ],

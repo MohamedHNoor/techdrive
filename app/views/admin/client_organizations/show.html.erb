@@ -1,0 +1,46 @@
+<% content_for :title, "#{@organization.name} · Clients · TechDrive" %>
+<% content_for :page_title, "Clients" %>
+
+<%# Every field as escaped text; the notes keep their line breaks through CSS, never HTML. %>
+<div class="grid w-full max-w-3xl gap-6">
+  <%= render "header", organization: @organization, current: "Profile" %>
+
+  <%= render "components/card", title: "Details" do %>
+    <dl class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <dt class="text-sm text-base-content/70">Country</dt>
+        <dd><%= @organization.country_name %></dd>
+      </div>
+      <div>
+        <dt class="text-sm text-base-content/70">Default currency</dt>
+        <dd><%= @organization.default_currency %></dd>
+      </div>
+      <div>
+        <dt class="text-sm text-base-content/70">Billing email</dt>
+        <dd class="break-all"><%= @organization.billing_email ? mail_to(@organization.billing_email, @organization.billing_email, class: "link") : "Not given" %></dd>
+      </div>
+      <div>
+        <dt class="text-sm text-base-content/70">Phone</dt>
+        <dd class="break-words"><%= @organization.phone || "Not given" %></dd>
+      </div>
+      <div>
+        <dt class="text-sm text-base-content/70">Address</dt>
+        <dd class="break-words"><%= organization_address(@organization) || "Not given" %></dd>
+      </div>
+      <div>
+        <dt class="text-sm text-base-content/70">Tax identifier</dt>
+        <dd class="break-words"><%= @organization.tax_identifier || "Not given" %></dd>
+      </div>
+      <% if @organization.archived? %>
+        <div>
+          <dt class="text-sm text-base-content/70">Archived</dt>
+          <dd><time datetime="<%= @organization.archived_at.iso8601 %>"><%= l(@organization.archived_at, format: :long) %></time></dd>
+        </div>
+      <% end %>
+      <div class="sm:col-span-2">
+        <dt class="text-sm text-base-content/70">Internal notes</dt>
+        <dd class="whitespace-pre-line break-words"><%= @organization.notes || "Not given" %></dd>
+      </div>
+    </dl>
+  <% end %>
+</div>

@@ -22,6 +22,13 @@ RSpec.describe OrganizationMembership do
     expect { duplicate.save!(validate: false) }.to raise_error(ActiveRecord::RecordNotUnique)
   end
 
+  it "records who sent the invitation, when known" do
+    expect(create(:organization_membership).invited_by).to be_nil
+
+    inviter = create(:user, :staff)
+    expect(create(:organization_membership, invited_by: inviter).reload.invited_by).to eq(inviter)
+  end
+
   it "lets one user belong to several organisations" do
     existing = create(:organization_membership)
 

@@ -7,7 +7,7 @@
   <% unless content_for?(:sidebar) %>
     <% content_for :sidebar do %>
       <% sections = { "admin/enquiries" => "Enquiries", "admin/staff_members" => "Team", "admin/email_deliveries" => "Email log",
-                      "admin/settings" => "Settings" } %>
+                      "admin/client_organizations" => "Clients", "admin/settings" => "Settings" } %>
       <% current = ("Dashboard" if current_page?(admin_root_path)) || sections.find { |path, _| controller_path.start_with?(path) }&.last %>
       <%# The design's delivery screens are listed, dimmed and tagged "Soon", until they are built. %>
       <%= render "components/sidebar_nav", current: current,
@@ -15,7 +15,7 @@
                                     [ "Delivery board", nil, "board" ],
                                     ([ "Enquiries", admin_enquiries_path, "inbox" ] if Current.user && policy([ :admin, Lead ]).index?),
                                     [ "Projects", nil, "folder" ],
-                                    [ "Clients", nil, "building" ],
+                                    (Current.user && policy([ :admin, ClientOrganization ]).index? ? [ "Clients", admin_client_organizations_path, "building" ] : [ "Clients", nil, "building" ]),
                                     [ "Time and reports", nil, "chart" ],
                                     ([ "Team", admin_staff_members_path, "users" ] if Current.user && policy([ :admin, StaffMembership ]).index?),
                                     ([ "Email log", admin_email_deliveries_path, "doc" ] if Current.user && policy([ :admin, EmailDelivery ]).index?),

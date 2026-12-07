@@ -1,6 +1,7 @@
 class OrganizationMembership < ApplicationRecord
   belongs_to :user
   belongs_to :client_organization
+  belongs_to :invited_by, class_name: "User", optional: true
 
   enum :role, { owner: "owner", collaborator: "collaborator" }, validate: true
 

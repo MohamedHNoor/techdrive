@@ -1,0 +1,18 @@
+<% content_for :title, "Contacts · #{@organization.name} · Clients · TechDrive" %>
+<% content_for :page_title, "Clients" %>
+
+<div class="grid w-full max-w-5xl gap-6">
+  <%= render "admin/client_organizations/header", organization: @organization, current: "Contacts" %>
+
+  <% if @memberships.any? %>
+    <%= render "components/table", caption: "Contacts", rows: @memberships,
+               columns: [ { label: "Name", primary: true, cell: ->(membership) { membership.user.name } },
+                          { label: "Email", cell: ->(membership) { membership.user.email_address } },
+                          { label: "Role", cell: ->(membership) { membership.role.humanize } },
+                          { label: "Permissions", cell: ->(membership) { contact_flags(membership) } },
+                          { label: "Status", cell: ->(membership) { status_badge contact_status(membership) } } ] %>
+  <% else %>
+    <%= render "components/empty_state", icon: "users", title: "No contacts yet",
+               message: "People with access to this client's portal will be listed here." %>
+  <% end %>
+</div>

@@ -316,8 +316,8 @@ page and layout previews were removed with the old pages (2026-12-05).
 | Breadcrumbs | `components/_breadcrumbs` | `breadcrumbs` with `aria-label` | P1 |
 | Empty state | `components/_empty_state` | icon, message, primary action | P1 |
 | Loading state | `components/_loading` | `loading` spinner plus `aria-busy` on Turbo Frames | P1 |
-| Tabs | `components/_tabs` | `tabs` with `role="tablist"` | P3 |
-| Table (responsive) | `components/_table` | `table`; stacked card list below `md` | P3 |
+| Tabs | `components/_tabs` (`label:`, `items:` as `[label, href]` pairs, `current:`) | `tabs tabs-border` of links in a labelled `<nav>`; the current tab has `tab-active` and `aria-current="page"`. Each tab is its own URL and works without JavaScript, so this is not the ARIA tab pattern (`role="tablist"`), which needs panels and arrow-key handling | P3 (17a) |
+| Table (responsive) | `components/_table` (`caption:`, `rows:`, `columns:`) | `table`; stacked card list below `md` (§7.1) | P3 (17a) |
 | Pagination | Pagy nav helper styled with `join` | `join`, `btn` | P3 |
 | Kanban column and card | `components/_kanban_*` + `kanban` Stimulus controller | cards, HTML5 drag and drop, stage `<select>` keyboard alternative | P3 |
 | Currency display | `money(cents, currency)` helper + `components/_amount` | `font-mono tabular-nums`, always shows currency code (`NZD 1,250.00`) | P3 |
@@ -343,7 +343,17 @@ forms) and is enhanced by Stimulus.
 Below `md`, tables render as a list of cards: each row becomes a card with the
 primary column as the title and the other columns as label/value pairs.
 Implemented once in `components/_table` with a column definition array, so
-every list page gets the mobile presentation automatically (PRD §20.5).
+every list page that uses it gets the mobile presentation automatically (PRD
+§20.5). Each column is `{ label:, cell: ->(row) { ... } }` and exactly one has
+`primary: true`: it is the row header (`<th scope="row">`) in the table and
+the card title below `md`. The table has a visually hidden `<caption>`, and the
+card list carries the caption as its `aria-label`. Cells return escaped text or
+HTML the caller built (links, badges); the component adds no `html_safe`, runs
+no queries, and renders only rows, so callers show `components/_empty_state`
+for an empty list. Both forms are in the page and CSS shows one, so request
+specs scope their selectors to `table` or the `ul`. The client list (17a) is
+the first user; the earlier enquiry, team and email-log card lists stay as
+they are.
 
 ### 7.2 Currency display rules
 
@@ -358,7 +368,7 @@ every list page gets the mobile presentation automatically (PRD §20.5).
 
 | Status group | Badge | Examples |
 |---|---|---|
-| Neutral / not started | `badge-ghost` | draft, pending, todo, new, deactivated (staff accounts), queued (emails) |
+| Neutral / not started | `badge-ghost` | draft, pending, todo, new, deactivated (staff accounts), queued (emails), inactive and archived (client organisations) |
 | In progress | `badge-info` | in_progress, contacted, sent (also emails handed to Resend), under_review, planning, invited (staff accounts) |
 | Needs attention | `badge-warning` | submitted, awaiting_client, awaiting_approval, changes_requested, overdue, blocked, on_hold, quoted |
 | Positive / done | `badge-success` | approved, completed, paid, accepted, won, active, delivered (emails) |
