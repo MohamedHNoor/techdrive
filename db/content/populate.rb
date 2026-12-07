@@ -114,9 +114,9 @@ ApplicationRecord.transaction do
     end
   end
 
-  # The header links to the home page's sections. (The old design's links are
-  # removed by the ReplaceOldHeaderLinks migration.)
-  header = { "How we work" => "/#how", "Services" => "/#services", "Client portal" => "/#portal", "Contact" => "/#contact" }
+  # The header links to the home page's sections and the enquiry form. (The old
+  # design's links are removed by the ReplaceOldHeaderLinks migration.)
+  header = { "How we work" => "/#how", "Services" => "/#services", "Client portal" => "/#portal", "Contact" => "/contact" }
   header.each do |label, url|
     next if NavigationLink.exists?(location: "header", label:)
 

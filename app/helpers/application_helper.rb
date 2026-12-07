@@ -32,19 +32,16 @@ module ApplicationHelper
     @public_nav_links ||= NavigationLink.for_location("header").to_a
   end
 
-  # Published legal pages (title and slug) for the public footer, in one query.
-  # Draft legal pages stay out, so the footer never links to a missing page.
+  # Published legal pages (title and slug), in one query. The enquiry form links
+  # to the privacy policy only once it is published; the footer always links to
+  # every legal page, since a draft shows a short notice.
   def public_legal_pages
     @public_legal_pages ||= Page.published.where(slug: %w[ privacy terms ]).order(:slug).pluck(:title, :slug)
   end
 
-  # Published service names for the public footer, in one query.
-  def public_footer_services
-    @public_footer_services ||= Service.published.ordered.pluck(:name)
-  end
-
-  # A mailto link to the agency's contact address; the public site has no
-  # contact page. Nothing when no address is set, so no link goes nowhere.
+  # A mailto link to the agency's contact address, for "Book a call" and the
+  # other email actions; "Start a project" opens the enquiry form at /contact.
+  # Nothing when no address is set, so no link goes nowhere.
   def contact_mail_to(name = nil, **options, &block)
     email = SiteSetting.current.contact_email
     return if email.blank?

@@ -4,7 +4,7 @@ RSpec.describe "Authentication", type: :system do
   let!(:user) { create(:user, email_address: "ana@example.test") }
 
   it "signs in with email and password, then signs out" do
-    # The home page links to sign-in from the header, the portal band and the footer; use the header's.
+    # The home page links to sign-in from the header and the portal band; use the header's.
     page.driver.browser.manage.window.resize_to(1400, 1400)
     visit root_path
     within("header") { click_on "Sign in" }

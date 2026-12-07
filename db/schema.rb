@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_020000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -95,6 +95,33 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_000000) do
     t.datetime "updated_at", null: false
     t.index ["status", "position"], name: "index_faqs_on_status_and_position"
     t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'published'::character varying]::text[])", name: "faqs_status_check"
+  end
+
+  create_table "leads", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "contact_name", null: false
+    t.string "email", null: false
+    t.string "company_name"
+    t.string "country", null: false
+    t.uuid "service_id"
+    t.string "service_label"
+    t.string "timeline"
+    t.text "description", null: false
+    t.string "source", null: false
+    t.string "stage", default: "new", null: false
+    t.datetime "consent_given_at"
+    t.string "consent_version"
+    t.inet "submitted_ip"
+    t.string "submitted_user_agent"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "lower((email)::text)", name: "index_leads_on_lower_email"
+    t.index ["created_at"], name: "index_leads_on_created_at"
+    t.index ["service_id"], name: "index_leads_on_service_id"
+    t.check_constraint "country::text ~ '^[A-Z]{2}$'::text", name: "leads_country_check"
+    t.check_constraint "source::text <> 'website'::text OR consent_given_at IS NOT NULL AND consent_version IS NOT NULL", name: "leads_website_consent_check"
+    t.check_constraint "source::text = ANY (ARRAY['website'::character varying, 'referral'::character varying, 'email'::character varying, 'phone'::character varying, 'social'::character varying, 'other'::character varying]::text[])", name: "leads_source_check"
+    t.check_constraint "stage::text = ANY (ARRAY['new'::character varying, 'contacted'::character varying, 'qualified'::character varying, 'proposal_sent'::character varying, 'negotiation'::character varying, 'won'::character varying, 'lost'::character varying]::text[])", name: "leads_stage_check"
+    t.check_constraint "timeline::text = ANY (ARRAY['asap'::character varying, '1_3_months'::character varying, '3_6_months'::character varying, 'flexible'::character varying]::text[])", name: "leads_timeline_check"
   end
 
   create_table "media_assets", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -257,6 +284,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_000000) do
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "audit_logs", "client_organizations"
   add_foreign_key "audit_logs", "users", column: "actor_id"
+  add_foreign_key "leads", "services", on_delete: :nullify
   add_foreign_key "media_assets", "users", column: "uploaded_by_id", on_delete: :restrict
   add_foreign_key "organization_memberships", "client_organizations"
   add_foreign_key "organization_memberships", "users"

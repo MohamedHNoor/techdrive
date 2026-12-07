@@ -1,0 +1,42 @@
+<% content_for :title, "Enquiries · TechDrive" %>
+<% content_for :page_title, "Enquiries" %>
+
+<div class="grid max-w-4xl gap-6">
+  <div>
+    <h1 class="font-heading text-3xl font-semibold">Enquiries</h1>
+    <p class="mt-1 text-sm text-base-content/70">Sent through the website's contact form, newest first.</p>
+  </div>
+
+  <% if @leads.any? %>
+    <%# One card per enquiry, the name as its title and the other columns as label and value pairs
+        (docs/design-system.md §7.1), so it reads the same on a phone. %>
+    <ul class="grid gap-3" aria-label="Enquiries">
+      <% @leads.each do |lead| %>
+        <li class="rounded-box border border-base-content/10 bg-(--app-surface) p-4">
+          <%= link_to lead.contact_name, admin_enquiry_path(lead), class: "link link-hover break-words font-semibold" %>
+          <dl class="mt-2 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <dt class="text-base-content/70">Received</dt>
+              <dd><time datetime="<%= lead.created_at.iso8601 %>"><%= l(lead.created_at, format: :long) %></time></dd>
+            </div>
+            <div>
+              <dt class="text-base-content/70">Company</dt>
+              <dd class="break-words"><%= lead.company_name.presence || "Not given" %></dd>
+            </div>
+            <div>
+              <dt class="text-base-content/70">Service</dt>
+              <dd class="break-words"><%= lead.service_label %></dd>
+            </div>
+            <div>
+              <dt class="text-base-content/70">Country</dt>
+              <dd><%= lead.country_name %></dd>
+            </div>
+          </dl>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <%= render "components/empty_state", icon: "inbox", title: "No enquiries yet",
+               message: "Enquiries sent through the website's contact form will appear here." %>
+  <% end %>
+</div>

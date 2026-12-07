@@ -263,7 +263,7 @@ Fields:
 - Company name (optional)
 - Country
 - Service required
-- Estimated budget
+- ~~Estimated budget~~ (removed by the product owner on 2026-12-07; see `decisions.md` ADR-029)
 - Preferred timeline
 - Project description
 - Consent acknowledgement

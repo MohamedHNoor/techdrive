@@ -6,7 +6,7 @@ RSpec.describe "Home page", type: :system do
     page.current_window.resize_to(1400, 1400)
   end
 
-  it "shows the fixed design on desktop and phone, with service cards as text and the agency's email as the action" do
+  it "shows the fixed design on desktop and phone, with service cards as text, the enquiry form and the agency's email" do
     create(:service, :with_image, name: "Business websites", status: "published")
     SiteSetting.instance.update!(contact_email: "info@techdrive.dev")
 
@@ -22,7 +22,7 @@ RSpec.describe "Home page", type: :system do
     page.current_window.resize_to(375, 812)
     visit root_path
     expect(page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth")).to be(true)
-    expect(page).to have_link("Start a project", href: "mailto:info@techdrive.dev?subject=New%20project", minimum: 1)
+    expect(page).to have_link("Start a project", href: "/contact", minimum: 1)
 
     click_link "See how we work"
     expect(page.evaluate_script("location.hash")).to eq("#how")
@@ -55,14 +55,15 @@ RSpec.describe "Home page", type: :system do
         expect(page).to have_css("html[data-theme='techdrive-dark']")
         expect(page).to have_css("main h1", count: 1)
         expect(page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth")).to be(true)
-        expect(page).to have_link("Start a project", href: "mailto:info@techdrive.dev?subject=New%20project", minimum: 1)
+        expect(page).to have_link("Start a project", href: "/contact", minimum: 1)
       end
 
       page.current_window.resize_to(1400, 1000)
       visit root_path
-      links = all("nav[aria-label=Primary] a").map { [ it.text, URI(it[:href]).fragment ] }
+      links = all("nav[aria-label=Primary] a").map { [ it.text, URI(it[:href]) ] }
       expect(links.map(&:first)).to eq([ "How we work", "Services", "Client portal", "Contact" ])
-      links.each { |_label, fragment| expect(page).to have_css("main ##{fragment}") }
+      links.first(3).each { |_label, uri| expect(page).to have_css("main ##{uri.fragment}") }
+      expect(links.last.last.path).to eq("/contact")
 
       within("nav[aria-label=Primary]") { click_link "Client portal" }
       expect(page.evaluate_script("document.activeElement.id")).to eq("portal")

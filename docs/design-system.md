@@ -192,11 +192,12 @@ and a `shared/_flash` region rendered as toasts.
   `public/` are drawn from the same geometry.
 - `<main id="main">` with a "Skip to content" link as the first focusable
   element.
-- Footer (V2): on ink. The logo and a one-line description, then columns that
-  appear only when they have content: Services (published services), Explore
-  (the header links), Contact (phone, address) and Follow (social links from
-  `site_settings`). Below, a slim bar with the copyright line, links to
-  published legal pages (privacy, terms) and sign in or out.
+- Footer (owner decision, 2026-12-07): one row on ink, the copyright line
+  beside "Terms of service", "Privacy" and "Cookies". The three links always
+  show; a legal page without published wording answers with a short "being
+  written" notice. No logo, columns, or sign in. Sign in (or Sign out) sits in
+  the header bar and at the end of the mobile drawer. Phone, address and social
+  links feed the home page's JSON-LD only.
 - Home page (V2, 2026-12-05): a fixed design in `public/pages/home` (its
   copy lives in the template; the home `Page` record supplies only SEO, and
   admin says so). Ink hero with the example live-projects panel and route
@@ -274,10 +275,11 @@ The app sidebar follows the Admin artboard: ink with a rule on its right,
 graphite in white 600. It ends with the signed-in person (initials, name, and
 their role or client organisation), linking to their account; admin adds a
 "Staff" tag beside the logo. The admin lists Dashboard, then the design's
-delivery screens that aren't built yet (Delivery board, New enquiries,
-Projects, Clients, Time and reports) dimmed and tagged "Soon", not links
-(`sidebar_nav` items with no path, `IconHelper#sidebar_soon_item`), then Team
-(the staff screens) and Settings. The website content screens (Pages,
+delivery screens, in order: Delivery board, Enquiries, Projects, Clients, and
+Time and reports. Those not built yet are dimmed and tagged "Soon", not links
+(`sidebar_nav` items with no path, `IconHelper#sidebar_soon_item`). Enquiries
+(the design's "New enquiries", feature 16a) is a link, shown only to people
+who may read leads. Team (the staff screens) and Settings follow. The website content screens (Pages,
 Services, FAQs, Navigation, Media) were removed on 2026-12-05.
 
 Dashboards open with `.dash-head`: a mono date eyebrow (admin), a large

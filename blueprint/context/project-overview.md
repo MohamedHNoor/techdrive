@@ -1,6 +1,6 @@
 # TechDrive - Project Overview
 
-<!-- blueprint:source-hash 69e2fa3c1bd2ce04ad011efd6cca0f377ebfd4bcffe753f0008aae3fdc25e291 -->
+<!-- blueprint:source-hash 547248e87c7ff7989435b1686dc68dd8ad0873e0f8171ccd345f17b78ae4b2a4 -->
 
 > One Rails 8.1 app that runs the TechDrive agency (techdrive.dev) end to end: public site, CRM and proposals, project delivery, client portal, billing and reports. Detailed references live in `docs/` (PRD, architecture, schema, authorization, design system, integrations, testing, deployment, decisions).
 
@@ -56,7 +56,7 @@ Build order from `build-plan.md`. Headline: the full agency lifecycle, with bill
 11. **Pages, sections and navigation** - pages, sections, header and footer links.
 12. **Services** - services with images and SEO.
 15. **Sitemap** - `sitemap.xml` for the public pages; Sitemap line in `robots.txt`.
-16. **Enquiry form and email pipeline** - `/contact` form to lead ("Start a project" and header Contact link there), Resend, acknowledgement and admin emails, delivery log, admin enquiry list.
+16. **Enquiry form and email pipeline** - `/contact` form to lead ("Start a project" and header Contact link there), Resend, acknowledgement and admin emails, delivery log, admin enquiry list. Split: 16a contact page, enquiry form (no budget field, owner decision 2026-12-07) and read-only enquiry list; 16b Resend, enquiry emails and delivery log.
 
 The public site is a fixed home page plus contact, privacy and terms. Content data changes through the content script (`db/content/populate.rb`) and migrations; the admin content screens and public service pages built in 10-12 were removed by owner decision on 2026-12-05. Features 13 (portfolio) and 14 (testimonials and FAQs) were dropped on 2026-12-07 until real content exists; their numbers are not reused.
 
@@ -122,7 +122,7 @@ All tables: `id uuid` PK, timestamps, real FKs (RESTRICT), enums as strings with
 - **NavigationLink** (`location`, `label`, `url`, `position`, `status`); **MediaAsset** (`title`, `alt_text`, `decorative`, file).
 - **Service** (`name`, `slug`, `summary`, `description`, image, `position`, `status`, SEO).
 - **Faq** (stored, not shown on the site).
-- **Lead**: contact fields, `country`, `service_id`, `budget_range`, `timeline`, `description`, `source`, `stage` (new/contacted/qualified/proposal_sent/negotiation/won/lost), consent and submission metadata; feature 18+ adds `budget_cents`, `currency`, `assigned_to_id`, `position`, `lost_reason`, `archived_at`, `converted_at`, `client_organization_id`, `project_id`.
+- **Lead**: contact fields, `country`, `service_id`, `service_label`, `timeline`, `description`, `source`, `stage` (new/contacted/qualified/proposal_sent/negotiation/won/lost), consent and submission metadata; feature 18+ adds `budget_cents`, `currency`, `assigned_to_id`, `position`, `lost_reason`, `archived_at`, `converted_at`, `client_organization_id`, `project_id`.
 - **EmailDelivery**: `mailer`, `action`, `recipient`, polymorphic `record`, `status`, `provider_message_id`, `attempts`, timestamps, error fields.
 
 ### CRM (17-23)

@@ -7,7 +7,7 @@
     <p class="font-semibold">There is a problem with this form</p>
     <ul class="mt-1 list-disc pl-5">
       <% items.each do |message, href| %>
-        <li><%= href ? link_to(message, href, class: "link", data: { turbo: false }) : message %></li>
+        <li><%= href ? link_to(message, href, class: "link inline-flex min-h-6 items-center", data: { turbo: false }) : message %></li>
       <% end %>
     </ul>
   </div>

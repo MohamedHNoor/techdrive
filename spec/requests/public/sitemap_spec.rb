@@ -4,7 +4,7 @@ RSpec.describe "Sitemap", type: :request do
   def sitemap = Nokogiri::XML(response.body)
   def locs = sitemap.xpath("/sm:urlset/sm:url/sm:loc", "sm" => "http://www.sitemaps.org/schemas/sitemap/0.9").map(&:text)
 
-  it "lists the home page for signed-out visitors as an XML sitemap, even without a home page record" do
+  it "lists the home page and the enquiry form for signed-out visitors as an XML sitemap, even without a home page record" do
     get sitemap_path
 
     expect(response).to have_http_status(:ok)
@@ -12,18 +12,21 @@ RSpec.describe "Sitemap", type: :request do
     expect(response.body).to start_with("<?xml")
     expect(sitemap.root.name).to eq("urlset")
     expect(sitemap.root.namespace.href).to eq("http://www.sitemaps.org/schemas/sitemap/0.9")
-    expect(locs).to eq([ "http://www.example.com/" ])
+    expect(locs).to eq([ "http://www.example.com/", "http://www.example.com/contact" ])
+    expect(locs).not_to include("http://www.example.com/contact/thanks")
   end
 
   it "lists the published legal pages in site order with absolute URLs on the request host" do
     create(:page, slug: "home", status: "draft")
+    create(:page, slug: "cookies", status: "published")
     create(:page, slug: "terms", status: "published")
     create(:page, slug: "privacy", status: "published")
 
     host! "techdrive.example"
     get sitemap_path
 
-    expect(locs).to eq([ "http://techdrive.example/", "http://techdrive.example/privacy", "http://techdrive.example/terms" ])
+    expect(locs).to eq([ "http://techdrive.example/", "http://techdrive.example/contact", "http://techdrive.example/privacy",
+                         "http://techdrive.example/terms", "http://techdrive.example/cookies" ])
   end
 
   it "leaves out draft legal pages and the rows left from removed pages" do
@@ -33,7 +36,7 @@ RSpec.describe "Sitemap", type: :request do
 
     get sitemap_path
 
-    expect(locs).to eq([ "http://www.example.com/", "http://www.example.com/privacy" ])
+    expect(locs).to eq([ "http://www.example.com/", "http://www.example.com/contact", "http://www.example.com/privacy" ])
   end
 
   it "answers only at /sitemap.xml" do

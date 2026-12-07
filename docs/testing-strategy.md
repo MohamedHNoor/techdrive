@@ -16,12 +16,12 @@ product owner on 2026-10-25, replacing the PRD's "Rails test framework").
 | HTTP isolation | WebMock: all outbound HTTP blocked; Stripe and Resend calls stubbed |
 | Time | `travel_to` / `freeze_time` (`ActiveSupport::Testing::TimeHelpers` included in RSpec config) |
 | Jobs | `ActiveJob::TestHelper` and `have_enqueued_job` / `have_enqueued_mail` matchers |
-| Accessibility | axe-core run inside selected system specs |
+| Accessibility | `axe-core-rspec` in selected system specs: `expect_wcag_clean` (`spec/support/axe.rb`) checks the whole page against WCAG 2.0, 2.1 and 2.2 A and AA |
 | Static checks | RuboCop (omakase, plus `rubocop-rspec` if wanted), Brakeman, bundler-audit, importmap audit (already present) |
 | Coverage | Not a gate. SimpleCov may be added later if wanted. |
 
 Gems (development and test group): `rspec-rails`, `factory_bot_rails`;
-test group: `capybara`, `selenium-webdriver`, `webmock`. No other testing
+test group: `capybara`, `selenium-webdriver`, `webmock`, `axe-core-rspec`. No other testing
 gems without a recorded reason.
 
 ### 1.1 Layout
@@ -116,7 +116,7 @@ states (`:issued`, `:paid`, `:mfa_verified` for administrator sessions).
 
 | Journey | Steps |
 |---|---|
-| Public enquiry | visit home, navigate to contact, submit, see confirmation; axe check on home, services, portfolio, contact |
+| Public enquiry | visit home, follow "Start a project" to the contact form, send it empty and see the error summary, fill it in and see the thank-you page (`spec/system/enquiry_spec.rb`); axe runs on the home page, the form, its error state and the thank-you page. The services and portfolio pages were removed from the public site |
 | Admin lead conversion | sign in as admin, enter the emailed code, move lead through stages on the Kanban (and with the keyboard select), convert, see the new organisation and project |
 | Staff project management | staff member creates tasks, logs time with the timer, submits a milestone |
 | Client collaboration | client owner signs in, sees only their projects, sends a message that appears live for staff (two Capybara sessions), approves a milestone, submits a change request |

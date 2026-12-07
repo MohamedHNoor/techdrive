@@ -1,0 +1,22 @@
+<%# A legal page whose wording isn't published yet: its title and a short notice, kept out of
+    search engines (and out of the sitemap), so the footer's link never ends at a 404. %>
+<% settings = SiteSetting.current %>
+<% content_for :title, "#{@page.title} · #{settings.agency_name}" %>
+<% content_for :head do %>
+  <meta name="robots" content="noindex">
+<% end %>
+
+<%= render "public/pages/page_hero", title: @page.title %>
+
+<section class="lp-section">
+  <div class="lp-wrap">
+    <div class="lp-prose">
+      <p>
+        This page is being written.
+        <% if settings.contact_email.present? %>
+          Until it's ready, email <%= contact_mail_to settings.contact_email %> with any questions.
+        <% end %>
+      </p>
+    </div>
+  </div>
+</section>

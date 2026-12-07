@@ -70,6 +70,9 @@ group :test do
 
   # Block real HTTP requests in specs [https://github.com/bblimke/webmock]
   gem "webmock"
+
+  # WCAG checks in system specs [https://github.com/dequelabs/axe-core-gems]
+  gem "axe-core-rspec"
 end
 
 group :development do

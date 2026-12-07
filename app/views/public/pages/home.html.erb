@@ -16,7 +16,7 @@
       <h1 id="home-title" class="lp-display">Software built to keep you <span class="lp-hl">moving.</span></h1>
       <p class="lp-lede">We design and build websites, custom software and the integrations that join your tools together. Follow every step, from first call to launch, in your client portal.</p>
       <div class="lp-actions">
-        <%= contact_mail_to(subject: "New project", class: "lp-btn lp-btn-primary lp-btn-lg") do %>Start a project <%= arrow %><% end %>
+        <%= link_to contact_path, class: "lp-btn lp-btn-primary lp-btn-lg" do %>Start a project <%= arrow %><% end %>
         <%= link_to "See how we work", "#how", class: "lp-btn lp-btn-lg" %>
       </div>
       <ul class="lp-checks">
@@ -160,7 +160,7 @@
     <div class="lp-close-copy">
       <h2 id="close-title">Got something to build? Let’s get it moving.</h2>
       <div class="lp-actions">
-        <%= contact_mail_to "Start a project", subject: "New project", class: "lp-btn lp-btn-light lp-btn-lg" %>
+        <%= link_to "Start a project", contact_path, class: "lp-btn lp-btn-light lp-btn-lg" %>
         <%= contact_mail_to "Book a call", subject: "Book a call", class: "lp-btn lp-btn-ink-outline lp-btn-lg" %>
       </div>
     </div>

@@ -45,9 +45,12 @@ with an invitation from TechDrive.
 The foundations and most of the public website are built:
 
 - **The website:** the home page shown above, a sitemap so search engines can
-  find every page, and privacy and terms pages that go live once their wording
-  is final. For now, the "Start a project" and "Book a call" buttons open an
-  email to info@techdrive.dev.
+  find every page, and terms, privacy and cookie pages, linked from the
+  footer, that say "being written" until their wording is final. "Start a
+  project" opens a contact form with a searchable country list. Each enquiry
+  is saved, spam is filtered out without a CAPTCHA, and the team reads
+  enquiries in the admin area. "Book a call" opens an email to
+  info@techdrive.dev.
 - **Secure sign-in:**
   - Accounts are by invitation only, and forgotten passwords are reset by
     email.
@@ -74,7 +77,7 @@ done.
 | Stage | What it adds | Status |
 |---|---|---|
 | 1. Foundation | Sign-in, security, team roles and permissions, the look and feel | Done |
-| 2. Website | Home page and sitemap are done. Next: a contact page with an enquiry form and automatic emails | In progress |
+| 2. Website | Home page, sitemap, and the contact page with its enquiry form and the team's enquiry list are done. Next: automatic emails about each enquiry | In progress |
 | 3. Sales | Lead tracking board, follow-up reminders, proposals with PDFs, online acceptance | Planned |
 | 4. Projects | Phases, milestones, tasks, time tracking and project files | Planned |
 | 5. Client portal | Project progress, messages, milestone approvals, change requests, file sharing | Planned |

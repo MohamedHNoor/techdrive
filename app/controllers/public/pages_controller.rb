@@ -5,8 +5,12 @@ class Public::PagesController < Public::BaseController
     @services = Service.published.ordered.to_a
   end
 
+  # A legal page. The footer always links to all three, so one whose wording
+  # isn't published yet answers with a short notice, not a 404.
   def show
-    @page = Page.published.find_by!(slug: params[:slug])
+    @page = Page.find_by(slug: params[:slug]) || Page.new(slug: params[:slug], title: Page::SYSTEM_PAGES.fetch(params[:slug]))
+    return render :draft unless @page.published?
+
     load_sections
   end
 

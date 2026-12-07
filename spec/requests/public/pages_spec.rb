@@ -36,7 +36,7 @@ RSpec.describe "Public pages", type: :request do
 
     expect(response).to have_http_status(:ok)
     expect(html.css("main h1").map(&:text)).to eq([ "Software built to keep you moving." ])
-    expect(html.at("main a[href='mailto:info@techdrive.co.nz?subject=New%20project']").text.squish).to eq("Start a project")
+    expect(html.css("main a[href='/contact']").map { it.text.squish }).to eq([ "Start a project", "Start a project" ])
     expect(html.at("main a[href='/login']").text).to eq("Sign in to your portal")
     expect(html.text).not_to include("Not ready for visitors")
 
@@ -61,15 +61,16 @@ RSpec.describe "Public pages", type: :request do
     expect(html.text).not_to include("Draft service")
   end
 
-  it "links the header to the home page's sections and emails the agency, with no page links" do
+  it "links the home page to its own sections, the enquiry form and the agency's email, with no other page links" do
     SiteSetting.instance.update!(contact_email: "info@techdrive.co.nz")
     create(:service, name: "Business websites", status: "published")
 
     get root_path
 
     expect(%w[ how services portal contact ].map { html.at("main ##{it}")&.name }).to all(be_present)
-    expect(html.css("main a").map { it["href"] }).to all(match(%r{\A(#|/login\z|mailto:)}))
-    expect(html.css("main a[href^='mailto:']").map { it.text.squish }).to include("Start a project", "Book a call")
+    expect(html.css("main a").map { it["href"] }).to all(match(%r{\A(#|/login\z|/contact\z|mailto:)}))
+    expect(html.css("main a[href^='mailto:']").map { it.text.squish }).to include("Book a call")
+    expect(html.css("main a[href^='mailto:']").map { it.text.squish }).not_to include("Start a project")
   end
 
   it "offers no mail links on the home page when no contact email is set" do
@@ -189,29 +190,54 @@ RSpec.describe "Public pages", type: :request do
     expect(html.css("main section:not(.lp-page-hero) a")).to be_empty
   end
 
-  it "serves published legal pages and keeps drafts and unknown pages private" do
+  it "serves published legal pages, and a notice kept out of search for one not yet written" do
     privacy = create(:page, slug: "privacy", title: "Privacy Policy", status: "published")
     create(:page_section, page: privacy, heading: "What we collect", body: "<p>Only what we need.</p>", status: "published")
-    create(:page, slug: "terms")
+    terms = create(:page, slug: "terms", title: "Terms of Service")
+    create(:page_section, page: terms, heading: "Draft wording", status: "published")
+    SiteSetting.instance.update!(contact_email: "info@techdrive.dev")
 
     get public_page_path("privacy")
     expect(response).to have_http_status(:ok)
     expect(html.at("main h1").text).to eq("Privacy Policy")
     expect(html.at(".rich-text").text).to include("Only what we need.")
+    expect(html.at("meta[name=robots]")).to be_nil
 
     get public_page_path("terms")
-    expect(response).to have_http_status(:not_found)
+    expect(response).to have_http_status(:ok)
+    expect(html.at("main h1").text).to eq("Terms of Service")
+    expect(html.at("main").text.squish).to include("This page is being written. Until it's ready, email info@techdrive.dev with any questions.")
+    expect(html.at("main a[href^='mailto:info@techdrive.dev']")).to be_present
+    expect(html.at("meta[name=robots]")["content"]).to eq("noindex")
+    expect(html.at("title").text).to eq("Terms of Service · TechDrive")
+    expect(response.body).not_to include("Draft wording")
+
     get "/not-a-page"
     expect(response).to have_http_status(:not_found)
   end
 
-  it "no longer serves the removed pages, even where their rows remain" do
-    %w[ about process pricing contact ].each { create(:page, slug: it, title: it.capitalize, status: "published") }
+  it "answers the cookie policy with the notice even before its row exists" do
+    get public_page_path("cookies")
+
+    expect(response).to have_http_status(:ok)
+    expect(html.at("main h1").text).to eq("Cookie Policy")
+    expect(html.at("main").text.squish).to include("This page is being written.")
+    expect(html.at("main").text).not_to include("Until it's ready")
+    expect(html.at("meta[name=robots]")["content"]).to eq("noindex")
+    expect(Page.exists?(slug: "cookies")).to be(false)
+  end
+
+  it "no longer serves the removed pages, even where their rows remain, and /contact is the enquiry form" do
+    %w[ about process pricing contact ].each { create(:page, slug: it, title: "Old #{it}", status: "published") }
     create(:service, name: "Business websites", status: "published")
 
-    [ "/about", "/process", "/pricing", "/contact", "/services", "/services/business-websites" ].each do |path|
+    [ "/about", "/process", "/pricing", "/services", "/services/business-websites" ].each do |path|
       get path
       expect(response).to have_http_status(:not_found), path
     end
+
+    get "/contact"
+    expect(html.at("h1").text).to eq("Start a project")
+    expect(response.body).not_to include("Old contact")
   end
 end

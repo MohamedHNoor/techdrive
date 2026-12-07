@@ -20,7 +20,7 @@ RSpec.describe "Development content population", type: :model do
       populate
 
       expect(Page.published.pluck(:slug)).to eq(%w[ home ])
-      expect(Page.drafts.pluck(:slug)).to match_array(%w[privacy terms])
+      expect(Page.drafts.pluck(:slug)).to match_array(%w[privacy terms cookies])
       expect(Service.published.count).to eq(7)
       expect(Service.all).to all(satisfy { it.image.attached? && it.image_alt.present? })
       expect(MediaAsset.count).to eq(7)
@@ -29,7 +29,7 @@ RSpec.describe "Development content population", type: :model do
       expect(home.seo_title).to eq("Web Design & Custom Software in New Zealand | TechDrive")
       expect(home.page_sections).to be_empty
       expect(NavigationLink.for_location("header").map { [ it.label, it.url ] })
-        .to eq([ [ "How we work", "/#how" ], [ "Services", "/#services" ], [ "Client portal", "/#portal" ], [ "Contact", "/#contact" ] ])
+        .to eq([ [ "How we work", "/#how" ], [ "Services", "/#services" ], [ "Client portal", "/#portal" ], [ "Contact", "/contact" ] ])
       expect(Faq.published.ordered.count).to eq(7)
       copy = [ home.seo_description, *home.page_sections.flat_map { [ it.heading, it.subheading, it.body.to_plain_text ] },
                *Faq.all.flat_map { [ it.question, it.answer.to_plain_text ] } ].compact.join(" ")

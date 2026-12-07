@@ -54,28 +54,31 @@ RSpec.describe "Public layout", type: :request do
 
       expect(html.css('nav[aria-label="Primary"] a').map(&:text)).to eq(%w[ Services Portfolio ])
       expect(html.css("#public-drawer ul a").map(&:text)).to eq(%w[ Services Portfolio ])
-      expect(html.css('footer nav[aria-label="Explore"] a').map(&:text)).to eq(%w[ Services Portfolio ])
+      expect(html.at('footer nav[aria-label="Explore"]')).to be_nil
       expect(response.body).not_to include("Draft link")
     end
 
-    it "emails the agency from a Start a project button in the header and at the end of the mobile menu" do
+    it "opens the enquiry form from a Start a project button in the header and at the end of the mobile menu" do
       SiteSetting.instance.update!(contact_email: "info@techdrive.dev")
       create(:navigation_link, label: "How we work", url: "/#how", status: "published")
-      create(:navigation_link, label: "Contact", url: "/#contact", status: "published")
+      create(:navigation_link, label: "Contact", url: "/contact", status: "published")
 
       get root_path
 
-      mail = "mailto:info@techdrive.dev?subject=New%20project"
       expect(html.css('nav[aria-label="Primary"] a').map(&:text)).to eq([ "How we work", "Contact" ])
-      expect(html.at("header .site-pill a.lp-btn[href='#{mail}']").text).to eq("Start a project")
+      expect(html.at("header .site-pill a.lp-btn[href='/contact']").text).to eq("Start a project")
       expect(html.css("#public-drawer ul a").map(&:text)).to eq([ "How we work", "Contact" ])
-      expect(html.at("#public-drawer a.lp-btn[href='#{mail}']").text).to eq("Start a project")
+      expect(html.at("#public-drawer a.lp-btn[href='/contact']").text).to eq("Start a project")
+      expect(html.at("header a[href^='mailto:'], #public-drawer a[href^='mailto:']")).to be_nil
     end
 
-    it "leaves the Start a project button out when no contact email is set" do
-      get root_path
+    it "keeps the Start a project button when no contact email is set, and marks the Contact link current on the form" do
+      create(:navigation_link, label: "Contact", url: "/contact", status: "published")
 
-      expect(html.at("header a[href^='mailto:'], #public-drawer a[href^='mailto:']")).to be_nil
+      get contact_path
+
+      expect(html.at("header .site-pill a.lp-btn[href='/contact']").text).to eq("Start a project")
+      expect(html.at('nav[aria-label="Primary"] a[href="/contact"]')["aria-current"]).to eq("page")
     end
 
     it "marks new-tab links for screen readers and keeps the opener out" do
@@ -90,7 +93,7 @@ RSpec.describe "Public layout", type: :request do
       expect(link["aria-current"]).to be_nil
     end
 
-    it "renders no navigation lists or empty footer groups without content" do
+    it "renders no navigation lists without content" do
       get root_path
 
       expect(html.at('nav[aria-label="Primary"]')).to be_nil
@@ -100,44 +103,50 @@ RSpec.describe "Public layout", type: :request do
       expect(SiteSetting.count).to eq(0)
     end
 
-    it "shows the agency's phone, address and social links, escaped, but not the email" do
+    it "keeps the footer to the copyright line, escaped, and the three legal links, published or not" do
       SiteSetting.instance.update!(agency_name: "TechDrive <b>Digital</b>", contact_email: "hello@techdrive.example",
                                    phone: "+64 9 123 4567", address: "1 Queen Street\nAuckland",
                                    social_link_linkedin: "https://www.linkedin.com/company/techdrive")
+      create(:page, slug: "privacy", title: "Privacy Policy", status: "published")
+      create(:page, slug: "terms", title: "Terms of Service", status: "draft")
+      create(:service, name: "Business websites", status: "published")
+      create(:navigation_link, label: "How we work", url: "/#how", status: "published")
 
       get root_path
       footer = html.at("footer")
 
-      expect(footer.at("a[href^='mailto:']")).to be_nil
-      expect(footer.at("a[href='tel:+6491234567']").text).to eq("+64 9 123 4567")
-      expect(footer.at("address").text).to eq("1 Queen Street\nAuckland")
-      social = footer.at("a[href='https://www.linkedin.com/company/techdrive']")
-      expect(social.text).to include("LinkedIn")
-      expect(social["rel"]).to eq("noopener noreferrer me")
-      expect(footer.text).to include("© #{Date.current.year} TechDrive <b>Digital</b>")
+      expect(footer.at("p").text).to eq("© #{Date.current.year} TechDrive <b>Digital</b>. All rights reserved.")
       expect(response.body).not_to include("<b>Digital</b>")
+      expect(footer.css("a").map { [ it.text, it["href"] ] })
+        .to eq([ [ "Terms of service", "/terms" ], [ "Privacy", "/privacy" ], [ "Cookies", "/cookies" ] ])
+      expect(footer.at('nav[aria-label="Legal"]')).to be_present
+      expect(footer.css("svg, img, h2, address, form, button")).to be_empty
+      expect(footer.text).not_to include("Business websites", "How we work", "+64 9 123 4567", "LinkedIn", "Sign in")
     end
 
-    it "links only published legal pages and lists published services as text in the footer" do
-      create(:page, slug: "privacy", title: "Privacy Policy", status: "published")
-      create(:page, slug: "terms", title: "Terms and Conditions", status: "draft")
-      create(:page, slug: "about", title: "About", status: "published")
-      create(:service, name: "Business websites", status: "published")
-      create(:service, name: "Draft service")
+    it "offers no sign in or sign out in the footer, and marks the current legal page" do
+      sign_in_as(create(:user))
 
-      get root_path
-      legal = html.at('footer nav[aria-label="Legal"]')
+      get public_page_path("cookies")
 
-      expect(legal.css("a").map { [ it.text, it["href"] ] }).to eq([ [ "Privacy Policy", "/privacy" ] ])
-      expect(html.css("footer .site-footer-list li").map(&:text)).to eq([ "Business websites" ])
-      expect(html.css("footer a").map { it["href"] }).not_to include(a_string_starting_with("/services"), "/about")
-      expect(html.at("footer").text).not_to include("Terms and Conditions", "Draft service")
+      expect(html.at("footer").text).not_to include("Sign out", "Sign in")
+      expect(html.at("footer form, footer button")).to be_nil
+      expect(html.at("footer a[aria-current='page']").text).to eq("Cookies")
     end
 
-    it "offers sign in in the header only to visitors who are signed out" do
+    it "offers sign in in the bar and the mobile menu to visitors who are signed out, and sign out once signed in" do
       get root_path
 
-      expect(html.at("header a[href='/login']").text).to eq("Sign in")
+      expect(html.at(".site-pill a[href='/login']").text).to eq("Sign in")
+      expect(html.at("#public-drawer a[href='/login']").text).to eq("Sign in")
+      expect(html.at("header form[action='/logout']")).to be_nil
+
+      sign_in_as(create(:user))
+      get root_path
+
+      expect(html.at("header a[href='/login']")).to be_nil
+      expect(html.css("header form[action='/logout'] button").map(&:text)).to eq([ "Sign out", "Sign out" ])
+      expect(html.at(".site-pill form[action='/logout'] input[name=_method]")["value"]).to eq("delete")
     end
 
     it "loads links and settings in a constant number of queries" do

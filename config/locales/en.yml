@@ -29,3 +29,10 @@
 
 en:
   hello: "Hello world"
+  activerecord:
+    attributes:
+      lead:
+        contact_name: "Name"
+        company_name: "Company"
+        service_choice: "Service"
+        description: "Project description"

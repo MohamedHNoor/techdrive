@@ -1,0 +1,13 @@
+<%# After an enquiry is sent (and after a silently discarded one, ADR-021). It promises no email:
+    the acknowledgement arrives with feature 16b. %>
+<% content_for :title, "Thanks · #{SiteSetting.current.agency_name}" %>
+
+<%= render "public/pages/page_hero", title: "Thanks, your enquiry is in.",
+                                     lede: "We read every enquiry and will reply by email.",
+                                     trail: [ [ "Start a project", contact_path ] ] %>
+
+<section class="lp-section">
+  <div class="lp-wrap">
+    <%= link_to "Back to the home page", root_path, class: "lp-btn" %>
+  </div>
+</section>

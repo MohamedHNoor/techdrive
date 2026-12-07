@@ -12,7 +12,8 @@
     <%= render "layouts/shared/skip_link" %>
     <% settings = SiteSetting.current %>
 
-    <%# An ink bar: logo, primary links, sign in and "Start a project", which emails the agency. %>
+    <%# An ink bar: logo, primary links, sign in (or sign out) and "Start a project", which opens the
+        enquiry form. The footer holds only the legal links, so the bar and the drawer carry both. %>
     <header class="site-header group overflow-x-clip"
             data-controller="drawer sticky-header" data-drawer-open-class="is-open" data-sticky-header-scrolled-class="is-scrolled"
             data-action="keydown@document->drawer#closeOnEscape">
@@ -31,12 +32,14 @@
         <% end %>
 
         <div class="ml-auto flex items-center gap-1">
-          <% unless authenticated? %>
-            <span class="hidden lg:inline-flex"><%= link_to "Sign in", login_path, class: "site-pill-link" %></span>
-          <% end %>
-          <% if settings.contact_email.present? %>
-            <span class="ml-2 hidden lg:inline-flex"><%= contact_mail_to "Start a project", subject: "New project", class: "lp-btn lp-btn-primary lp-btn-sm" %></span>
-          <% end %>
+          <span class="hidden lg:inline-flex">
+            <% if authenticated? %>
+              <%= button_to "Sign out", logout_path, method: :delete, form_class: "inline-flex", class: "site-pill-link cursor-pointer" %>
+            <% else %>
+              <%= link_to "Sign in", login_path, class: "site-pill-link" %>
+            <% end %>
+          </span>
+          <span class="ml-2 hidden lg:inline-flex"><%= link_to "Start a project", contact_path, class: "lp-btn lp-btn-primary lp-btn-sm" %></span>
 
           <button type="button" class="<%= icon_button %> lg:hidden" aria-expanded="false" aria-controls="public-drawer"
                   data-drawer-target="button" data-action="drawer#open">
@@ -72,11 +75,14 @@
             <% end %>
           </ul>
         <% end %>
-        <% if settings.contact_email.present? %>
-          <div class="nav-item mt-6" style="--stagger: <%= 80 + public_nav_links.size * 40 %>ms">
-            <%= contact_mail_to "Start a project", subject: "New project", class: "lp-btn lp-btn-primary w-full" %>
-          </div>
-        <% end %>
+        <div class="nav-item mt-6 grid gap-2" style="--stagger: <%= 80 + public_nav_links.size * 40 %>ms">
+          <%= link_to "Start a project", contact_path, class: "lp-btn lp-btn-primary w-full", data: { action: "drawer#follow" } %>
+          <% if authenticated? %>
+            <%= button_to "Sign out", logout_path, method: :delete, form_class: "grid", class: "lp-btn w-full cursor-pointer" %>
+          <% else %>
+            <%= link_to "Sign in", login_path, class: "lp-btn w-full", data: { action: "drawer#follow" } %>
+          <% end %>
+        </div>
 
       </nav>
     </header>
@@ -88,87 +94,19 @@
       <%= yield %>
     </main>
 
+    <%# One row on ink: the copyright line and the legal pages. The links always show: a page
+        whose wording isn't published yet answers with a short notice. %>
     <footer class="site-footer">
-      <% link_class = "site-footer-link" %>
-      <div class="lp-wrap">
-        <div class="site-footer-top">
-          <div class="site-footer-brand">
-            <%= link_to root_path, class: "inline-flex min-h-11 items-center", aria: { label: "TechDrive home" } do %>
-              <%= render "layouts/shared/logo" %>
+      <div class="lp-wrap site-footer-row">
+        <p>&copy; <%= Date.current.year %> <%= settings.agency_name %>. All rights reserved.</p>
+        <nav aria-label="Legal">
+          <ul class="site-footer-links">
+            <% { "terms" => "Terms of service", "privacy" => "Privacy", "cookies" => "Cookies" }.each do |slug, label| %>
+              <% path = public_page_path(slug) %>
+              <li><%= link_to label, path, class: "site-footer-link", aria: { current: ("page" if current_page?(path)) } %></li>
             <% end %>
-            <p>Websites, custom software and integrations for businesses in New Zealand and beyond.</p>
-          </div>
-
-          <div class="site-footer-cols">
-            <% if public_footer_services.any? %>
-              <div>
-                <h2 class="site-footer-title">Services</h2>
-                <ul class="site-footer-list">
-                  <% public_footer_services.each do |name| %>
-                    <li><%= name %></li>
-                  <% end %>
-                </ul>
-              </div>
-            <% end %>
-            <% if public_nav_links.any? %>
-              <nav aria-label="Explore">
-                <h2 class="site-footer-title">Explore</h2>
-                <ul>
-                  <% public_nav_links.each do |link| %>
-                    <li><%= public_link_to link, class: link_class %></li>
-                  <% end %>
-                </ul>
-              </nav>
-            <% end %>
-            <% if settings.phone.present? || settings.address.present? %>
-              <div>
-                <h2 class="site-footer-title">Contact</h2>
-                <ul>
-                  <% if settings.phone.present? %>
-                    <li><%= link_to settings.phone, "tel:#{settings.phone.gsub(/[^\d+]/, "")}", class: link_class %></li>
-                  <% end %>
-                  <% if settings.address.present? %>
-                    <li><address class="mt-2 whitespace-pre-line not-italic"><%= settings.address %></address></li>
-                  <% end %>
-                </ul>
-              </div>
-            <% end %>
-            <% if settings.social_links.any? %>
-              <div>
-                <h2 class="site-footer-title">Follow</h2>
-                <ul>
-                  <% settings.social_links.each do |social| %>
-                    <li>
-                      <%= link_to social["url"], target: "_blank", rel: "noopener noreferrer me", class: link_class do %>
-                        <%= SiteSetting::SOCIAL_LABELS.fetch(social["network"], social["network"]) %><span class="sr-only"> (opens in a new tab)</span>
-                      <% end %>
-                    </li>
-                  <% end %>
-                </ul>
-              </div>
-            <% end %>
-          </div>
-        </div>
-
-        <div class="site-footer-bottom">
-          <p>&copy; <%= Date.current.year %> <%= settings.agency_name %>. All rights reserved.</p>
-          <div class="flex flex-wrap items-center gap-x-6">
-            <% if public_legal_pages.any? %>
-              <nav aria-label="Legal">
-                <ul class="flex flex-wrap gap-x-6">
-                  <% public_legal_pages.each do |title, slug| %>
-                    <li><%= link_to title, public_page_path(slug), class: link_class %></li>
-                  <% end %>
-                </ul>
-              </nav>
-            <% end %>
-            <% if authenticated? %>
-              <%= button_to "Sign out", logout_path, method: :delete, form_class: "inline", class: "#{link_class} cursor-pointer" %>
-            <% else %>
-              <%= link_to "Sign in", login_path, class: link_class %>
-            <% end %>
-          </div>
-        </div>
+          </ul>
+        </nav>
       </div>
     </footer>
   </body>

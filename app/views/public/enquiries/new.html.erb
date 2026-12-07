@@ -1,0 +1,97 @@
+<%# The enquiry form (PRD §4.5). The form sits on a white panel in the light portal theme, so the
+    form builder's daisyUI fields read as light controls on the paper band. Beside it (under it on
+    small screens), what happens next and the email option. %>
+<% settings = SiteSetting.current %>
+<% content_for :title, "Start a project · #{settings.agency_name}" %>
+<% content_for :description, "Tell #{settings.agency_name} what you want to build and when. We read every enquiry and reply by email." %>
+
+<%= render "public/pages/page_hero", title: "Start a project",
+                                     lede: "Tell us what you want to build and when. We read every enquiry and reply by email." %>
+
+<section class="lp-section lp-enquiry-section" aria-labelledby="enquiry-title">
+  <div class="lp-wrap lp-enquiry">
+    <div class="lp-enquiry-panel" data-theme="techdrive-portal">
+      <h2 id="enquiry-title" class="lp-enquiry-title">Your project</h2>
+      <p class="lp-enquiry-note">Every question is required unless it says optional.</p>
+
+      <%= form_with model: @lead, url: contact_path, method: :post, class: "grid gap-5" do |form| %>
+        <%= form.error_summary %>
+        <%= hidden_field_tag :form_token, form_token, id: nil %>
+
+        <%# Honeypot (ADR-021): hidden from people and screen readers, filled only by bots. %>
+        <div class="lp-enquiry-trap" aria-hidden="true">
+          <label for="enquiry_website">Website</label>
+          <input type="text" name="website" id="enquiry_website" value="" tabindex="-1" autocomplete="off">
+        </div>
+
+        <div class="grid gap-5 sm:grid-cols-2">
+          <%= form.text_field :contact_name, label: "Your name", maxlength: 100, autocomplete: "name", aria: { required: true } %>
+          <%= form.email_field :email, label: "Email", maxlength: 255, autocomplete: "email", spellcheck: false, aria: { required: true } %>
+        </div>
+
+        <div class="grid gap-5 sm:grid-cols-2">
+          <%= form.text_field :company_name, label: "Company (optional)", maxlength: 150, autocomplete: "organization" %>
+          <%# The native select, which the searchable-select controller turns into a list with a
+              search box; without JavaScript it stays a plain select. %>
+          <div data-controller="searchable-select" data-searchable-select-search-value="Search countries"
+               data-searchable-select-empty-value="No country matches">
+            <%= form.select :country, Country.options, { prompt: "Choose a country", label: "Country" },
+                            { autocomplete: "country", aria: { required: true },
+                              data: { searchable_select_target: "select", action: "change->searchable-select#sync" } } %>
+          </div>
+        </div>
+
+        <div class="grid gap-5 sm:grid-cols-2">
+          <%= form.select :service_choice, [ *offered_services.map { [ it.name, it.id ] }, [ Lead::NOT_SURE_LABEL, Lead::NOT_SURE ] ],
+                          { prompt: "Choose a service", label: "What do you need?" }, { aria: { required: true } } %>
+          <%= form.select :timeline, Lead::TIMELINE_LABELS.invert.to_a, { prompt: "Choose a timeline", label: "When would you like to start?" },
+                          { aria: { required: true } } %>
+        </div>
+
+        <%= form.text_area :description, label: "Tell us about your project", rows: 7, maxlength: 5_000, aria: { required: true },
+                           hint: "What you want to build, who it's for, and anything else we should know." %>
+
+        <div class="grid gap-1">
+          <%= form.check_box :consent, label: "I agree to #{settings.agency_name} storing these details so it can reply to my enquiry.",
+                             aria: { required: true } %>
+          <% if (privacy = public_legal_pages.find { |_title, slug| slug == "privacy" }) %>
+            <p class="pl-9 text-sm">Read how we look after your details in our <%= link_to "privacy policy", public_page_path(privacy.last), class: "link" %>.</p>
+          <% end %>
+        </div>
+
+        <div class="lp-enquiry-send">
+          <%= form.button "Send enquiry", type: "submit", class: "lp-btn lp-btn-primary lp-btn-lg", data: { turbo_submits_with: "Sending…" } %>
+          <p>We'll reply to the email address above.</p>
+        </div>
+      <% end %>
+    </div>
+
+    <%# The steps reuse the home page's How we work wording; no reply time is promised. %>
+    <aside class="lp-enquiry-aside" aria-labelledby="next-title">
+      <div>
+        <h2 id="next-title" class="lp-enquiry-title">What happens next</h2>
+        <ol class="lp-steps">
+          <li>
+            <h3>We read your enquiry</h3>
+            <p>Then we reply by email, with any questions we have.</p>
+          </li>
+          <li>
+            <h3>We map it out</h3>
+            <p>We look at what you have, what you need and what it should cost.</p>
+          </li>
+          <li>
+            <h3>We build it with you</h3>
+            <p>Design, build and launch, in the same order every time. Follow every step in your client portal.</p>
+          </li>
+        </ol>
+      </div>
+
+      <% if settings.contact_email.present? %>
+        <div class="lp-enquiry-email">
+          <h2 class="lp-enquiry-title">Prefer email?</h2>
+          <p>Write to us at <%= contact_mail_to settings.contact_email, subject: "New project", class: "lp-text-link" %>.</p>
+        </div>
+      <% end %>
+    </aside>
+  </div>
+</section>

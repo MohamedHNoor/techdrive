@@ -2,15 +2,16 @@ require "rails_helper"
 
 RSpec.describe Page do
   describe ".ensure_system_pages!" do
-    it "creates the three pages as drafts once, in site order, and keeps existing rows" do
+    it "creates the four pages as drafts once, in site order, and keeps existing rows" do
       Page.ensure_system_pages!
       Page.find_by!(slug: "privacy").update!(title: "Privacy notice")
       create(:page, slug: "about", title: "About")
       Page.ensure_system_pages!
 
-      expect(Page.in_site_order.pluck(:slug)).to eq(%w[ home privacy terms ])
+      expect(Page.in_site_order.pluck(:slug)).to eq(%w[ home privacy terms cookies ])
       expect(Page.find_by!(slug: "privacy").title).to eq("Privacy notice")
-      expect(Page.find_by!(slug: "terms")).to have_attributes(title: "Terms and Conditions", status: "draft", system: true)
+      expect(Page.find_by!(slug: "terms")).to have_attributes(title: "Terms of Service", status: "draft", system: true)
+      expect(Page.find_by!(slug: "cookies")).to have_attributes(title: "Cookie Policy", status: "draft", system: true)
     end
   end
 

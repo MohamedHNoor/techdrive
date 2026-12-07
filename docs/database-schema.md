@@ -184,7 +184,7 @@ raises can be added in P8 if stricter guarantees are wanted.
 ### pages
 | Column | Type | Rules |
 |---|---|---|
-| slug | string ! | U; seeded: `home`, `about`, `process`, `pricing`, `contact`, `privacy`, `terms` |
+| slug | string ! | U; seeded: `home`, `about`, `process`, `pricing`, `contact`, `privacy`, `terms`, `cookies` (served: `home` and the three legal pages) |
 | title | string ! | |
 | status | string ! | `draft`, `published` |
 | published_at | timestamptz | |
@@ -218,9 +218,11 @@ must be blank, and a heading is required except for `text`:
 | `services`, `featured_portfolio`, `testimonials`, `faqs` | heading, subheading |
 
 `items` is `[{"title": "...", "description": "..."}]`, at most 8, plain text
-(title required, up to 80 characters; description up to 300). The seven
-system pages are created by the `create_pages` migration and by
-`Page.ensure_system_pages!` for databases loaded from `schema.rb`.
+(title required, up to 80 characters; description up to 300). The system
+pages are created by the `create_pages` migration (the cookie policy by
+`add_cookie_policy_page`, which also renamed "Terms and Conditions" to "Terms
+of Service") and by `Page.ensure_system_pages!` for databases loaded from
+`schema.rb`.
 
 ### navigation_links
 | Column | Type | Rules |
@@ -328,21 +330,20 @@ enforces PRD §4.2 and §28.16 (no invented testimonials) at database level.
 |---|---|---|
 | contact_name | string ! | P2 |
 | email | string ! | P2 |
-| phone | string | P2 |
+| phone | string | added by the first feature that writes a phone number; the P2 enquiry form asks none (ADR-029) |
 | company_name | string | P2 |
-| country | char(2) ! | P2 |
+| country | string ! | P2; ISO 3166-1 alpha-2 code, check `country ~ '^[A-Z]{2}$'`; the model accepts only the codes in `Country` |
 | service_id | uuid | P2, FK -> services (`ON DELETE SET NULL`) |
-| service_label | string | P2; copy of the chosen service name at submission |
-| budget_range | string | P2; enquiry option such as `under_5k`, `5k_15k`, `15k_50k`, `50k_plus`, `unsure` |
-| timeline | string | P2; `asap`, `1_3_months`, `3_6_months`, `flexible` |
+| service_label | string | P2; copy of the chosen service's name at submission, or "Not sure yet" when the visitor chose that (then `service_id` is null); kept when the service is renamed or deleted |
+| timeline | string | P2; `asap`, `1_3_months`, `3_6_months`, `flexible`; required for website enquiries |
 | description | text ! | P2 |
 | source | string ! | P2; `website`, `referral`, `email`, `phone`, `social`, `other` |
 | stage | string ! | P2 default `new`; values `new`, `contacted`, `qualified`, `proposal_sent`, `negotiation`, `won`, `lost` |
 | consent_given_at | timestamptz | P2; required when `source = 'website'` |
 | consent_version | string | P2; identifies the consent text shown |
 | submitted_ip | inet | P2 |
-| submitted_user_agent | string | P2 |
-| budget_cents | bigint | P3; staff estimate |
+| submitted_user_agent | string | P2; first 1,000 characters |
+| budget_cents | bigint | P3; staff estimate (the enquiry form asks no budget, ADR-029) |
 | currency | char(3) | P3; required when `budget_cents` present |
 | assigned_to_id | uuid | P3, FK -> users |
 | position | integer ! | P3, default 0; order within a Kanban column |
@@ -353,9 +354,12 @@ enforces PRD §4.2 and §28.16 (no invented testimonials) at database level.
 | client_organization_id | uuid | P3, FK |
 | project_id | uuid | P4, FK |
 
-Indexes: `(stage, position)`, `(assigned_to_id, stage)`, `lower(email)`,
-`created_at`. Checks: `converted_at IS NULL OR client_organization_id IS NOT
-NULL`; `budget_cents IS NULL OR currency IS NOT NULL`.
+Indexes: `lower(email)` and `created_at` (P2); `(stage, position)` and
+`(assigned_to_id, stage)` (P3). Checks (P2): the country format; the
+`timeline`, `source` and `stage` values; and `source <> 'website' OR
+(consent_given_at IS NOT NULL AND consent_version IS NOT NULL)`. Checks (P3):
+`converted_at IS NULL OR client_organization_id IS NOT NULL`; `budget_cents IS
+NULL OR currency IS NOT NULL`.
 
 ### email_deliveries (P2)
 | Column | Type | Rules |

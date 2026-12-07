@@ -1,0 +1,63 @@
+<% content_for :title, "#{@lead.contact_name} · Enquiries · TechDrive" %>
+<% content_for :page_title, "Enquiries" %>
+
+<%# Everything the visitor sent, as escaped text: the description keeps its line breaks through CSS, never HTML. %>
+<div class="grid w-full max-w-3xl gap-6">
+  <div>
+    <%= render "components/breadcrumbs", items: [ [ "Enquiries", admin_enquiries_path ], [ @lead.contact_name, nil ] ] %>
+    <h1 class="break-words font-heading text-3xl font-semibold"><%= @lead.contact_name %></h1>
+    <p class="mt-1 text-sm text-base-content/70">
+      Received <time datetime="<%= @lead.created_at.iso8601 %>"><%= l(@lead.created_at, format: :long) %></time>
+    </p>
+  </div>
+
+  <%= render "components/card", title: "Enquiry" do %>
+    <dl class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <dt class="text-sm text-base-content/70">Email</dt>
+        <dd class="break-all"><%= mail_to @lead.email, @lead.email, class: "link" %></dd>
+      </div>
+      <div>
+        <dt class="text-sm text-base-content/70">Company</dt>
+        <dd class="break-words"><%= @lead.company_name.presence || "Not given" %></dd>
+      </div>
+      <div>
+        <dt class="text-sm text-base-content/70">Country</dt>
+        <dd><%= @lead.country_name %></dd>
+      </div>
+      <div>
+        <dt class="text-sm text-base-content/70">Service</dt>
+        <dd class="break-words"><%= @lead.service_label %></dd>
+      </div>
+      <div>
+        <dt class="text-sm text-base-content/70">Timeline</dt>
+        <dd><%= @lead.timeline_label %></dd>
+      </div>
+      <div class="sm:col-span-2">
+        <dt class="text-sm text-base-content/70">Project description</dt>
+        <dd class="whitespace-pre-line break-words"><%= @lead.description %></dd>
+      </div>
+    </dl>
+  <% end %>
+
+  <%= render "components/card", title: "Consent and source" do %>
+    <dl class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <dt class="text-sm text-base-content/70">Consent given</dt>
+        <dd><time datetime="<%= @lead.consent_given_at.iso8601 %>"><%= l(@lead.consent_given_at, format: :long) %></time></dd>
+      </div>
+      <div>
+        <dt class="text-sm text-base-content/70">Consent version</dt>
+        <dd><%= @lead.consent_version %></dd>
+      </div>
+      <div>
+        <dt class="text-sm text-base-content/70">IP address</dt>
+        <dd><%= @lead.submitted_ip.presence || "Not recorded" %></dd>
+      </div>
+      <div class="sm:col-span-2">
+        <dt class="text-sm text-base-content/70">Browser (user agent)</dt>
+        <dd class="break-all text-sm"><%= @lead.submitted_user_agent.presence || "Not recorded" %></dd>
+      </div>
+    </dl>
+  <% end %>
+</div>

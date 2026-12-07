@@ -7,5 +7,7 @@ Rails.application.config.filter_parameters += [
   :passw, :email, :secret, :token, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc,
   # The emailed administrator sign-in code (ADR-010). Exact match, so names
   # that merely contain "code" are still logged.
-  /\Acode\z/
+  /\Acode\z/,
+  # An enquiry's sender and message (personal data, PRD §21).
+  :contact_name, :description
 ]

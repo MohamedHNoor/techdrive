@@ -206,6 +206,60 @@ Source: PRD §4.5, §21. Honeypot field, minimum time-to-submit check, Rails 8
 privacy-friendly CAPTCHA (for example Cloudflare Turnstile) only if real spam
 gets through; that is an external service and needs approval.
 
+Built in feature 16a (`Public::EnquiriesController`):
+- **Honeypot:** a `website` text field, off screen and hidden from assistive
+  technology.
+- **Timing token:** the form's render time, signed with
+  `message_verifier("enquiry_form")`. A submission less than 3 seconds after
+  the render shows the form again with a message, because a quick person can
+  simply send again. There is no upper age, so a tab left open still works.
+  The form shown again after a validation error keeps the token it was sent
+  with, so a visitor who fixes one field and sends again at once is not told
+  to slow down.
+- **Silent discard:** a filled honeypot, or a missing or forged token, is
+  discarded silently. Nothing is saved, the visitor sees the normal thank-you
+  page, and one log line names only the reason ("honeypot" or "token"), never
+  the submitted values. A bot learns nothing it could adapt to.
+- **Rate limit:** `rate_limit` allows 10 posts per hour per IP address.
+  Further posts get the form again with status 429, the visitor's answers kept
+  and a message (plus the contact email when one is set).
+
+### ADR-029 The website enquiry form - Accepted (feature 16a; budget removed by the product owner, 2026-12-07)
+Source: PRD §4.5, §6.2.
+- **No budget question.** The product owner removed "Estimated budget" from
+  the enquiry form on 2026-12-07. `leads.budget_range` is not created. The
+  staff estimate (`budget_cents` and `currency`, feature 18) is unaffected.
+- **A thank-you page.** The confirmation (PRD §4.5 step 6) is a page at
+  `/contact/thanks`, reached by a redirect after the post, so reloading it
+  never sends the enquiry twice. Until feature 16b sends the acknowledgement,
+  it promises a reply by email but not an automatic email.
+- **No phone yet.** The form asks no phone number, so the `leads.phone`
+  column (PRD §6.2) is added by the first feature that writes one.
+- **Searchable country (product owner, 2026-12-07).** Country stays a select
+  of the 249 country names, and a small Stimulus controller
+  (`searchable-select`) adds a search box at the top of the open list.
+  Typing filters the names, ignoring case and accents, with matches at the
+  start of a word first; Up, Down and Enter pick and Escape closes. It
+  follows the ARIA combobox and listbox pattern. The native select stays in
+  the form, hidden, and submits the ISO code, so the server side is unchanged
+  and the plain select still works without JavaScript. A `<datalist>` text
+  field was tried first and turned down: the owner wanted a select. No
+  library was added.
+
+### ADR-030 Public footer and legal pages - Accepted (product owner, 2026-12-07)
+Source: PRD §4.1, OD-12.
+- **Footer:** one row on ink: the copyright line, then "Terms of service",
+  "Privacy" and "Cookies". The logo, description, the Services, Explore,
+  Contact and Follow columns, and sign in or out were removed from it. Sign in
+  (or Sign out) moved to the header bar and the mobile drawer, so every visitor
+  can still reach it.
+- **Legal pages:** a Cookie Policy page (`cookies`) joins privacy and terms,
+  and the terms page is titled "Terms of Service". The footer always links to
+  all three. A page without published wording answers 200 with its title and
+  "This page is being written." (plus the contact email when set), marked
+  `noindex` and left out of the sitemap. The wording itself remains the
+  owner's to supply (OD-12).
+
 ### ADR-022 Realtime through Turbo Streams over Solid Cable - Accepted
 Source: PRD §2, §10.2, §16. Action Cable connections authenticate from the
 session cookie. Stream names are signed (`turbo_stream_from`) and only

@@ -11,9 +11,10 @@ There are no website content screens in the admin (removed 2026-12-05), so
 this script and the migrations are how this content changes. The public site is the fixed home page (its copy lives in
 `app/views/public/pages/home.html.erb`) plus the legal pages, so the script
 seeds only the home page's search title and description, the services shown on
-it, the FAQs and the header links (in-page anchors: How we work, Services,
-Client portal, Contact). The contact email was supplied by the agency; the
-"Start a project" and "Book a call" buttons email it. No client work,
+it, the FAQs and the header links (How we work, Services and Client portal are
+in-page anchors; Contact opens the enquiry form at `/contact`). The contact
+email was supplied by the agency; "Start a project" opens the enquiry form and
+"Book a call" emails the agency. No client work,
 testimonials or business metrics are fabricated. Legal pages remain drafts.
 
 The JPEGs in `db/content/images/` are illustrative artwork generated with the

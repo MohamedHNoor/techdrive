@@ -6,13 +6,13 @@
 
   <% unless content_for?(:sidebar) %>
     <% content_for :sidebar do %>
-      <% sections = { "admin/staff_members" => "Team", "admin/settings" => "Settings" } %>
+      <% sections = { "admin/enquiries" => "Enquiries", "admin/staff_members" => "Team", "admin/settings" => "Settings" } %>
       <% current = ("Dashboard" if current_page?(admin_root_path)) || sections.find { |path, _| controller_path.start_with?(path) }&.last %>
       <%# The design's delivery screens are listed, dimmed and tagged "Soon", until they are built. %>
       <%= render "components/sidebar_nav", current: current,
                  groups: [ [ nil, [ [ "Dashboard", admin_root_path, "home" ],
                                     [ "Delivery board", nil, "board" ],
-                                    [ "New enquiries", nil, "inbox" ],
+                                    ([ "Enquiries", admin_enquiries_path, "inbox" ] if Current.user && policy([ :admin, Lead ]).index?),
                                     [ "Projects", nil, "folder" ],
                                     [ "Clients", nil, "building" ],
                                     [ "Time and reports", nil, "chart" ],
