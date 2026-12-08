@@ -1,6 +1,9 @@
 Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
 
+  # Development email inbox (letter_opener_web). The gem is development-only, so never mounted elsewhere.
+  mount LetterOpenerWeb::Engine, at: "/letter_opener" if Rails.env.development?
+
   # The public site is the home page, the enquiry form and the legal pages.
   # HTML only, so /privacy.html is not a second address for /privacy. The
   # sitemap and robots.txt answer at their one fixed path, with the format set

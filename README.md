@@ -142,7 +142,8 @@ bin/rails runner db/content/populate.rb    # optional: fill the website content
 Preparing a new database also creates three development accounts:
 `admin@example.test`, `staff@example.test` and `client@example.test`, each with
 the password `development-only-password`. Development emails, including the
-administrator sign-in code, are written to `tmp/mails/` instead of being sent.
+administrator sign-in code, are kept instead of being sent: read them at
+http://localhost:3000/letter_opener while `bin/dev` is running.
 
 To create the first administrator on a real server, run
 `bin/rails techdrive:create_admin`.

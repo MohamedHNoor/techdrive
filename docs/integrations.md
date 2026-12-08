@@ -165,8 +165,12 @@ webhook list.
   production only; `config/initializers/resend.rb` sets `Resend.api_key` from
   `RESEND_API_KEY`. Production refuses to boot without `RESEND_API_KEY` or
   `ADMIN_NOTIFICATION_EMAIL`, like `APP_HOST` and `MAIL_FROM`.
-- Development: `delivery_method = :file` (written to `tmp/mails`) plus Action
-  Mailer previews in `spec/mailers/previews/`. Nothing outside production calls
+- Development: `delivery_method = :letter_opener_web` (gem `letter_opener_web`,
+  development group only), so mail is kept in `tmp/letter_opener` and read at
+  `/letter_opener`, mounted only in development. Its pages may be framed by the
+  app itself (`frame-ancestors 'self'`, `config/initializers/letter_opener_web.rb`)
+  so the inbox can show each email; every other page keeps `'none'`. Action
+  Mailer previews live in `spec/mailers/previews/`. Nothing outside production calls
   Resend; real sends from development would need an explicit opt-in env var
   and a test recipient, which no feature has needed yet.
 - Test: `:test` delivery. Specs that exercise the `:resend` path stub

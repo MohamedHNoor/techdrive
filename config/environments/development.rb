@@ -34,8 +34,9 @@ Rails.application.configure do
   # Don't care if the mailer can't send.
   config.action_mailer.raise_delivery_errors = false
 
-  # Write emails to tmp/mails instead of sending them.
-  config.action_mailer.delivery_method = :file
+  # Keep emails instead of sending them; read them at http://localhost:3000/letter_opener
+  # (stored in tmp/letter_opener).
+  config.action_mailer.delivery_method = :letter_opener_web
 
   # Make template changes take effect immediately.
   config.action_mailer.perform_caching = false
