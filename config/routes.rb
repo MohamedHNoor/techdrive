@@ -59,7 +59,12 @@ Rails.application.routes.draw do
     resources :client_organizations, path: "clients", only: %i[ index new create show edit update ] do
       scope module: :client_organizations do
         resource :archive, only: %i[ create destroy ]
-        resources :contacts, only: :index
+        resources :contacts, only: %i[ index new create edit update ] do
+          scope module: :contacts do
+            resource :invitation, only: :create
+            resource :deactivation, only: %i[ create destroy ]
+          end
+        end
       end
     end
   end

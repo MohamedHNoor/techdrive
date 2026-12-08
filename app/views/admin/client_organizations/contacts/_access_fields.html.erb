@@ -1,0 +1,17 @@
+<%# A contact's role and flags (docs/authorization.md §2.2), shared by the invite and edit forms. %>
+<%# locals: (form:) -%>
+<div class="grid gap-4">
+  <%= form.select :role, OrganizationMembership.roles.keys.map { [ it.humanize, it ] },
+                  { label: "Role",
+                    hint: "Owners see everything for this client and can invite colleagues. " \
+                          "Collaborators see only the projects they're added to." } %>
+
+  <fieldset class="grid gap-2" aria-describedby="contact-permissions-hint">
+    <legend class="pb-1 text-sm font-semibold">Permissions</legend>
+    <p id="contact-permissions-hint" class="text-sm text-base-content/70">Owners always have both.</p>
+    <%= form.check_box :billing_contact, label: "Billing contact",
+                                         hint: "Sees proposals, invoices and payments, and can pay invoices." %>
+    <%= form.check_box :approver, label: "Approver",
+                                  hint: "Approves milestones, change requests and proposals on projects they can see." %>
+  </fieldset>
+</div>

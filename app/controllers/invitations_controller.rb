@@ -21,8 +21,11 @@ class InvitationsController < ApplicationController
   end
 
   private
+    # An invitee with no active staff or client membership, for example a
+    # contact deactivated before accepting, has nothing to accept.
     def set_user_by_token
       @user = User.active.find_by_token_for!(:invitation, params[:token])
+      raise ActiveRecord::RecordNotFound unless @user.staff? || @user.client?
     rescue ActiveSupport::MessageVerifier::InvalidSignature, ActiveRecord::RecordNotFound
       redirect_to login_path, alert: INVALID_TOKEN_MESSAGE
     end

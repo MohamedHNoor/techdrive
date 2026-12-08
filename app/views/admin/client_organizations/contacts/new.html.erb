@@ -1,0 +1,28 @@
+<% content_for :title, "Invite contact · #{@organization.name} · Clients · TechDrive" %>
+<% content_for :page_title, "Clients" %>
+
+<div class="grid max-w-2xl gap-6">
+  <div>
+    <%= render "components/breadcrumbs", items: [ [ "Clients", admin_client_organizations_path ],
+                                                  [ @organization.name, admin_client_organization_contacts_path(@organization) ],
+                                                  [ "Invite contact", nil ] ] %>
+    <h1 class="font-heading text-3xl font-semibold">Invite contact</h1>
+    <p class="mt-1 text-sm text-base-content/70">
+      We'll email them a link to choose a password. The link expires in 7 days.
+      Someone who already has a client account is emailed that they can now see <%= @organization.name %>.
+    </p>
+  </div>
+
+  <%= render "components/card" do %>
+    <%= form_with model: @invite, url: admin_client_organization_contacts_path(@organization), class: "grid gap-4" do |form| %>
+      <%= form.error_summary %>
+      <%= form.text_field :name, label: "Name", required: true, autocomplete: "off",
+                                 hint: "Not used when the address already has an account." %>
+      <%= form.email_field :email_address, label: "Email address", required: true, autocomplete: "off" %>
+      <%= render "access_fields", form: form %>
+      <div>
+        <%= render "components/button", label: "Send invitation", type: "submit" %>
+      </div>
+    <% end %>
+  <% end %>
+</div>

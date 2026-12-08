@@ -1,18 +1,32 @@
 <% content_for :title, "Contacts · #{@organization.name} · Clients · TechDrive" %>
 <% content_for :page_title, "Clients" %>
+<% can_invite = policy([ :admin, OrganizationMembership ]).create? %>
+<% can_edit = policy([ :admin, OrganizationMembership ]).update? %>
 
 <div class="grid w-full max-w-5xl gap-6">
   <%= render "admin/client_organizations/header", organization: @organization, current: "Contacts" %>
 
   <% if @memberships.any? %>
+    <% if can_invite %>
+      <div class="flex justify-end">
+        <%= render "components/button", label: "Invite contact", href: new_admin_client_organization_contact_path(@organization) %>
+      </div>
+    <% end %>
     <%= render "components/table", caption: "Contacts", rows: @memberships,
-               columns: [ { label: "Name", primary: true, cell: ->(membership) { membership.user.name } },
+               columns: [ { label: "Name", primary: true, cell: ->(membership) {
+                            next membership.user.name unless can_edit
+
+                            link_to membership.user.name, edit_admin_client_organization_contact_path(@organization, membership),
+                                    class: "link link-hover"
+                          } },
                           { label: "Email", cell: ->(membership) { membership.user.email_address } },
                           { label: "Role", cell: ->(membership) { membership.role.humanize } },
                           { label: "Permissions", cell: ->(membership) { contact_flags(membership) } },
                           { label: "Status", cell: ->(membership) { status_badge contact_status(membership) } } ] %>
   <% else %>
     <%= render "components/empty_state", icon: "users", title: "No contacts yet",
-               message: "People with access to this client's portal will be listed here." %>
+               message: "People with access to this client's portal will be listed here.",
+               action_label: ("Invite contact" if can_invite),
+               action_path: (new_admin_client_organization_contact_path(@organization) if can_invite) %>
   <% end %>
 </div>

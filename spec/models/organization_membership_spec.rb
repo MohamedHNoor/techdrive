@@ -36,18 +36,35 @@ RSpec.describe OrganizationMembership do
   end
 
   describe "flags" do
-    it "gives owners both flags without storing them" do
-      owner = create(:organization_membership, role: "owner")
+    it "stores both flags for owners, whatever was set (A-05)" do
+      owner = create(:organization_membership, role: "owner", billing_contact: false, approver: false)
 
       expect(owner).to be_billing_contact.and(be_approver)
-      expect(owner.read_attribute(:billing_contact)).to be(false)
+      expect(owner.reload.read_attribute(:billing_contact)).to be(true)
+      expect(owner.read_attribute(:approver)).to be(true)
+    end
+
+    it "still gives both flags to an owner row saved before the rule" do
+      owner = create(:organization_membership, role: "owner")
+      owner.update_columns(billing_contact: false, approver: false)
+
+      expect(owner.reload).to be_billing_contact.and(be_approver)
     end
 
     it "uses the stored flags for collaborators" do
-      collaborator = build(:organization_membership, role: "collaborator", billing_contact: true)
+      collaborator = create(:organization_membership, role: "collaborator", billing_contact: true)
 
-      expect(collaborator).to be_billing_contact
+      expect(collaborator.reload).to be_billing_contact
       expect(collaborator).not_to be_approver
+    end
+
+    it "applies the flags set alongside a demotion" do
+      membership = create(:organization_membership, role: "owner")
+
+      membership.update!(role: "collaborator", billing_contact: false, approver: true)
+
+      expect(membership.reload).to have_attributes(billing_contact: false, approver: true)
+      expect(membership).not_to be_billing_contact
     end
   end
 

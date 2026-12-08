@@ -100,7 +100,8 @@ contact, `Ap` = approver. Blank means no access.
 | Lead conversion | yes | `can_manage_leads` |
 | Proposals: create, edit draft, issue | yes | `can_manage_leads` |
 | Client organisations: list/show (`Admin::ClientOrganizationPolicy`, `/admin/clients`, with its Profile and Contacts tabs) | all | all with `can_manage_leads`; organisations of their projects once projects exist (24) |
-| Client organisations: create/edit, archive/restore, invite users (17b) | yes | `can_manage_leads` |
+| Client organisations: create/edit, archive/restore | yes | `can_manage_leads` |
+| Client contacts (`Admin::OrganizationMembershipPolicy`, `/admin/clients/:id/contacts`): invite (`Clients::Invite`), change role and flags, resend a pending invitation, deactivate and reactivate (17b) | yes | `can_manage_leads` |
 | Projects: list/show | all | `Sp` |
 | Projects: create, assign staff, change billing terms | yes | |
 | Projects: edit details, status, progress | yes | `PM` |
@@ -172,10 +173,15 @@ app/policies/
   task_policy.rb, time_entry_policy.rb, project_file_policy.rb,
   conversation_policy.rb, message_policy.rb, change_request_policy.rb,
   invoice_policy.rb, payment_policy.rb, receipt_policy.rb, credit_note_policy.rb,
-  client_organization_policy.rb, staff_membership_policy.rb,
+  client_organization_policy.rb, organization_membership_policy.rb, staff_membership_policy.rb,
   content_policy.rb (headless, CMS), report_policy.rb (headless),
   settings_policy.rb (headless), audit_log_policy.rb
 ```
+
+Feature 17b added `Admin::OrganizationMembershipPolicy` for client contacts.
+It has no scope: contacts are always loaded through an organisation from
+`Admin::ClientOrganizationPolicy::Scope`, so another organisation's contact is
+a 404.
 
 Feature 10 placed the CMS and settings policies under `admin/`
 (`Admin::ContentPolicy`, `Admin::SettingsPolicy`) with the other internal
@@ -255,7 +261,7 @@ store the requested path (validated as internal before redirecting back).
 |---|---|
 | Sign-in | Email and password, `rate_limit to: 10, within: 3.minutes` on `SessionsController#create` (generator default) |
 | No public sign-up | Staff created by administrators; clients by invitation (ADR-009) |
-| Invitation | Signed, purpose-scoped token valid 7 days, single use (invalidated by `invitation_accepted_at`), replaced on resend, and killed when a pending invitee is reactivated (resend to send a new one). Tokens are filtered from the "Started" request log line |
+| Invitation | Signed, purpose-scoped token valid 7 days, single use (invalidated by `invitation_accepted_at`), replaced on resend or when a pending client user is invited to another organisation, and killed when a pending invitee is reactivated (resend to send a new one). Refused while the invitee has no active staff or organisation membership. A client user who has already accepted gets an access notice linking to `/portal` instead of a link. Tokens are filtered from the "Started" request log line |
 | Password reset | Generator flow with generic responses; resets destroy all other sessions |
 | MFA | Emailed 6-digit code required for administrators on every new session before any authenticated page loads (ADR-010): HMAC digest bound to the session, 10-minute expiry, 5 attempts, a new code replaces the old one, resend at most 1 per minute and 5 per hour. Routes: `GET`/`PATCH /mfa/challenge`, `POST /mfa/code` |
 | Session expiry | 14 days of inactivity for staff and clients, 12 hours for administrators; absolute maximum 30 days (confirmed 2026-10-25) |
@@ -270,8 +276,8 @@ Written through `AuditLog.record!(action:, actor:, auditable:, ...)`.
 
 | Category | Events |
 |---|---|
-| Security | `session.created`, `session.failed`, `session.revoked` (reasons `signed_out`, `expired`, `deactivated`, `ended_by_user`), `password.reset`, `password.changed` (from `/account`, ends other sessions), `mfa.code_sent`, `mfa.verified`, `mfa.failed`, `user.invited` (also on resend, with `resent: true`), `user.invitation_accepted`, `user.deactivated`, `user.reactivated` |
-| Permissions | `staff.created`, `staff.permissions_changed`, `organization_membership.changed`, `project_membership.changed` |
+| Security | `session.created`, `session.failed`, `session.revoked` (reasons `signed_out`, `expired`, `deactivated`, `ended_by_user`), `password.reset`, `password.changed` (from `/account`, ends other sessions), `mfa.code_sent`, `mfa.verified`, `mfa.failed`, `user.invited` (also on resend, with `resent: true`; for a client contact also `client_organization`, `organization_membership_id` and `role`, written only when the email carries an invitation link), `user.invitation_accepted`, `user.deactivated`, `user.reactivated` |
+| Permissions | `staff.created`, `staff.permissions_changed`, `organization_membership.changed` (on the membership, with `client_organization`; metadata `change`: `added` with `role`, `billing_contact` and `approver`, `updated` with `changes` of only what changed, `deactivated` or `reactivated`), `project_membership.changed` |
 | Commercial | `proposal.issued`, `proposal.viewed`, `proposal.accepted`, `proposal.rejected`, `lead.converted`, `change_request.quoted`, `change_request.approved`, `milestone.approved`, `milestone.changes_requested` |
 | Financial | `invoice.issued`, `invoice.voided`, `payment.recorded`, `payment.allocated`, `payment.refunded`, `credit_note.issued`, `receipt.issued`, `stripe.event_failed`, `payment.unallocated` |
 | Content | `content.published`, `content.unpublished` (pages, sections, FAQs and navigation links; metadata `{ type: }`; a repeated publish or unpublish records nothing) |

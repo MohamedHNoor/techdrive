@@ -1,0 +1,16 @@
+<p>Hello <%= @user.name %>,</p>
+
+<% if @token %>
+  <p>
+    <%= @invited_by.name %> has invited you to the TechDrive client portal for <%= @organization.name %>.
+    To set up your account, choose a password on <%= link_to "this invitation page", invitation_url(@token) %>.
+  </p>
+
+  <p>This link will expire in <%= distance_of_time_in_words(0, User::INVITATION_LIFETIME) %>.
+  If you weren't expecting this invitation, you can ignore this email.</p>
+<% else %>
+  <p>
+    <%= @invited_by.name %> has given you access to <%= @organization.name %> in the TechDrive client portal.
+    <%= link_to "Sign in to the portal", client_root_url %> to see it.
+  </p>
+<% end %>

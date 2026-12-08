@@ -43,9 +43,9 @@ is. Their numbers are not reused.
 
 ## Phase 3 - CRM and proposals
 
-- [ ] 17. **Client organisations and invitations** - full organisation records, contacts with roles and flags, email invitations into the portal [P3-01 part, P3-02, P3-03]
+- [x] 17. **Client organisations and invitations** - full organisation records, contacts with roles and flags, email invitations into the portal [P3-01 part, P3-02, P3-03]
   - [x] 17a. **Client organisation records and admin screens** - complete organisation fields and `invited_by_id` on memberships, `Admin::ClientOrganizationPolicy` (administrators and staff with `can_manage_leads`), client list, create, edit and archive, overview page with Profile and Contacts tabs, table and tabs components [P3-01 part, P3-02 part]
-  - [ ] 17b. **Client contacts and portal invitations** - invite owners and collaborators with billing and approver flags (new or existing client users), `Clients::Invite`, `InvitationMailer.client_invitation`, acceptance into `/portal`, resend, change role and flags, deactivate a contact [P3-02 part, P3-03]
+  - [x] 17b. **Client contacts and portal invitations** - invite owners and collaborators with billing and approver flags (new or existing client users), `Clients::Invite`, `InvitationMailer.client_invitation`, acceptance into `/portal`, resend, change role and flags, deactivate a contact [P3-02 part, P3-03]
 - [ ] 18. **Lead management** - lead list with search, filters and pagination, lead detail with activity timeline and notes, Pagy (confirm ADR-020) with pagination and timeline components [P3-01 part, P3-04, P3-05]
 - [ ] 19. **Pipeline, assignment and notifications** - Kanban with keyboard alternative, stage history, lost and archive, assignment, live in-app notifications [P3-06, P3-07]
 - [ ] 20. **Follow-ups and reminders** - follow-ups per lead, my follow-ups, reminder emails [P3-08]

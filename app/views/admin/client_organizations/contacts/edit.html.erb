@@ -1,0 +1,49 @@
+<% user = @membership.user %>
+<% contact_policy = policy([ :admin, @membership ]) %>
+<% content_for :title, "#{user.name} · #{@organization.name} · Clients · TechDrive" %>
+<% content_for :page_title, "Clients" %>
+
+<div class="grid max-w-2xl gap-6">
+  <div>
+    <%= render "components/breadcrumbs", items: [ [ "Clients", admin_client_organizations_path ],
+                                                  [ @organization.name, admin_client_organization_contacts_path(@organization) ],
+                                                  [ user.name, nil ] ] %>
+    <div class="flex flex-wrap items-center gap-3">
+      <h1 class="break-words font-heading text-3xl font-semibold"><%= user.name %></h1>
+      <%= status_badge contact_status(@membership) %>
+    </div>
+    <p class="mt-1 break-words text-sm text-base-content/70"><%= user.email_address %></p>
+  </div>
+
+  <%= render "components/card" do %>
+    <%= form_with model: @membership, scope: :contact, url: admin_client_organization_contact_path(@organization, @membership),
+                  method: :patch, class: "grid gap-4" do |form| %>
+      <%= form.error_summary %>
+      <%= render "access_fields", form: form %>
+      <div>
+        <%= render "components/button", label: "Save changes", type: "submit" %>
+      </div>
+    <% end %>
+  <% end %>
+
+  <% if contact_policy.resend_invitation? || contact_policy.deactivate? || contact_policy.reactivate? %>
+    <%= render "components/card", title: "Access" do %>
+      <div class="flex flex-wrap gap-3">
+        <% if contact_policy.resend_invitation? %>
+          <%= button_to "Resend invitation", admin_client_organization_contact_invitation_path(@organization, @membership),
+                        class: "btn btn-outline" %>
+        <% end %>
+        <% if contact_policy.deactivate? %>
+          <%= button_to "Deactivate", admin_client_organization_contact_deactivation_path(@organization, @membership),
+                        class: "btn btn-error btn-outline",
+                        form: { data: { turbo_confirm: "Deactivate #{user.name}? They will no longer see " \
+                                                       "#{@organization.name} in the portal until reactivated." } } %>
+        <% end %>
+        <% if contact_policy.reactivate? %>
+          <%= button_to "Reactivate", admin_client_organization_contact_deactivation_path(@organization, @membership),
+                        method: :delete, class: "btn btn-outline" %>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+</div>

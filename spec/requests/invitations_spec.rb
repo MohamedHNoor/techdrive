@@ -1,7 +1,8 @@
 require "rails_helper"
 
 RSpec.describe "Invitations", type: :request do
-  let(:user) { create(:user, :invited, name: "Riley <Staff>", email_address: "riley@example.test") }
+  # A client contact (feature 17b); staff invitees are covered below.
+  let(:user) { create(:user, :invited, :client, name: "Riley <Staff>", email_address: "riley@example.test") }
   let(:token) { user.generate_token_for(:invitation) }
   let(:invalid_alert) { InvitationsController::INVALID_TOKEN_MESSAGE }
 
@@ -16,7 +17,7 @@ RSpec.describe "Invitations", type: :request do
     expect(response.body).to include("Welcome, Riley &lt;Staff&gt;", "riley@example.test", "Set password")
   end
 
-  it "sets the password, then the invitee signs in with it" do
+  it "sets the password, then the client invitee signs in with it and lands in the portal" do
     accept("new-password-123")
 
     expect(response).to redirect_to(login_path)
@@ -25,8 +26,19 @@ RSpec.describe "Invitations", type: :request do
 
     post login_path, params: { email_address: "riley@example.test", password: "new-password-123" }
 
-    expect(response).to redirect_to(root_url)
+    expect(response).to redirect_to(client_root_url)
     expect(Session.where(user: user)).to exist
+    follow_redirect!
+    expect(response).to have_http_status(:ok)
+  end
+
+  it "lands a staff invitee in the admin area" do
+    staff = create(:user, :invited, :staff, email_address: "sam@example.test")
+
+    accept("new-password-123", with: staff.generate_token_for(:invitation))
+    post login_path, params: { email_address: "sam@example.test", password: "new-password-123" }
+
+    expect(response).to redirect_to(admin_root_url)
   end
 
   it "rejects a blank password" do
@@ -85,6 +97,18 @@ RSpec.describe "Invitations", type: :request do
 
   context "for a deactivated user" do
     let(:link) { token.tap { user.update!(deactivated_at: Time.current) } }
+
+    it_behaves_like "an unusable link"
+  end
+
+  context "for a contact deactivated before accepting" do
+    let(:link) { token.tap { user.organization_memberships.sole.update!(deactivated_at: Time.current) } }
+
+    it_behaves_like "an unusable link"
+  end
+
+  context "for an invitee with no staff or client membership" do
+    let(:link) { token.tap { user.organization_memberships.sole.delete } }
 
     it_behaves_like "an unusable link"
   end
