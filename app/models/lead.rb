@@ -1,6 +1,7 @@
 # A sales lead (docs/database-schema.md §3). Phase 2 stores website enquiries
-# from /contact. Feature 18 lists, searches and annotates every lead; feature 19
-# adds assignment and the pipeline.
+# from /contact. Feature 18 lists, searches and annotates every lead. Feature
+# 19a moves leads through the pipeline, asks a reason for Lost and archives
+# them; each of those goes on the activity timeline. Assignment arrives in 19b.
 #
 # The enums are prefixed: an unprefixed `stage` would define a `Lead.new`
 # scope, and an unprefixed `source` would redefine the `email?` attribute query.
@@ -13,6 +14,8 @@ class Lead < ApplicationRecord
                       "3_6_months" => "In 3 to 6 months", "flexible" => "I'm flexible" }.freeze
   STAGES = %w[ new contacted qualified proposal_sent negotiation won lost ].freeze
   SOURCES = %w[ website referral email phone social other ].freeze
+  LOST_REASON_LENGTH = 300
+  RESTORE_FIRST = "Restore this lead before changing its stage.".freeze
 
   belongs_to :service, optional: true
   has_many :lead_activities
@@ -30,6 +33,8 @@ class Lead < ApplicationRecord
   normalizes :email, with: ->(value) { value.strip.downcase }
   normalizes :company_name, with: ->(value) { value.strip.presence }
   normalizes :country, with: ->(value) { value.strip.upcase }
+  # NUL characters are removed because Postgres refuses them in text.
+  normalizes :lost_reason, with: ->(value) { value.delete("\0").strip.presence }
 
   before_validation :apply_service_choice, if: -> { service_choice.present? }
   before_validation :record_consent, if: -> { consent && consent_given_at.nil? }
@@ -41,6 +46,9 @@ class Lead < ApplicationRecord
   validates :country, presence: true
   validates :country, inclusion: { in: Country.codes, message: "must be chosen from the list" }, allow_blank: true
   validates :description, presence: true, length: { maximum: 5_000 }
+  # A lead has a reason exactly while it is Lost, as the leads_lost_reason_check constraint requires.
+  validates :lost_reason, presence: true, length: { maximum: LOST_REASON_LENGTH }, if: :stage_lost?
+  validates :lost_reason, absence: true, unless: :stage_lost?
 
   # A website enquiry answers every question on the form and consents to being
   # stored. The form-only answers exist only when the enquiry is created, and
@@ -56,6 +64,10 @@ class Lead < ApplicationRecord
 
   # Website enquiries for the admin list, newest first.
   scope :enquiries, -> { source_website.order(created_at: :desc) }
+
+  # Archived leads leave the pipeline and the lead list (feature 19a).
+  scope :current, -> { where(archived_at: nil) }
+  scope :archived, -> { where.not(archived_at: nil) }
 
   # The admin lead list (feature 18). Search matches the term literally, so
   # `%` and `_` are not wildcards; dates are whole days in the app's time zone.
@@ -74,8 +86,49 @@ class Lead < ApplicationRecord
   # loaded with one query.
   def activity_timeline = lead_activities.includes(:actor).newest_first
   def country_name = Country.name_for(country)
+  def archived? = archived_at.present?
+
+  # Moves the lead to another stage and records the move on the timeline, both
+  # under a row lock, so two people moving the same lead write one entry each.
+  # Lost keeps the given reason; any other stage clears it. Returns true when
+  # the lead moved or was already there, and false with errors for an archived
+  # lead or a missing or too long reason.
+  def change_stage(to, by:, lost_reason: nil)
+    with_lock do
+      # The lock reloads the lead, so its attributes are only set from here on.
+      if archived?
+        errors.add(:base, RESTORE_FIRST)
+        next false
+      end
+      next true if stage == to
+
+      from = stage
+      self.stage = to
+      self.lost_reason = (lost_reason if to == "lost")
+      next false unless save
+
+      lead_activities.create!(kind: "stage_change", actor: by, occurred_at: Time.current,
+                              metadata: { "from" => from, "to" => to }, body: self.lost_reason)
+      true
+    end
+  end
+
+  # Archiving takes the lead off the pipeline and the lead list; restoring
+  # brings it back. Each records itself on the timeline, and repeating either
+  # changes nothing.
+  def archive!(by:) = set_archived(Time.current, event: "archived", by: by)
+  def restore!(by:) = set_archived(nil, event: "restored", by: by)
 
   private
+    def set_archived(time, event:, by:)
+      with_lock do
+        next if archived? == time.present?
+
+        update!(archived_at: time)
+        lead_activities.create!(kind: "system", actor: by, occurred_at: Time.current, metadata: { "event" => event })
+      end
+    end
+
     # The service's name is copied, so the lead still reads right if the
     # service is renamed or deleted later.
     def apply_service_choice

@@ -142,8 +142,121 @@ RSpec.describe Lead do
     end
   end
 
+  describe "stage changes" do
+    let(:lead) { create(:lead, contact_name: "Priya Patel") }
+    let(:actor) { world.staff_leads }
+
+    it "moves the lead and records who moved it, from where to where, and when" do
+      freeze_time do
+        expect(lead.change_stage("contacted", by: actor)).to be(true)
+
+        expect(lead.reload.stage).to eq("contacted")
+        expect(lead.lead_activities.sole).to have_attributes(kind: "stage_change", actor: actor, occurred_at: Time.current,
+                                                             metadata: { "from" => "new", "to" => "contacted" }, body: nil)
+      end
+    end
+
+    it "changes nothing and records nothing when the lead is already in that stage" do
+      expect { expect(lead.change_stage("new", by: actor)).to be(true) }.not_to change(LeadActivity, :count)
+      expect(lead.reload.updated_at).to eq(lead.created_at)
+    end
+
+    it "needs a reason for Lost, and keeps it on the lead and in the timeline entry" do
+      expect(lead.change_stage("lost", by: actor)).to be(false)
+      expect(lead.errors.full_messages).to eq([ "Lost reason can't be blank" ])
+      expect(lead.reload.stage).to eq("new")
+      expect(LeadActivity.count).to eq(0)
+
+      expect(lead.change_stage("lost", by: actor, lost_reason: "  Chose another agency. ")).to be(true)
+      expect(lead.reload).to have_attributes(stage: "lost", lost_reason: "Chose another agency.")
+      expect(lead.lead_activities.sole).to have_attributes(metadata: { "from" => "new", "to" => "lost" }, body: "Chose another agency.")
+    end
+
+    # Each attempt starts from a freshly loaded lead, as each request does: a
+    # refused attempt keeps the values it was given, for the form to show again.
+    it "limits the reason to 300 characters and removes NUL characters from it" do
+      expect(lead.change_stage("lost", by: actor, lost_reason: "a" * 301)).to be(false)
+      expect(lead.errors.full_messages).to eq([ "Lost reason is too long (maximum is 300 characters)" ])
+      expect(lead.lost_reason).to eq("a" * 301)
+      expect(lead.reload.change_stage("lost", by: actor, lost_reason: " \u0000 ")).to be(false)
+      expect(lead.errors.full_messages).to eq([ "Lost reason can't be blank" ])
+
+      expect(lead.reload.change_stage("lost", by: actor, lost_reason: "Chose\u0000 another")).to be(true)
+      expect(lead.reload.lost_reason).to eq("Chose another")
+      expect(create(:lead, :lost, lost_reason: "a" * 300)).to be_valid
+    end
+
+    it "clears the reason when the lead leaves Lost, keeping it in the earlier timeline entry" do
+      lead.change_stage("lost", by: actor, lost_reason: "Went quiet")
+
+      expect(lead.change_stage("negotiation", by: actor)).to be(true)
+
+      expect(lead.reload).to have_attributes(stage: "negotiation", lost_reason: nil)
+      expect(lead.activity_timeline.map { [ it.metadata, it.body ] }).to eq([
+        [ { "from" => "lost", "to" => "negotiation" }, nil ], [ { "from" => "new", "to" => "lost" }, "Went quiet" ]
+      ])
+    end
+
+    it "refuses an archived lead, changing nothing" do
+      lead.archive!(by: actor)
+
+      expect(lead.change_stage("contacted", by: actor)).to be(false)
+      expect(lead.errors.full_messages).to eq([ "Restore this lead before changing its stage." ])
+      expect(lead.reload.stage).to eq("new")
+      expect(lead.lead_activities.where(kind: "stage_change")).to be_empty
+    end
+
+    it "refuses a reason on any other stage" do
+      expect(errors_on(build(:lead, lost_reason: "No budget"), :lost_reason)).to eq([ "must be blank" ])
+    end
+  end
+
+  describe "archiving" do
+    let(:lead) { create(:lead) }
+    let(:actor) { world.admin }
+
+    it "archives and restores once each, recording both on the timeline" do
+      freeze_time do
+        lead.archive!(by: actor)
+        expect(lead.reload.archived_at).to eq(Time.current)
+        expect(lead).to be_archived
+      end
+      travel 1.hour
+      expect { lead.archive!(by: actor) }.not_to change { [ lead.reload.archived_at, LeadActivity.count ] }
+
+      lead.restore!(by: actor)
+      expect(lead.reload.archived_at).to be_nil
+      expect(lead).not_to be_archived
+      expect { lead.restore!(by: actor) }.not_to change(LeadActivity, :count)
+
+      expect(lead.activity_timeline.map { [ it.kind, it.metadata, it.actor ] }).to eq([
+        [ "system", { "event" => "restored" }, actor ], [ "system", { "event" => "archived" }, actor ]
+      ])
+    end
+
+    it "splits current and archived leads" do
+      current = create(:lead)
+      lead.archive!(by: actor)
+
+      expect(Lead.current).to contain_exactly(current)
+      expect(Lead.archived).to contain_exactly(lead)
+    end
+  end
+
   describe "database checks" do
     let(:lead) { create(:lead) }
+
+    it "refuses a Lost lead without a reason" do
+      expect { lead.update_columns(stage: "lost") }.to raise_error(ActiveRecord::StatementInvalid, /leads_lost_reason_check/)
+    end
+
+    it "refuses a reason on any other stage" do
+      expect { lead.update_columns(lost_reason: "No budget") }.to raise_error(ActiveRecord::StatementInvalid, /leads_lost_reason_check/)
+    end
+
+    it "allows a Lost lead with a reason" do
+      expect { lead.update_columns(stage: "lost", lost_reason: "No budget") }.not_to raise_error
+    end
 
     {
       country: "N1", timeline: "someday", source: "advert", stage: "archived"

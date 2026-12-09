@@ -1,0 +1,25 @@
+<% content_for :title, "Mark #{@lead.contact_name} as lost · Leads · TechDrive" %>
+<% content_for :page_title, "Leads" %>
+
+<div class="grid w-full max-w-2xl gap-6">
+  <div>
+    <%= render "components/breadcrumbs", items: [ [ "Leads", admin_leads_path ], [ @lead.contact_name, admin_lead_path(@lead) ],
+                                                  [ "Mark as lost", nil ] ] %>
+    <h1 class="break-words font-heading text-3xl font-semibold">Mark <%= @lead.contact_name %> as lost</h1>
+  </div>
+
+  <%= render "components/card" do %>
+    <%= form_with model: @lead, url: admin_lead_loss_path(@lead), method: :post, class: "grid gap-4" do |form| %>
+      <%= form.error_summary %>
+      <%= hidden_field_tag :return_to, "pipeline", id: nil if from_pipeline? %>
+      <%# The cleaned reason, not the raw input, so a NUL character never goes back into the page. %>
+      <%= form.text_field :lost_reason, label: "Why was this lead lost?", value: @lead.lost_reason,
+                                        hint: "Only TechDrive staff can see this. For example, chose another agency.",
+                                        required: true, maxlength: Lead::LOST_REASON_LENGTH, autocomplete: "off" %>
+      <div class="flex flex-wrap items-center gap-3">
+        <%= render "components/button", label: "Mark as lost", type: "submit" %>
+        <%= link_to "Cancel", return_path(@lead), class: "link" %>
+      </div>
+    <% end %>
+  <% end %>
+</div>

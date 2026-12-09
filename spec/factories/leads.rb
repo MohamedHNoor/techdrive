@@ -10,5 +10,10 @@ FactoryBot.define do
     description { "We need a booking system for our three clinics." }
     source { "website" }
     consent { true }
+
+    trait :lost do
+      stage { "lost" }
+      lost_reason { "Chose another agency" }
+    end
   end
 end

@@ -1,0 +1,22 @@
+<%# Kanban column (docs/design-system.md §7): a section labelled by its title, with the number of cards
+    (`noun` names them for screen readers) and the cards from the block. `stage` is the value a card
+    dropped here moves to (kanban controller, on the board around the columns). An empty column shows
+    `empty_text` and still takes drops. `relative` keeps the absolutely positioned `sr-only` text inside
+    the column, so it scrolls with the board instead of widening the page. %>
+<%# locals: (id:, title:, stage:, count:, noun:, empty_text:) -%>
+<section class="relative flex w-72 shrink-0 flex-col rounded-box border border-base-content/10 bg-base-200/40
+                data-kanban-over:outline-2 data-kanban-over:outline-primary"
+         aria-labelledby="<%= id %>" data-kanban-stage="<%= stage %>" data-kanban-target="column"
+         data-action="dragover->kanban#over dragleave->kanban#leave drop->kanban#drop">
+  <h2 id="<%= id %>" class="flex items-center justify-between gap-2 px-4 pt-4 font-heading text-base font-semibold">
+    <span><%= title %></span>
+    <span class="badge badge-ghost badge-sm"><%= count %><span class="sr-only"> <%= noun.pluralize(count) %></span></span>
+  </h2>
+  <% if count.zero? %>
+    <p class="m-4 rounded-box border border-dashed border-base-content/20 px-3 py-6 text-center text-sm text-base-content/70"><%= empty_text %></p>
+  <% else %>
+    <ol class="grid gap-3 p-4">
+      <%= yield %>
+    </ol>
+  <% end %>
+</section>

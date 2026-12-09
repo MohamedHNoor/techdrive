@@ -57,9 +57,16 @@ Rails.application.routes.draw do
 
     resource :settings, only: %i[ show update ]
     resources :enquiries, only: %i[ index show ]
+    # Before resources :leads, so /admin/leads/pipeline is never read as a lead id.
+    namespace :leads do
+      resource :pipeline, only: :show
+    end
     resources :leads, only: %i[ index show ] do
       scope module: :leads do
         resources :activities, only: :create
+        resource :stage, only: :update
+        resource :loss, only: %i[ new create ]
+        resource :archive, only: %i[ create destroy ]
       end
     end
     resources :email_deliveries, path: "email-deliveries", only: :index

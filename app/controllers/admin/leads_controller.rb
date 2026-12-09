@@ -1,5 +1,6 @@
 # Every lead, whatever its source (docs/authorization.md §3.1, Leads): the list
 # with search, filters and pagination (ADR-020), and a lead's detail page.
+# The list shows current leads; ?status=archived shows archived ones (19a).
 class Admin::LeadsController < Admin::BaseController
   include Pagy::Method
 
@@ -11,14 +12,18 @@ class Admin::LeadsController < Admin::BaseController
   # Checked before any lookup, so staff without access always get 403, never 404.
   before_action { authorize [ :admin, Lead ] }
 
+  helper_method :view_params
+
   # A stale link past the last page lands on the last page, keeping the filters.
   rescue_from Pagy::RangeError do |error|
-    redirect_to admin_leads_path(@filters.merge(page: error.pagy.last))
+    redirect_to admin_leads_path(@filters.merge(view_params, page: error.pagy.last))
   end
 
   def index
+    @archived = params[:status] == "archived"
     @filters = read_filters
-    @pagy, @leads = pagy(:offset, filtered(policy_scope([ :admin, Lead ])).newest_first,
+    leads = policy_scope([ :admin, Lead ])
+    @pagy, @leads = pagy(:offset, filtered(@archived ? leads.archived : leads.current).newest_first,
                          limit: PER_PAGE, page: requested_page, raise_range_error: true)
   end
 
@@ -29,6 +34,9 @@ class Admin::LeadsController < Admin::BaseController
   end
 
   private
+    # Which list the links and the filter form stay on: the archived one, or the current one.
+    def view_params = @archived ? { status: "archived" } : {}
+
     # Values that don't fit are ignored, not errors. `permit` drops arrays and
     # hashes, and NUL characters are removed because Postgres refuses them, so a
     # crafted query string can't reach the scopes.

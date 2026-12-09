@@ -94,8 +94,8 @@ contact, `Ap` = approver. Blank means no access.
 | Agency settings (`Admin::SettingsPolicy`, `/admin/settings`) | manage | |
 | Email log (`Admin::EmailDeliveryPolicy`, `/admin/email-deliveries`) | read | |
 | Audit log, webhook log, jobs | read | |
-| Leads: list/show (`Admin::LeadPolicy`, `/admin/enquiries` from 16a, `/admin/leads` from 18) | all | assigned to them (from 19); all with `can_manage_leads` |
-| Leads: edit, stage change, notes, follow-ups (notes: `Admin::LeadActivityPolicy`, `/admin/leads/:id/activities`, 18) | all | assigned to them (from 19); all with `can_manage_leads` |
+| Leads: list/show (`Admin::LeadPolicy`, `/admin/enquiries` from 16a, `/admin/leads` from 18, the pipeline `/admin/leads/pipeline` and the archived list `/admin/leads?status=archived` from 19a) | all | assigned to them (from 19b); all with `can_manage_leads` |
+| Leads: edit, stage change, notes, follow-ups (notes: `Admin::LeadActivityPolicy`, `/admin/leads/:id/activities`, 18; stage change, Mark as lost, archive and restore: `Admin::LeadPolicy#update?`, `/admin/leads/:id/stage`, `/loss`, `/archive`, 19a) | all | assigned to them (from 19b); all with `can_manage_leads` |
 | Leads: assign | yes | `can_manage_leads` |
 | Lead conversion | yes | `can_manage_leads` |
 | Proposals: create, edit draft, issue | yes | `can_manage_leads` |
@@ -187,8 +187,17 @@ Feature 18 added `Admin::LeadActivityPolicy` for notes on a lead's timeline,
 next to `Admin::LeadPolicy` (16a). It has no scope either: activities are
 always loaded through a lead from `Admin::LeadPolicy::Scope`. Notes are only
 created; nothing edits or deletes them, and the actor is always the signed-in
-user. Until assignment arrives in feature 19, both policies admit
+user. Until assignment arrives in feature 19b, both policies admit
 administrators and staff with `can_manage_leads` only.
+
+Feature 19a added `update?` to `Admin::LeadPolicy` for the stage change, Mark
+as lost, archive and restore actions. Each controller authorizes the action
+before anything else, then finds the lead through
+`Admin::LeadPolicy::Scope`, so a lead outside the scope is a 404. The stage
+change and the lost reason are recorded as `stage_change` activities by the
+signed-in user; archive and restore as `system` activities. Nothing deletes a
+lead. `update?` admits the same users as `index?` until 19b narrows staff
+without `can_manage_leads` to their assigned leads.
 
 Feature 10 placed the CMS and settings policies under `admin/`
 (`Admin::ContentPolicy`, `Admin::SettingsPolicy`) with the other internal

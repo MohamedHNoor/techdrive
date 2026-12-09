@@ -348,20 +348,21 @@ enforces PRD §4.2 and §28.16 (no invented testimonials) at database level.
 | budget_cents | bigint | P3; staff estimate (the enquiry form asks no budget, ADR-029) |
 | currency | char(3) | P3; required when `budget_cents` present |
 | assigned_to_id | uuid | P3, FK -> users |
-| position | integer ! | P3, default 0; order within a Kanban column |
-| lost_reason | string | P3 |
-| archived_at | timestamptz | P3 |
+| position | integer ! | not built: Kanban columns list leads newest first (owner decision 2026-12-10, feature 19a) |
+| lost_reason | string | P3 (19a); required exactly while `stage` is `lost`, at most 300 characters, staff only; cleared when the lead leaves Lost |
+| archived_at | timestamptz | P3 (19a); archived leads leave the pipeline and the lead list and appear on the Archived tab; restore clears it |
 | converted_at | timestamptz | P3 |
 | converted_by_id | uuid | P3, FK -> users |
 | client_organization_id | uuid | P3, FK |
 | project_id | uuid | P4, FK |
 
-Indexes: `lower(email)` and `created_at` (P2); `(stage, position)` and
-`(assigned_to_id, stage)` (P3). Checks (P2): the country format; the
+Indexes: `lower(email)` and `created_at` (P2); `(assigned_to_id, stage)`
+(P3; `(stage, position)` is not built with `position`). Checks (P2): the country format; the
 `timeline`, `source` and `stage` values; and `source <> 'website' OR
 (consent_given_at IS NOT NULL AND consent_version IS NOT NULL)`. Checks (P3):
 `converted_at IS NULL OR client_organization_id IS NOT NULL`; `budget_cents IS
-NULL OR currency IS NOT NULL`.
+NULL OR currency IS NOT NULL`; `(stage = 'lost') = (lost_reason IS NOT NULL)`
+(19a).
 
 ### email_deliveries (P2)
 | Column | Type | Rules |
@@ -1002,7 +1003,7 @@ Each phase's migrations must run cleanly up and down (`db:migrate`,
 | 11 | P2 | `create_services`, `create_portfolio_projects`, `create_portfolio_images`, `create_portfolio_technologies`, `create_testimonials`, `create_faqs` |
 | 12 | P2 | `create_leads`, `create_email_deliveries` |
 | 13 | P3 | `complete_client_organizations`, `complete_organization_memberships` |
-| 14 | P3 | `extend_leads_for_crm`, `create_lead_activities`, `create_follow_ups` |
+| 14 | P3 | `extend_leads_for_crm`, `create_lead_activities`, `create_follow_ups`; feature 19a added `add_pipeline_fields_to_leads` (`lost_reason`, `archived_at` and the lost-reason check) |
 | 15 | P3 | `create_document_sequences` |
 | 16 | P3 | `create_proposals`, `create_proposal_items`, `create_proposal_milestones`, `create_proposal_acceptances` |
 | 17 | P3 | `create_notifications` |

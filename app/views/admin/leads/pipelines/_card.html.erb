@@ -1,0 +1,26 @@
+<%# A lead on the pipeline. The stage form is the keyboard and touch alternative to dragging, and the request a
+    drop makes; after a move from here, the card's link is brought into view and focused. %>
+<%# locals: (lead:) -%>
+<%= render "components/kanban_card" do %>
+  <h3 class="break-words font-semibold">
+    <%= link_to lead.contact_name, admin_lead_path(lead), id: dom_id(lead, :card), class: "link link-hover scroll-mt-24",
+                data: ({ controller: "scroll-into-view" } if flash[:scroll_to] == dom_id(lead, :card)) %>
+  </h3>
+  <div class="grid gap-0.5 text-sm">
+    <% if lead.company_name.present? %>
+      <p class="break-words"><%= lead.company_name %></p>
+    <% end %>
+    <p class="break-words text-base-content/70"><%= lead.service_label.presence || "Service not given" %></p>
+    <p class="text-xs text-base-content/70">
+      Received <time datetime="<%= lead.created_at.iso8601 %>"><%= l(lead.created_at, format: :long) %></time>
+    </p>
+  </div>
+  <%= form_with model: lead, url: admin_lead_stage_path(lead), method: :patch, namespace: dom_id(lead),
+                class: "flex items-end gap-2" do |form| %>
+    <%= hidden_field_tag :return_to, "pipeline", id: nil %>
+    <div class="min-w-0 flex-1">
+      <%= form.select :stage, Lead::STAGES.map { [ it.humanize, it ] }, { label: "Stage" }, class: "select-sm" %>
+    </div>
+    <button type="submit" class="btn btn-outline btn-sm">Move<span class="sr-only"> <%= lead.contact_name %></span></button>
+  <% end %>
+<% end %>

@@ -8,9 +8,35 @@
     <h1 class="break-words font-heading text-3xl font-semibold"><%= @lead.contact_name %></h1>
     <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-base-content/70">
       <span><span class="sr-only">Stage: </span><%= status_badge @lead.stage %></span>
+      <% if @lead.archived? %>
+        <span><%= status_badge "archived" %></span>
+        <span>Archived <time datetime="<%= @lead.archived_at.iso8601 %>"><%= l(@lead.archived_at, format: :long) %></time></span>
+      <% end %>
       <span>Source: <%= @lead.source.humanize %></span>
       <span>Received <time datetime="<%= @lead.created_at.iso8601 %>"><%= l(@lead.created_at, format: :long) %></time></span>
+      <% if @lead.stage_lost? %>
+        <span class="break-words">Lost reason: <%= @lead.lost_reason %></span>
+      <% end %>
     </div>
+
+    <%# Lost goes through the Mark as lost page, which asks the reason; an archived lead is restored first. %>
+    <% if policy([ :admin, Lead ]).update? %>
+      <div class="mt-4 flex flex-wrap items-end gap-3">
+        <% if @lead.archived? %>
+          <%= button_to "Restore", admin_lead_archive_path(@lead), method: :delete, class: "btn btn-outline" %>
+        <% else %>
+          <%= form_with model: @lead, url: admin_lead_stage_path(@lead), method: :patch, class: "flex flex-wrap items-end gap-2" do |form| %>
+            <div class="w-52">
+              <%= form.select :stage, Lead::STAGES.map { [ it.humanize, it ] }, { label: "Stage" } %>
+            </div>
+            <%= render "components/button", label: "Change stage", type: "submit", variant: "outline" %>
+          <% end %>
+          <%= button_to "Archive", admin_lead_archive_path(@lead), class: "btn btn-outline",
+                        form: { data: { turbo_confirm: "Archive #{@lead.contact_name}? The lead leaves the pipeline and the lead list. " \
+                                                        "You can restore it from Archived leads." } } %>
+        <% end %>
+      </div>
+    <% end %>
   </div>
 
   <%= render "components/card", title: "Contact" do %>
@@ -52,7 +78,7 @@
     <% end %>
   <% end %>
 
-  <%# Internal notes and, in later features, stage changes, assignment and proposals, newest first. %>
+  <%# Internal notes, stage changes and archiving and, in later features, assignment and proposals, newest first. %>
   <section class="grid gap-4" aria-labelledby="activity">
     <%= tag.h2 "Activity", id: "activity", tabindex: "-1", class: "scroll-mt-24 font-heading text-xl font-semibold focus:outline-none",
                            data: ({ controller: "scroll-into-view" } if flash[:scroll_to] == "activity") %>
@@ -71,14 +97,10 @@
     <% end %>
 
     <% if @activities.any? %>
-      <%= render "components/timeline", label: "Activity",
-                 items: @activities.map { |activity|
-                   { icon: activity.kind_note? ? "chat" : "info", title: activity.kind.humanize,
-                     meta: activity.actor&.name || "System", time: activity.occurred_at, body: activity.body }
-                 } %>
+      <%= render "components/timeline", label: "Activity", items: @activities.map { lead_activity_timeline_item(it) } %>
     <% else %>
       <%= render "components/empty_state", icon: "chat", title: "No activity yet", heading_tag: :h3,
-                 message: "Notes added to this lead appear here, newest first." %>
+                 message: "Notes and stage changes appear here, newest first." %>
     <% end %>
   </section>
 </div>

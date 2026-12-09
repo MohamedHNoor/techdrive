@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_222554) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_202241) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -163,9 +163,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_222554) do
     t.string "submitted_user_agent"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "lost_reason"
+    t.datetime "archived_at"
     t.index "lower((email)::text)", name: "index_leads_on_lower_email"
     t.index ["created_at"], name: "index_leads_on_created_at"
     t.index ["service_id"], name: "index_leads_on_service_id"
+    t.check_constraint "(stage::text = 'lost'::text) = (lost_reason IS NOT NULL)", name: "leads_lost_reason_check"
     t.check_constraint "country::text ~ '^[A-Z]{2}$'::text", name: "leads_country_check"
     t.check_constraint "source::text <> 'website'::text OR consent_given_at IS NOT NULL AND consent_version IS NOT NULL", name: "leads_website_consent_check"
     t.check_constraint "source::text = ANY (ARRAY['website'::character varying, 'referral'::character varying, 'email'::character varying, 'phone'::character varying, 'social'::character varying, 'other'::character varying]::text[])", name: "leads_source_check"

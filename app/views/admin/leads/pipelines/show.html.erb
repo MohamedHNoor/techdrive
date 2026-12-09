@@ -1,0 +1,27 @@
+<% content_for :title, "Pipeline · Leads · TechDrive" %>
+<% content_for :page_title, "Leads" %>
+
+<div class="grid min-w-0 gap-6">
+  <div>
+    <h1 class="font-heading text-3xl font-semibold">Pipeline</h1>
+    <p class="mt-1 text-sm text-base-content/70">
+      Current leads by stage, newest first. Drag a card to another stage, or choose its stage and press Move.
+    </p>
+  </div>
+
+  <%= render "admin/leads/view_tabs", current: "Pipeline" %>
+
+  <% if @columns.values.all?(&:empty?) %>
+    <%= render "components/empty_state", icon: "funnel", title: "No leads in the pipeline",
+               message: "New enquiries from the contact form start in New. Archived leads are under Archived." %>
+  <% else %>
+    <div class="flex items-start gap-4 overflow-x-auto pb-4" data-controller="kanban">
+      <% @columns.each do |stage, leads| %>
+        <%= render "components/kanban_column", id: "stage-#{stage}", title: stage.humanize, stage: stage,
+                   count: leads.size, noun: "lead", empty_text: "No leads in this stage." do %>
+          <%= render partial: "admin/leads/pipelines/card", collection: leads, as: :lead %>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

@@ -187,7 +187,8 @@ RSpec.describe "Admin leads", type: :request do
         it "shows an empty state with no leads, and another when the filters match none" do
           get admin_leads_path
 
-          expect(html.at("main h2").text).to eq("No leads yet")
+          expect(html.at("main h2").text).to eq("No current leads")
+          expect(html.at("main").text).to include("Archived leads are under Archived.")
           expect(html.css("main table")).to be_empty
           expect(summary).to be_nil
 
@@ -206,6 +207,94 @@ RSpec.describe "Admin leads", type: :request do
           expect(response.body).not_to include("<b>Bold</b>", "<i>Co</i>")
           expect(names).to eq([ "<b>Bold</b> Name" ])
         end
+      end
+    end
+
+    describe "the archived list and the view tabs" do
+      def tabs = html.css("main nav[aria-label='Lead views'] a").map { [ it.text, it["href"], it["aria-current"] ] }
+      def archive(lead) = lead.tap { it.update_columns(archived_at: Time.current) }
+
+      before { sign_in_as(world.staff_leads) }
+
+      it "keeps archived leads off the list and shows only them under Archived" do
+        create(:lead, contact_name: "Current Lead")
+        archive(create(:lead, contact_name: "Archived Lead"))
+
+        get admin_leads_path
+        expect(names).to eq([ "Current Lead" ])
+        expect(tabs).to eq([ [ "List", admin_leads_path, "page" ], [ "Pipeline", admin_leads_pipeline_path, nil ],
+                             [ "Archived", admin_leads_path(status: "archived"), nil ] ])
+        expect(html.at("main p").text.squish).to eq("Every current lead, whatever its source, newest first.")
+        expect(html.at("main form input[name='status']")).to be_nil
+
+        get admin_leads_path(status: "archived")
+        expect(names).to eq([ "Archived Lead" ])
+        expect(html.at("title").text).to eq("Archived leads · TechDrive")
+        expect(html.at("main h1").text).to eq("Archived leads")
+        expect(html.at("main table caption").text).to eq("Archived leads")
+        expect(html.at("main p").text.squish).to eq("Archived leads, newest first. Open one to restore it.")
+        expect(tabs.map(&:last)).to eq([ nil, nil, "page" ])
+        expect(html.css("main form input[name='status']").map { it["value"] }).to eq([ "archived" ])
+        expect(html.at("#app-sidebar a[aria-current='page']").text.squish).to eq("Leads")
+
+        get admin_leads_pipeline_path
+        expect(tabs.map(&:last)).to eq([ nil, "page", nil ])
+      end
+
+      it "says there are no current leads, not no leads, when every lead is archived" do
+        archive(create(:lead, contact_name: "Archived Lead"))
+
+        get admin_leads_path
+
+        expect(html.css("main table")).to be_empty
+        expect(html.at("main h2").text).to eq("No current leads")
+        expect(html.at("main").text.squish).to include("Archived leads are under Archived.")
+        expect(html.at("main").text).not_to include("No leads yet")
+      end
+
+      it "combines the filters with the archived list, keeping it through Clear filters" do
+        archive(create(:lead, contact_name: "Priya Patel", stage: "won"))
+        archive(create(:lead, contact_name: "Sam Smith", stage: "won"))
+        create(:lead, contact_name: "Priya Current", stage: "won")
+
+        get admin_leads_path(status: "archived", q: "priya", stage: "won")
+
+        expect(names).to eq([ "Priya Patel" ])
+        expect(html.at("main a:contains('Clear filters')")["href"]).to eq(admin_leads_path(status: "archived"))
+      end
+
+      it "keeps the archived list through the pages and the past-the-end redirect" do
+        26.times { |n| archive(create(:lead, contact_name: "Archived #{n}", created_at: n.minutes.ago)) }
+
+        get admin_leads_path(status: "archived")
+        expect(summary).to eq("Showing 1–25 of 26 leads")
+        expect(Rack::Utils.parse_query(URI(page_link("Next")["href"]).query)).to eq("status" => "archived", "page" => "2")
+
+        get admin_leads_path(status: "archived", page: 9)
+        expect(response).to redirect_to(admin_leads_path(status: "archived", page: 2))
+      end
+
+      it "ignores any other status" do
+        create(:lead, contact_name: "Current Lead")
+        archive(create(:lead, contact_name: "Archived Lead"))
+
+        [ { status: "lost" }, { status: "ARCHIVED" }, { status: [ "archived" ] } ].each do |params|
+          get admin_leads_path(params)
+
+          expect(names).to eq([ "Current Lead" ])
+          expect(html.at("main h1").text).to eq("Leads")
+        end
+      end
+
+      it "has its own empty states" do
+        get admin_leads_path(status: "archived")
+        expect(html.at("main h2").text).to eq("No archived leads")
+        expect(html.at("main").text.squish).to include("Leads you archive appear here, and can be restored from their page.")
+
+        archive(create(:lead, contact_name: "Archived Lead"))
+        get admin_leads_path(status: "archived", q: "nobody")
+        expect(html.at("main h2").text).to eq("No archived leads match these filters")
+        expect(html.at("main a.btn:contains('Clear filters')")["href"]).to eq(admin_leads_path(status: "archived"))
       end
     end
 
@@ -298,7 +387,7 @@ RSpec.describe "Admin leads", type: :request do
           expect(html.at("main h2#activity")["tabindex"]).to eq("-1")
           expect(html.at("main h2#activity")["data-controller"]).to be_nil
           expect(html.at("main form textarea#lead_activity_body")).to be_present
-          expect(html.at("main form")["action"]).to eq(admin_lead_activities_path(lead))
+          expect(html.at("main textarea#lead_activity_body").ancestors("form").first["action"]).to eq(admin_lead_activities_path(lead))
           expect(html.at("label[for='lead_activity_body']").text.squish).to eq("Note")
         end
 
@@ -340,12 +429,79 @@ RSpec.describe "Admin leads", type: :request do
         end
 
         it "offers no note form to someone who cannot add notes" do
+          lead = create(:lead)
           allow_any_instance_of(Admin::LeadActivityPolicy).to receive(:create?).and_return(false)
 
-          get admin_lead_path(create(:lead))
+          get admin_lead_path(lead)
 
-          expect(html.css("main form")).to be_empty
+          expect(html.css("main form[action='#{admin_lead_activities_path(lead)}'], main textarea")).to be_empty
           expect(html.at("main h2#activity")).to be_present
+        end
+
+        it "offers a stage form and an Archive button for a current lead" do
+          lead = create(:lead, contact_name: "Priya Patel", stage: "qualified")
+
+          get admin_lead_path(lead)
+
+          form = html.at("main form[action='#{admin_lead_stage_path(lead)}']")
+          expect(form.at("input[name='_method']")["value"]).to eq("patch")
+          expect(html.at("label[for='lead_stage']").text.squish).to eq("Stage")
+          expect(form.css("select#lead_stage option").map { [ it.text, it["value"] ] })
+            .to eq(Lead::STAGES.map { [ it.humanize, it ] })
+          expect(form.at("select#lead_stage option[selected]")["value"]).to eq("qualified")
+          expect(form.at("button[type=submit]").text.squish).to eq("Change stage")
+          archive = html.at("main form[action='#{admin_lead_archive_path(lead)}']")
+          expect(archive.at("button").text.squish).to eq("Archive")
+          expect(archive["data-turbo-confirm"]).to eq(
+            "Archive Priya Patel? The lead leaves the pipeline and the lead list. You can restore it from Archived leads.")
+          expect(archive.at("input[name='_method']")).to be_nil
+          expect(html.at("main").text).not_to include("Restore", "Lost reason")
+        end
+
+        it "shows a lost lead's reason" do
+          lead = create(:lead, :lost, lost_reason: "<b>Chose</b> another agency")
+
+          get admin_lead_path(lead)
+
+          expect(html.at("main").text.squish).to include("Stage: Lost", "Lost reason: <b>Chose</b> another agency")
+          expect(html.css("main b")).to be_empty
+        end
+
+        it "shows an archived lead with the date and a Restore button, and no stage form" do
+          lead = create(:lead)
+          travel_to(Time.zone.local(2026, 12, 9, 10, 5)) { lead.archive!(by: world.admin) }
+
+          get admin_lead_path(lead)
+
+          expect(html.at("main").text.squish).to include("Archived Archived 9 December 2026, 10:05 AM")
+          expect(html.at("main form[action='#{admin_lead_stage_path(lead)}']")).to be_nil
+          restore = html.at("main form[action='#{admin_lead_archive_path(lead)}']")
+          expect(restore.at("button").text.squish).to eq("Restore")
+          expect(restore.at("input[name='_method']")["value"]).to eq("delete")
+          expect(html.at("main ol[aria-label='Activity'] > li").text.squish).to start_with("Archived Avery Admin")
+        end
+
+        it "shows stage changes on the timeline" do
+          lead = create(:lead)
+          travel_to(Time.zone.local(2026, 12, 9, 9, 0)) { lead.change_stage("contacted", by: world.staff_leads) }
+          travel_to(Time.zone.local(2026, 12, 9, 11, 0)) { lead.change_stage("lost", by: world.admin, lost_reason: "No budget") }
+
+          get admin_lead_path(lead)
+
+          expect(html.css("main ol[aria-label='Activity'] > li").map { it.text.squish }).to eq([
+            "Moved from Contacted to Lost Avery Admin 9 December 2026, 11:00 AM No budget",
+            "Moved from New to Contacted Lee Leads 9 December 2026, 9:00 AM"
+          ])
+        end
+
+        it "offers no stage or archive controls to someone who cannot change the lead" do
+          lead = create(:lead)
+          allow_any_instance_of(Admin::LeadPolicy).to receive(:update?).and_return(false)
+
+          get admin_lead_path(lead)
+
+          expect(html.css("main form[action='#{admin_lead_stage_path(lead)}'], main form[action='#{admin_lead_archive_path(lead)}']")).to be_empty
+          expect(html.at("main textarea")).to be_present
         end
 
         it "answers 404 for a lead that does not exist" do

@@ -319,7 +319,7 @@ page and layout previews were removed with the old pages (2026-12-05).
 | Tabs | `components/_tabs` (`label:`, `items:` as `[label, href]` pairs, `current:`) | `tabs tabs-border` of links in a labelled `<nav>`; the current tab has `tab-active` and `aria-current="page"`. Each tab is its own URL and works without JavaScript, so this is not the ARIA tab pattern (`role="tablist"`), which needs panels and arrow-key handling | P3 (17a) |
 | Table (responsive) | `components/_table` (`caption:`, `rows:`, `columns:`) | `table`; stacked card list below `md` (§7.1) | P3 (17a) |
 | Pagination | `components/_pagination` (`pagy:`, `label:`) from a Pagy offset object (ADR-020) | `join` of `btn` items in a labelled `<nav>`: Previous and Next links (`rel`, from Pagy's `page_url`, so filters carry over) or `aria-disabled` spans at the ends, and "Page N of M"; nothing renders for one page | P3 (18) |
-| Kanban column and card | `components/_kanban_*` + `kanban` Stimulus controller | cards, HTML5 drag and drop, stage `<select>` keyboard alternative | P3 |
+| Kanban column and card | `components/_kanban_column` (`id:`, `title:`, `stage:`, `count:`, `noun:`, `empty_text:`) and `components/_kanban_card`, with the `kanban` Stimulus controller | a labelled `section` per stage with a count badge and an ordered list of `card card-sm` items; HTML5 drag and drop highlights the target column (`data-kanban-over:` variant) and submits the card's own stage form; each card's stage `<select>` and Move button are the keyboard and no-JavaScript alternative | P3 (19a) |
 | Currency display | `money(cents, currency)` helper + `components/_amount` | `font-mono tabular-nums`, always shows currency code (`NZD 1,250.00`) | P3 |
 | File upload | `components/_file_upload` + Active Storage direct upload | `file-input`, progress, type and size hints | P4 |
 | Timeline (activity) | `components/_timeline` (`label:`, `items:` as `{ icon:, title:, meta:, time:, body: }`) | `timeline timeline-vertical timeline-compact timeline-snap-icon` on a labelled `<ol>`; every value escaped, the body kept in `whitespace-pre-line`; callers order the items and show the empty state | P3 (18) |
@@ -410,7 +410,7 @@ Status is always conveyed by the text label as well as colour (WCAG 1.4.1).
 | `sidebar` | Collapse the desktop app sidebar to an icon rail, writes the `sidebar` cookie | P1 (3b) |
 | `dropdown` | Close a `<details>` dropdown on Escape (focus back to the summary), outside click or item choice | P1 (4a) |
 | `enquiry-form` | Record form render time for the spam check; character counter | P2 |
-| `kanban` | Drag and drop between lead stages, posts stage change | P3 |
+| `kanban` | Drag and drop between lead stages: sets the dropped card's stage `<select>` and submits its form, so the server answer is the same as the keyboard path; a drop on the card's own column does nothing | P3 (19a) |
 | `line-items` | Add/remove proposal and invoice lines, live totals preview (server recalculates) | P3 |
 | `timer` | Running time display for the active time entry | P4 |
 | `direct-upload` | Upload progress | P4 |

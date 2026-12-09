@@ -1,0 +1,5 @@
+<%# The three ways to see leads; each is its own page. %>
+<%# locals: (current:) -%>
+<%= render "components/tabs", label: "Lead views", current: current,
+           items: [ [ "List", admin_leads_path ], [ "Pipeline", admin_leads_pipeline_path ],
+                    [ "Archived", admin_leads_path(status: "archived") ] ] %>

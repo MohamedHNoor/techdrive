@@ -19,8 +19,22 @@ RSpec.describe Admin::LeadPolicy do
     end
   end
 
-  permissions :create?, :update?, :destroy? do
-    it "refuses everyone: enquiries are read-only" do
+  permissions :update? do
+    it "admits administrators and staff who can manage leads, to change stages and archive" do
+      expect(subject).to permit(world.admin, Lead)
+      expect(subject).to permit(world.staff_leads, Lead)
+      refused.each { expect(subject).not_to permit(it, Lead) }
+    end
+
+    it "refuses staff who can manage leads once deactivated" do
+      world.staff_leads.update!(deactivated_at: Time.current)
+
+      expect(subject).not_to permit(world.staff_leads, Lead)
+    end
+  end
+
+  permissions :create?, :destroy? do
+    it "refuses everyone: leads come from enquiries and are archived, never deleted" do
       [ world.admin, world.staff_leads ].each { expect(subject).not_to permit(it, Lead) }
     end
   end
