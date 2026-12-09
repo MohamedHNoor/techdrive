@@ -78,7 +78,7 @@ RSpec.describe "Admin dashboard", type: :request do
       get admin_root_path
 
       expect(sidebar_items).to eq([ [ "a", "Dashboard" ], [ "span", "Delivery board Soon" ], [ "a", "Enquiries" ],
-                                    [ "span", "Projects Soon" ], [ "a", "Clients" ], [ "span", "Time and reports Soon" ],
+                                    [ "a", "Leads" ], [ "span", "Projects Soon" ], [ "a", "Clients" ], [ "span", "Time and reports Soon" ],
                                     [ "a", "Team" ], [ "a", "Email log" ], [ "a", "Settings" ] ])
       expect(Nokogiri::HTML(response.body).css("#app-sidebar nav span.is-soon").map { it["title"] })
         .to all(end_with("(coming soon)"))
@@ -105,7 +105,7 @@ RSpec.describe "Admin dashboard", type: :request do
     it "links Clients for staff who can manage leads, and keeps it dimmed for other staff" do
       sign_in_as(world.staff_leads)
       get admin_root_path
-      expect(sidebar_links).to eq([ "Dashboard", "Enquiries", "Clients" ])
+      expect(sidebar_links).to eq([ "Dashboard", "Enquiries", "Leads", "Clients" ])
 
       sign_in_as(world.staff_sam)
       get admin_root_path

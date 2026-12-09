@@ -10,5 +10,9 @@ Rails.application.config.filter_parameters += [
   /\Acode\z/,
   # An enquiry's sender and message (personal data, PRD §21), and the address
   # an email went to.
-  :contact_name, :description, :recipient
+  :contact_name, :description, :recipient,
+  # The lead list's search, usually a lead's name, email or company, and the
+  # text of a note on a lead (feature 18). Exact matches, so names that merely
+  # contain "q" or "body" are still logged.
+  /\Aq\z/, "lead_activity.body"
 ]

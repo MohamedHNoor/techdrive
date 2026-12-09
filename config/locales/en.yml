@@ -36,3 +36,5 @@ en:
         company_name: "Company"
         service_choice: "Service"
         description: "Project description"
+      lead_activity:
+        body: "Note"

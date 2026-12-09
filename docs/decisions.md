@@ -196,9 +196,22 @@ Serving `woff2` files from `app/assets/fonts/` avoids a third-party request on
 every page (privacy, CSP and performance) at the cost of a few hundred KB in
 the repo.
 
-### ADR-020 Pagination with Pagy - Proposed (confirm before P3)
-Rails has no built-in pagination. Pagy is small and dependency-free. The first
-paginated list arrives in P3; P2 lists are short enough to skip pagination.
+### ADR-020 Pagination with Pagy - Accepted
+Rails has no built-in pagination. Pagy is small and needs only Ruby's own
+`json`, `uri` and `yaml` gems. The first paginated list arrives in P3; P2 lists
+are short enough to skip pagination.
+
+Confirmed with feature 18 (Pagy 43). The lead list (`Admin::LeadsController`)
+is the first user:
+- Offset pagination, 25 rows a page, newest first. The controller includes
+  `Pagy::Method` itself; no other controller paginates yet.
+- The controller passes a sanitised `page:` (1 to 999999, anything else is
+  page 1) instead of letting Pagy read the raw param.
+- A page past the end raises `Pagy::RangeError` (`raise_range_error: true`)
+  and redirects to the last page with the same filters.
+- `components/_pagination` renders Previous, "Page N of M" and Next from the
+  Pagy readers, styled with daisyUI `join`; filters carry over through
+  `page_url`.
 
 ### ADR-021 Spam protection without CAPTCHA first - Accepted
 Source: PRD §4.5, §21. Honeypot field, minimum time-to-submit check, Rails 8

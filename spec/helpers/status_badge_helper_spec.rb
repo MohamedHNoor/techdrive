@@ -3,7 +3,7 @@ require "rails_helper"
 RSpec.describe StatusBadgeHelper, type: :helper do
   {
     "badge-ghost" => %w[ draft pending todo new queued inactive archived ],
-    "badge-info" => %w[ in_progress contacted sent under_review planning ],
+    "badge-info" => %w[ in_progress contacted qualified proposal_sent negotiation sent under_review planning ],
     "badge-warning" => %w[ submitted awaiting_client awaiting_approval changes_requested overdue blocked on_hold quoted ],
     "badge-success" => %w[ approved completed paid accepted won active delivered ],
     "badge-error" => %w[ rejected lost failed voided cancelled bounced complained ],
@@ -18,6 +18,10 @@ RSpec.describe StatusBadgeHelper, type: :helper do
 
   it "maps every email delivery status" do
     EmailDelivery::STATUSES.each { |status| expect { helper.status_badge_class(status) }.not_to raise_error }
+  end
+
+  it "maps every lead stage" do
+    Lead::STAGES.each { |stage| expect { helper.status_badge_class(stage) }.not_to raise_error }
   end
 
   it "maps every client organisation status" do

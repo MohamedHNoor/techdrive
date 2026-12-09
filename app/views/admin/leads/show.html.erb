@@ -1,0 +1,84 @@
+<% content_for :title, "#{@lead.contact_name} · Leads · TechDrive" %>
+<% content_for :page_title, "Leads" %>
+
+<%# Everything the lead holds, as escaped text: the description keeps its line breaks through CSS, never HTML. %>
+<div class="grid w-full max-w-3xl gap-6">
+  <div>
+    <%= render "components/breadcrumbs", items: [ [ "Leads", admin_leads_path ], [ @lead.contact_name, nil ] ] %>
+    <h1 class="break-words font-heading text-3xl font-semibold"><%= @lead.contact_name %></h1>
+    <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-base-content/70">
+      <span><span class="sr-only">Stage: </span><%= status_badge @lead.stage %></span>
+      <span>Source: <%= @lead.source.humanize %></span>
+      <span>Received <time datetime="<%= @lead.created_at.iso8601 %>"><%= l(@lead.created_at, format: :long) %></time></span>
+    </div>
+  </div>
+
+  <%= render "components/card", title: "Contact" do %>
+    <dl class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <dt class="text-sm text-base-content/70">Email</dt>
+        <dd class="break-all"><%= mail_to @lead.email, @lead.email, class: "link" %></dd>
+      </div>
+      <div>
+        <dt class="text-sm text-base-content/70">Company</dt>
+        <dd class="break-words"><%= @lead.company_name.presence || "Not given" %></dd>
+      </div>
+      <div>
+        <dt class="text-sm text-base-content/70">Country</dt>
+        <dd><%= @lead.country_name %></dd>
+      </div>
+    </dl>
+  <% end %>
+
+  <%= render "components/card", title: "Enquiry" do %>
+    <dl class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <dt class="text-sm text-base-content/70">Service</dt>
+        <dd class="break-words"><%= @lead.service_label.presence || "Not given" %></dd>
+      </div>
+      <div>
+        <dt class="text-sm text-base-content/70">Timeline</dt>
+        <dd><%= @lead.timeline_label || "Not given" %></dd>
+      </div>
+      <div class="sm:col-span-2">
+        <dt class="text-sm text-base-content/70">Project description</dt>
+        <dd class="whitespace-pre-line break-words"><%= @lead.description %></dd>
+      </div>
+    </dl>
+    <% if @lead.source_website? %>
+      <p class="mt-4 text-sm">
+        <%= link_to "View enquiry and consent record", admin_enquiry_path(@lead), class: "link" %>
+      </p>
+    <% end %>
+  <% end %>
+
+  <%# Internal notes and, in later features, stage changes, assignment and proposals, newest first. %>
+  <section class="grid gap-4" aria-labelledby="activity">
+    <%= tag.h2 "Activity", id: "activity", tabindex: "-1", class: "scroll-mt-24 font-heading text-xl font-semibold focus:outline-none",
+                           data: ({ controller: "scroll-into-view" } if flash[:scroll_to] == "activity") %>
+
+    <% if policy([ :admin, LeadActivity ]).create? %>
+      <%= render "components/card" do %>
+        <%= form_with model: @note, url: admin_lead_activities_path(@lead), class: "grid gap-4" do |form| %>
+          <%= form.error_summary %>
+          <%= form.text_area :body, label: "Note", hint: "Only TechDrive staff can see notes.", rows: 4, required: true,
+                                    maxlength: LeadActivity::NOTE_LENGTH %>
+          <div>
+            <%= render "components/button", label: "Add note", type: "submit" %>
+          </div>
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <% if @activities.any? %>
+      <%= render "components/timeline", label: "Activity",
+                 items: @activities.map { |activity|
+                   { icon: activity.kind_note? ? "chat" : "info", title: activity.kind.humanize,
+                     meta: activity.actor&.name || "System", time: activity.occurred_at, body: activity.body }
+                 } %>
+    <% else %>
+      <%= render "components/empty_state", icon: "chat", title: "No activity yet", heading_tag: :h3,
+                 message: "Notes added to this lead appear here, newest first." %>
+    <% end %>
+  </section>
+</div>

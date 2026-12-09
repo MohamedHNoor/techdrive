@@ -1,5 +1,6 @@
 # A sales lead (docs/database-schema.md §3). Phase 2 stores website enquiries
-# from /contact; the CRM features (18 onward) add assignment and the pipeline.
+# from /contact. Feature 18 lists, searches and annotates every lead; feature 19
+# adds assignment and the pipeline.
 #
 # The enums are prefixed: an unprefixed `stage` would define a `Lead.new`
 # scope, and an unprefixed `source` would redefine the `email?` attribute query.
@@ -14,6 +15,7 @@ class Lead < ApplicationRecord
   SOURCES = %w[ website referral email phone social other ].freeze
 
   belongs_to :service, optional: true
+  has_many :lead_activities
 
   enum :stage, STAGES.index_by(&:itself), prefix: true, validate: true
   enum :source, SOURCES.index_by(&:itself), prefix: true, validate: true
@@ -55,7 +57,22 @@ class Lead < ApplicationRecord
   # Website enquiries for the admin list, newest first.
   scope :enquiries, -> { source_website.order(created_at: :desc) }
 
+  # The admin lead list (feature 18). Search matches the term literally, so
+  # `%` and `_` are not wildcards; dates are whole days in the app's time zone.
+  scope :newest_first, -> { order(created_at: :desc, id: :desc) }
+  scope :search, ->(term) {
+    pattern = "%#{sanitize_sql_like(term)}%"
+    where("leads.contact_name ILIKE :pattern OR leads.email ILIKE :pattern OR leads.company_name ILIKE :pattern",
+          pattern: pattern)
+  }
+  scope :received_from, ->(date) { where(created_at: date.in_time_zone.beginning_of_day..) }
+  scope :received_until, ->(date) { where(created_at: ..date.in_time_zone.end_of_day) }
+
   def timeline_label = TIMELINE_LABELS[timeline]
+
+  # The activity timeline on the lead's page, newest first, each entry's actor
+  # loaded with one query.
+  def activity_timeline = lead_activities.includes(:actor).newest_first
   def country_name = Country.name_for(country)
 
   private

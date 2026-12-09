@@ -1,0 +1,56 @@
+<% content_for :title, "Leads · TechDrive" %>
+<% content_for :page_title, "Leads" %>
+
+<div class="grid max-w-5xl gap-6">
+  <div>
+    <h1 class="font-heading text-3xl font-semibold">Leads</h1>
+    <p class="mt-1 text-sm text-base-content/70">Every lead, whatever its source, newest first.</p>
+  </div>
+
+  <%= render "components/card" do %>
+    <%= form_with url: admin_leads_path, method: :get, role: "search", aria: { label: "Filter leads" },
+                  class: "grid gap-4 md:grid-cols-2 lg:grid-cols-3" do |form| %>
+      <div class="md:col-span-2 lg:col-span-3">
+        <%= form.text_field :q, label: "Search", hint: "Name, email or company", value: @filters[:q],
+                                maxlength: Admin::LeadsController::SEARCH_LENGTH, autocomplete: "off" %>
+      </div>
+      <%= form.select :stage, Lead::STAGES.map { [ it.humanize, it ] },
+                      { label: "Stage", include_blank: "Any stage", selected: @filters[:stage] } %>
+      <%= form.select :source, Lead::SOURCES.map { [ it.humanize, it ] },
+                      { label: "Source", include_blank: "Any source", selected: @filters[:source] } %>
+      <div class="grid gap-4 sm:grid-cols-2 md:col-span-2 lg:col-span-1">
+        <%= form.date_field :from, label: "Received from", value: @filters[:from] %>
+        <%= form.date_field :to, label: "Received to", value: @filters[:to] %>
+      </div>
+      <div class="flex flex-wrap items-center gap-3 md:col-span-2 lg:col-span-3">
+        <%= render "components/button", label: "Apply filters", type: "submit", name: nil %>
+        <% if @filters.any? %>
+          <%= link_to "Clear filters", admin_leads_path, class: "link" %>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+
+  <% if @leads.any? %>
+    <p class="text-sm text-base-content/70">
+      Showing <%= @pagy.from %>–<%= @pagy.to %> of <%= pluralize(@pagy.count, "lead") %>
+    </p>
+    <%= render "components/table", caption: "Leads", rows: @leads,
+               columns: [ { label: "Name", primary: true,
+                            cell: ->(lead) { link_to lead.contact_name, admin_lead_path(lead), class: "link link-hover" } },
+                          { label: "Stage", cell: ->(lead) { status_badge lead.stage } },
+                          { label: "Source", cell: ->(lead) { lead.source.humanize } },
+                          { label: "Company", cell: ->(lead) { lead.company_name.presence || "Not given" } },
+                          { label: "Service", cell: ->(lead) { lead.service_label.presence || "Not given" } },
+                          { label: "Received",
+                            cell: ->(lead) { tag.time l(lead.created_at, format: :long), datetime: lead.created_at.iso8601 } } ] %>
+    <%= render "components/pagination", pagy: @pagy, label: "Lead pages" %>
+  <% elsif @filters.any? %>
+    <%= render "components/empty_state", icon: "funnel", title: "No leads match these filters",
+               message: "Try a different search, or clear the filters to see every lead.",
+               action_label: "Clear filters", action_path: admin_leads_path %>
+  <% else %>
+    <%= render "components/empty_state", icon: "funnel", title: "No leads yet",
+               message: "Enquiries sent through the website's contact form become leads here." %>
+  <% end %>
+</div>

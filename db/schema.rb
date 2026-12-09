@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_074049) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_222554) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -130,6 +130,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_074049) do
     t.datetime "updated_at", null: false
     t.index ["status", "position"], name: "index_faqs_on_status_and_position"
     t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'published'::character varying]::text[])", name: "faqs_status_check"
+  end
+
+  create_table "lead_activities", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "lead_id", null: false
+    t.uuid "actor_id"
+    t.string "kind", null: false
+    t.text "body"
+    t.jsonb "metadata", default: {}, null: false
+    t.datetime "occurred_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["actor_id"], name: "index_lead_activities_on_actor_id"
+    t.index ["lead_id", "occurred_at"], name: "index_lead_activities_on_lead_id_and_occurred_at"
+    t.check_constraint "kind::text = ANY (ARRAY['note'::character varying, 'call'::character varying, 'email'::character varying, 'meeting'::character varying, 'stage_change'::character varying, 'assignment'::character varying, 'proposal'::character varying, 'conversion'::character varying, 'system'::character varying]::text[])", name: "lead_activities_kind_check"
   end
 
   create_table "leads", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -321,6 +335,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_074049) do
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "audit_logs", "client_organizations"
   add_foreign_key "audit_logs", "users", column: "actor_id"
+  add_foreign_key "lead_activities", "leads"
+  add_foreign_key "lead_activities", "users", column: "actor_id"
   add_foreign_key "leads", "services", on_delete: :nullify
   add_foreign_key "media_assets", "users", column: "uploaded_by_id", on_delete: :restrict
   add_foreign_key "organization_memberships", "client_organizations"

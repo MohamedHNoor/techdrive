@@ -1,0 +1,24 @@
+<%# Activity timeline (docs/design-system.md §7): an ordered list styled with daisyUI `timeline`, the icon
+    at the start and every entry on one side. Each item is { icon:, title:, meta:, time:, body: }: `time` is a
+    Time and `body` is optional; every value is plain text and escaped, and the body keeps its line breaks
+    through CSS. Callers pass the items in display order and show the empty state themselves. %>
+<%# locals: (label:, items:) -%>
+<%= tag.ol class: "timeline timeline-vertical timeline-compact timeline-snap-icon", aria: { label: label } do %>
+  <% items.each_with_index do |item, index| %>
+    <li>
+      <% if index.positive? %><hr><% end %>
+      <div class="timeline-middle text-base-content/70"><%= icon item[:icon], css_class: "size-5" %></div>
+      <div class="timeline-end mb-6 w-full">
+        <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
+          <span class="font-semibold"><%= item[:title] %></span>
+          <span class="text-base-content/70"><%= item[:meta] %></span>
+          <time class="text-base-content/70" datetime="<%= item[:time].iso8601 %>"><%= l(item[:time], format: :long) %></time>
+        </div>
+        <% if item[:body].present? %>
+          <p class="mt-2 whitespace-pre-line break-words"><%= item[:body] %></p>
+        <% end %>
+      </div>
+      <% if index < items.size - 1 %><hr><% end %>
+    </li>
+  <% end %>
+<% end %>

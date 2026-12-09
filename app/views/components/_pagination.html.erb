@@ -1,0 +1,21 @@
+<%# Pagination (docs/design-system.md §7, ADR-020): Previous, "Page N of M" and Next for a Pagy offset
+    object, as a daisyUI `join`. Links come from Pagy's page_url, so the request's filters carry over.
+    Renders nothing when everything fits on one page. %>
+<%# locals: (pagy:, label: "Pagination") -%>
+<% if pagy.last > 1 %>
+  <nav aria-label="<%= label %>" class="flex justify-center">
+    <div class="join">
+      <% if pagy.previous %>
+        <%= link_to "Previous", pagy.page_url(:previous), rel: "prev", class: "join-item btn" %>
+      <% else %>
+        <span class="join-item btn btn-disabled" aria-disabled="true">Previous</span>
+      <% end %>
+      <span class="join-item btn pointer-events-none">Page <%= pagy.page %> of <%= pagy.last %></span>
+      <% if pagy.next %>
+        <%= link_to "Next", pagy.page_url(:next), rel: "next", class: "join-item btn" %>
+      <% else %>
+        <span class="join-item btn btn-disabled" aria-disabled="true">Next</span>
+      <% end %>
+    </div>
+  </nav>
+<% end %>

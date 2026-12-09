@@ -318,11 +318,11 @@ page and layout previews were removed with the old pages (2026-12-05).
 | Loading state | `components/_loading` | `loading` spinner plus `aria-busy` on Turbo Frames | P1 |
 | Tabs | `components/_tabs` (`label:`, `items:` as `[label, href]` pairs, `current:`) | `tabs tabs-border` of links in a labelled `<nav>`; the current tab has `tab-active` and `aria-current="page"`. Each tab is its own URL and works without JavaScript, so this is not the ARIA tab pattern (`role="tablist"`), which needs panels and arrow-key handling | P3 (17a) |
 | Table (responsive) | `components/_table` (`caption:`, `rows:`, `columns:`) | `table`; stacked card list below `md` (§7.1) | P3 (17a) |
-| Pagination | Pagy nav helper styled with `join` | `join`, `btn` | P3 |
+| Pagination | `components/_pagination` (`pagy:`, `label:`) from a Pagy offset object (ADR-020) | `join` of `btn` items in a labelled `<nav>`: Previous and Next links (`rel`, from Pagy's `page_url`, so filters carry over) or `aria-disabled` spans at the ends, and "Page N of M"; nothing renders for one page | P3 (18) |
 | Kanban column and card | `components/_kanban_*` + `kanban` Stimulus controller | cards, HTML5 drag and drop, stage `<select>` keyboard alternative | P3 |
 | Currency display | `money(cents, currency)` helper + `components/_amount` | `font-mono tabular-nums`, always shows currency code (`NZD 1,250.00`) | P3 |
 | File upload | `components/_file_upload` + Active Storage direct upload | `file-input`, progress, type and size hints | P4 |
-| Timeline (activity) | `components/_timeline` | `timeline` | P3 |
+| Timeline (activity) | `components/_timeline` (`label:`, `items:` as `{ icon:, title:, meta:, time:, body: }`) | `timeline timeline-vertical timeline-compact timeline-snap-icon` on a labelled `<ol>`; every value escaped, the body kept in `whitespace-pre-line`; callers order the items and show the empty state | P3 (18) |
 | Notification bell | `components/_notification_bell` | `indicator`, `badge` | P3 |
 | Progress | `components/_progress` | `progress` with label | P4 |
 | Chat message list | `components/_message` | `chat` | P5 |
@@ -369,7 +369,7 @@ they are.
 | Status group | Badge | Examples |
 |---|---|---|
 | Neutral / not started | `badge-ghost` | draft, pending, todo, new, deactivated (staff accounts), queued (emails), inactive and archived (client organisations) |
-| In progress | `badge-info` | in_progress, contacted, sent (also emails handed to Resend), under_review, planning, invited (staff accounts) |
+| In progress | `badge-info` | in_progress, contacted, qualified, proposal_sent and negotiation (leads), sent (also emails handed to Resend), under_review, planning, invited (staff accounts) |
 | Needs attention | `badge-warning` | submitted, awaiting_client, awaiting_approval, changes_requested, overdue, blocked, on_hold, quoted |
 | Positive / done | `badge-success` | approved, completed, paid, accepted, won, active, delivered (emails) |
 | Negative | `badge-error` | rejected, lost, failed, voided, cancelled, bounced and complained (emails) |

@@ -57,6 +57,11 @@ Rails.application.routes.draw do
 
     resource :settings, only: %i[ show update ]
     resources :enquiries, only: %i[ index show ]
+    resources :leads, only: %i[ index show ] do
+      scope module: :leads do
+        resources :activities, only: :create
+      end
+    end
     resources :email_deliveries, path: "email-deliveries", only: :index
 
     resources :client_organizations, path: "clients", only: %i[ index new create show edit update ] do

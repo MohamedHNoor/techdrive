@@ -94,8 +94,8 @@ contact, `Ap` = approver. Blank means no access.
 | Agency settings (`Admin::SettingsPolicy`, `/admin/settings`) | manage | |
 | Email log (`Admin::EmailDeliveryPolicy`, `/admin/email-deliveries`) | read | |
 | Audit log, webhook log, jobs | read | |
-| Leads: list/show | all | assigned to them; all with `can_manage_leads` |
-| Leads: edit, stage change, notes, follow-ups | all | assigned to them; all with `can_manage_leads` |
+| Leads: list/show (`Admin::LeadPolicy`, `/admin/enquiries` from 16a, `/admin/leads` from 18) | all | assigned to them (from 19); all with `can_manage_leads` |
+| Leads: edit, stage change, notes, follow-ups (notes: `Admin::LeadActivityPolicy`, `/admin/leads/:id/activities`, 18) | all | assigned to them (from 19); all with `can_manage_leads` |
 | Leads: assign | yes | `can_manage_leads` |
 | Lead conversion | yes | `can_manage_leads` |
 | Proposals: create, edit draft, issue | yes | `can_manage_leads` |
@@ -169,7 +169,7 @@ app/policies/
   application_policy.rb           # default deny, shared helpers
   admin/                          # policies for internal screens where rules differ by namespace
   client/                         # portal policies (Client::ProjectPolicy, ...)
-  lead_policy.rb, proposal_policy.rb, project_policy.rb, milestone_policy.rb,
+  lead_policy.rb, lead_activity_policy.rb, proposal_policy.rb, project_policy.rb, milestone_policy.rb,
   task_policy.rb, time_entry_policy.rb, project_file_policy.rb,
   conversation_policy.rb, message_policy.rb, change_request_policy.rb,
   invoice_policy.rb, payment_policy.rb, receipt_policy.rb, credit_note_policy.rb,
@@ -182,6 +182,13 @@ Feature 17b added `Admin::OrganizationMembershipPolicy` for client contacts.
 It has no scope: contacts are always loaded through an organisation from
 `Admin::ClientOrganizationPolicy::Scope`, so another organisation's contact is
 a 404.
+
+Feature 18 added `Admin::LeadActivityPolicy` for notes on a lead's timeline,
+next to `Admin::LeadPolicy` (16a). It has no scope either: activities are
+always loaded through a lead from `Admin::LeadPolicy::Scope`. Notes are only
+created; nothing edits or deletes them, and the actor is always the signed-in
+user. Until assignment arrives in feature 19, both policies admit
+administrators and staff with `can_manage_leads` only.
 
 Feature 10 placed the CMS and settings policies under `admin/`
 (`Admin::ContentPolicy`, `Admin::SettingsPolicy`) with the other internal

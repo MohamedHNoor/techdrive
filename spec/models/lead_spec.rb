@@ -102,6 +102,46 @@ RSpec.describe Lead do
     expect(Lead.enquiries).not_to include(referral)
   end
 
+  describe "the admin lead list scopes" do
+    it "orders newest first, then by id" do
+      older = create(:lead, created_at: 2.days.ago)
+      newer = create(:lead, created_at: 1.day.ago, source: "referral")
+
+      expect(Lead.newest_first).to eq([ newer, older ])
+    end
+
+    it "searches name, email and company, ignoring case" do
+      by_name = create(:lead, contact_name: "Priya Patel", email: "one@example.test", company_name: nil)
+      by_email = create(:lead, contact_name: "Sam Smith", email: "priya.ops@example.test", company_name: "Other")
+      by_company = create(:lead, contact_name: "Lee Wong", email: "two@example.test", company_name: "PRIYA Studio")
+      create(:lead, contact_name: "Nobody", email: "three@example.test", company_name: "Elsewhere")
+
+      expect(Lead.search("priya")).to contain_exactly(by_name, by_email, by_company)
+    end
+
+    it "matches % and _ literally" do
+      percent = create(:lead, company_name: "100% Pure")
+      underscore = create(:lead, company_name: "snake_case Ltd")
+      create(:lead, company_name: "1000 Pure")
+      create(:lead, company_name: "snakeXcase Ltd")
+
+      expect(Lead.search("0%")).to eq([ percent ])
+      expect(Lead.search("e_c")).to eq([ underscore ])
+    end
+
+    it "filters by whole days received in Auckland time, both ends included" do
+      day = Date.new(2026, 12, 7)
+      before = create(:lead, created_at: Time.zone.local(2026, 12, 6, 23, 59, 59))
+      first = create(:lead, created_at: Time.zone.local(2026, 12, 7, 0, 0, 0))
+      last = create(:lead, created_at: Time.zone.local(2026, 12, 7, 23, 59, 59))
+      after = create(:lead, created_at: Time.zone.local(2026, 12, 8, 0, 0, 0))
+
+      expect(Lead.received_from(day)).to contain_exactly(first, last, after)
+      expect(Lead.received_until(day)).to contain_exactly(before, first, last)
+      expect(Lead.received_from(day).received_until(day)).to contain_exactly(first, last)
+    end
+  end
+
   describe "database checks" do
     let(:lead) { create(:lead) }
 
