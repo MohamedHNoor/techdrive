@@ -1,6 +1,7 @@
 # Every lead, whatever its source (docs/authorization.md §3.1, Leads): the list
 # with search, filters and pagination (ADR-020), and a lead's detail page.
 # The list shows current leads; ?status=archived shows archived ones (19a).
+# Managers can also filter it by assignee (19b).
 class Admin::LeadsController < Admin::BaseController
   include Pagy::Method
 
@@ -21,8 +22,9 @@ class Admin::LeadsController < Admin::BaseController
 
   def index
     @archived = params[:status] == "archived"
+    @assignees = User.assignable.pluck(:name, :id) if policy([ :admin, Lead ]).assign?
     @filters = read_filters
-    leads = policy_scope([ :admin, Lead ])
+    leads = policy_scope([ :admin, Lead ]).includes(:assigned_to)
     @pagy, @leads = pagy(:offset, filtered(@archived ? leads.archived : leads.current).newest_first,
                          limit: PER_PAGE, page: requested_page, raise_range_error: true)
   end
@@ -41,12 +43,18 @@ class Admin::LeadsController < Admin::BaseController
     # hashes, and NUL characters are removed because Postgres refuses them, so a
     # crafted query string can't reach the scopes.
     def read_filters
-      given = params.permit(:q, :stage, :source, :from, :to)
+      given = params.permit(:q, :stage, :source, :from, :to, :assignee)
       { q: given[:q].to_s.delete("\0").strip.first(SEARCH_LENGTH).presence,
         stage: given[:stage].presence_in(Lead::STAGES),
         source: given[:source].presence_in(Lead::SOURCES),
         from: iso_date(given[:from]),
-        to: iso_date(given[:to]) }.compact
+        to: iso_date(given[:to]),
+        assignee: assignee(given[:assignee]) }.compact
+    end
+
+    # Managers only: "none" for unassigned leads, or the id of someone they can assign to.
+    def assignee(value)
+      value if @assignees && (value == "none" || @assignees.any? { |_name, id| id == value })
     end
 
     def filtered(leads)
@@ -55,6 +63,7 @@ class Admin::LeadsController < Admin::BaseController
       leads = leads.where(source: @filters[:source]) if @filters[:source]
       leads = leads.received_from(Date.iso8601(@filters[:from])) if @filters[:from]
       leads = leads.received_until(Date.iso8601(@filters[:to])) if @filters[:to]
+      leads = leads.where(assigned_to_id: (@filters[:assignee] unless @filters[:assignee] == "none")) if @filters[:assignee]
       leads
     end
 

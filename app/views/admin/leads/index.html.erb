@@ -6,7 +6,13 @@
   <div>
     <h1 class="font-heading text-3xl font-semibold"><%= heading %></h1>
     <p class="mt-1 text-sm text-base-content/70">
-      <%= @archived ? "Archived leads, newest first. Open one to restore it." : "Every current lead, whatever its source, newest first." %>
+      <% if @archived %>
+        Archived leads, newest first. Open one to restore it.
+      <% elsif policy([ :admin, Lead ]).assign? %>
+        Every current lead, whatever its source, newest first.
+      <% else %>
+        The current leads assigned to you, newest first.
+      <% end %>
     </p>
   </div>
 
@@ -24,6 +30,10 @@
                       { label: "Stage", include_blank: "Any stage", selected: @filters[:stage] } %>
       <%= form.select :source, Lead::SOURCES.map { [ it.humanize, it ] },
                       { label: "Source", include_blank: "Any source", selected: @filters[:source] } %>
+      <% if @assignees %>
+        <%= form.select :assignee, [ [ "Unassigned", "none" ], *@assignees ],
+                        { label: "Assigned to", include_blank: "Anyone", selected: @filters[:assignee] } %>
+      <% end %>
       <div class="grid gap-4 sm:grid-cols-2 md:col-span-2 lg:col-span-1">
         <%= form.date_field :from, label: "Received from", value: @filters[:from] %>
         <%= form.date_field :to, label: "Received to", value: @filters[:to] %>
@@ -45,6 +55,7 @@
                columns: [ { label: "Name", primary: true,
                             cell: ->(lead) { link_to lead.contact_name, admin_lead_path(lead), class: "link link-hover" } },
                           { label: "Stage", cell: ->(lead) { status_badge lead.stage } },
+                          { label: "Assigned to", cell: ->(lead) { lead.assigned_to&.name || "Unassigned" } },
                           { label: "Source", cell: ->(lead) { lead.source.humanize } },
                           { label: "Company", cell: ->(lead) { lead.company_name.presence || "Not given" } },
                           { label: "Service", cell: ->(lead) { lead.service_label.presence || "Not given" } },
@@ -58,8 +69,11 @@
   <% elsif @archived %>
     <%= render "components/empty_state", icon: "funnel", title: "No archived leads",
                message: "Leads you archive appear here, and can be restored from their page." %>
-  <% else %>
+  <% elsif policy([ :admin, Lead ]).assign? %>
     <%= render "components/empty_state", icon: "funnel", title: "No current leads",
                message: "Enquiries sent through the website's contact form become leads here. Archived leads are under Archived." %>
+  <% else %>
+    <%= render "components/empty_state", icon: "funnel", title: "No leads assigned to you",
+               message: "Leads appear here when someone assigns them to you." %>
   <% end %>
 </div>

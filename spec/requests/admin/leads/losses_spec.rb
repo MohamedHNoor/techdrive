@@ -129,20 +129,40 @@ RSpec.describe "Admin Mark as lost", type: :request do
     end
   end
 
+  describe "staff who cannot manage leads" do
+    before { sign_in_as(world.staff_sam) }
+
+    it "mark a lead assigned to them as lost" do
+      lead.update_columns(assigned_to_id: world.staff_sam.id)
+
+      get new_admin_lead_loss_path(lead)
+      expect(response).to have_http_status(:ok)
+
+      mark_lost("No budget")
+      expect(lead.reload).to have_attributes(stage: "lost", lost_reason: "No budget")
+    end
+
+    it "get 404 for any other lead, and change nothing" do
+      get new_admin_lead_loss_path(lead)
+      expect(response).to have_http_status(:not_found)
+
+      expect { mark_lost("No budget") }.not_to change { lead.reload.stage }
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
   describe "refusals" do
-    %i[ staff_alex staff_sam staff_finance staff_content acme_owner ].each do |person|
-      it "refuses #{person} with 403, even for a lead that does not exist" do
-        sign_in_as(world.public_send(person))
+    it "refuses client users with 403, even for a lead that does not exist" do
+      sign_in_as(world.acme_owner)
 
-        get new_admin_lead_loss_path(lead)
-        expect(response).to have_http_status(:forbidden)
+      get new_admin_lead_loss_path(lead)
+      expect(response).to have_http_status(:forbidden)
 
-        expect { mark_lost("No budget") }.not_to change { lead.reload.stage }
-        expect(response).to have_http_status(:forbidden)
+      expect { mark_lost("No budget") }.not_to change { lead.reload.stage }
+      expect(response).to have_http_status(:forbidden)
 
-        get new_admin_lead_loss_path(SecureRandom.uuid)
-        expect(response).to have_http_status(:forbidden)
-      end
+      get new_admin_lead_loss_path(SecureRandom.uuid)
+      expect(response).to have_http_status(:forbidden)
     end
   end
 end

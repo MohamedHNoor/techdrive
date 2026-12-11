@@ -8,8 +8,15 @@ class User < ApplicationRecord
   has_one :staff_membership
   has_many :organization_memberships
   has_many :client_organizations, through: :organization_memberships
+  has_many :notifications, foreign_key: :recipient_id, inverse_of: :recipient
 
   scope :active, -> { where(deactivated_at: nil) }
+  # Who a lead can be assigned to (feature 19b): every active account with an
+  # active staff membership, the administrator included, by name.
+  scope :assignable, -> { active.joins(:staff_membership).where(staff_memberships: { deactivated_at: nil }).order(:name) }
+  # The assignable users staff_can?(:manage_leads) admits: the administrator and
+  # staff with the flag. They are told about new enquiries.
+  scope :lead_managers, -> { assignable.where("staff_memberships.role = 'admin' OR staff_memberships.can_manage_leads") }
 
   # Single use and replaced on resend: accepting or resending changes the
   # embedded values, which invalidates every earlier link.

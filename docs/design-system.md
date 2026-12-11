@@ -239,7 +239,10 @@ radius and a deep shadow (`.auth-card`). Built in feature 3b.
 - Sidebar items follow PRD §5.2 and are filtered by policy (a staff member
   without `can_view_finance` does not see Invoices or Payments).
 - Top bar: page title slot, global search (P3), notifications bell with
-  unread count (P3), user menu (profile, sessions, sign out).
+  unread count (19b; admin only, before Sign out, through
+  `content_for(:top_bar_actions)` in `layouts/admin`, with the signed
+  `turbo_stream_from Current.user, :notifications` that keeps it live), user
+  menu (profile, sessions, sign out).
 - Content area: breadcrumbs, page header with primary action, content.
 
 ### 6.4 `portal` (dark)
@@ -323,7 +326,7 @@ page and layout previews were removed with the old pages (2026-12-05).
 | Currency display | `money(cents, currency)` helper + `components/_amount` | `font-mono tabular-nums`, always shows currency code (`NZD 1,250.00`) | P3 |
 | File upload | `components/_file_upload` + Active Storage direct upload | `file-input`, progress, type and size hints | P4 |
 | Timeline (activity) | `components/_timeline` (`label:`, `items:` as `{ icon:, title:, meta:, time:, body: }`) | `timeline timeline-vertical timeline-compact timeline-snap-icon` on a labelled `<ol>`; every value escaped, the body kept in `whitespace-pre-line`; callers order the items and show the empty state | P3 (18) |
-| Notification bell | `components/_notification_bell` | `indicator`, `badge` | P3 |
+| Notification bell | `components/_notification_bell` (`count:` only, so `Notifications::Notifier` can render it outside a request) | a `btn-ghost btn-square` link to `/admin/notifications` with id `notification_bell`, the `bell` icon and an `indicator` `badge badge-primary` with the unread count ("99+" above 99, hidden from assistive technology); the accessible name is "Notifications" or "Notifications, N unread". Replaced over Turbo Streams after each delivery and mark as read | P3 (19b) |
 | Progress | `components/_progress` | `progress` with label | P4 |
 | Chat message list | `components/_message` | `chat` | P5 |
 

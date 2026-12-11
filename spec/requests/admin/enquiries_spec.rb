@@ -111,22 +111,40 @@ RSpec.describe "Admin enquiries", type: :request do
   context "as staff who cannot manage leads" do
     before { sign_in_as(world.staff_sam) }
 
-    it "are refused the list and every enquiry with 403, even one that does not exist" do
+    it "see only the enquiries assigned to them, and 404 for any other" do
+      mine = create(:lead, contact_name: "Assigned Enquiry", assigned_to: world.staff_sam)
+      other = create(:lead, contact_name: "Someone Else's", assigned_to: world.staff_alex)
+      create(:lead, contact_name: "Unassigned Enquiry")
+
       get admin_enquiries_path
-      expect(response).to have_http_status(:forbidden)
+      expect(response).to have_http_status(:ok)
+      expect(rows.map { it.at("h2, h3, a").text.squish }).to eq([ "Assigned Enquiry" ])
+      expect(sidebar_labels).to include("Enquiries")
 
-      get admin_enquiry_path(create(:lead))
-      expect(response).to have_http_status(:forbidden)
+      get admin_enquiry_path(mine)
+      expect(response).to have_http_status(:ok)
 
-      get admin_enquiry_path(SecureRandom.uuid)
-      expect(response).to have_http_status(:forbidden)
+      get admin_enquiry_path(other)
+      expect(response).to have_http_status(:not_found)
     end
 
-    it "see no Enquiries item in the sidebar" do
-      get admin_root_path
+    it "are told when no enquiry is assigned to them" do
+      create(:lead)
 
-      expect(sidebar_labels).not_to include("Enquiries")
-      expect(html.at("#app-sidebar").text).not_to include("enquiries")
+      get admin_enquiries_path
+
+      expect(html.at("main h2").text).to eq("No enquiries assigned to you")
+      expect(html.at("main").text).to include("Website enquiries appear here when someone assigns them to you.")
     end
+  end
+
+  it "refuses client users with 403" do
+    sign_in_as(world.acme_owner)
+
+    get admin_enquiries_path
+    expect(response).to have_http_status(:forbidden)
+
+    get admin_enquiry_path(create(:lead))
+    expect(response).to have_http_status(:forbidden)
   end
 end

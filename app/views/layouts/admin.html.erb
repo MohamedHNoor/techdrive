@@ -24,5 +24,13 @@
     <% end %>
   <% end %>
 
+  <%# The bell, with a signed stream that only this user's tabs receive, so it updates without a reload. %>
+  <% if Current.user&.staff? %>
+    <% content_for :top_bar_actions do %>
+      <%= turbo_stream_from Current.user, :notifications %>
+      <%= render "components/notification_bell", count: Current.user.notifications.unread.count %>
+    <% end %>
+  <% end %>
+
   <%= render "layouts/shared/app_shell", area: "Admin", nav_label: "Admin navigation", badge: "Staff" %>
 </html>

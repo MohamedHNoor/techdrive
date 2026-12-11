@@ -107,17 +107,34 @@ RSpec.describe "Admin lead stage changes", type: :request do
     end
   end
 
+  describe "staff who cannot manage leads" do
+    before { sign_in_as(world.staff_sam) }
+
+    it "move a lead assigned to them" do
+      lead.update_columns(assigned_to_id: world.staff_sam.id)
+
+      move("won")
+
+      expect(response).to redirect_to(admin_lead_path(lead))
+      expect(lead.reload.stage).to eq("won")
+      expect(lead.lead_activities.sole.actor).to eq(world.staff_sam)
+    end
+
+    it "get 404 for any other lead, and change nothing" do
+      expect { move("won") }.not_to change { lead.reload.stage }
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
   describe "refusals" do
-    %i[ staff_alex staff_sam staff_finance staff_content acme_owner ].each do |person|
-      it "refuses #{person} with 403, even for a lead that does not exist" do
-        sign_in_as(world.public_send(person))
+    it "refuses client users with 403, even for a lead that does not exist" do
+      sign_in_as(world.acme_owner)
 
-        expect { move("won") }.not_to change { lead.reload.stage }
-        expect(response).to have_http_status(:forbidden)
+      expect { move("won") }.not_to change { lead.reload.stage }
+      expect(response).to have_http_status(:forbidden)
 
-        patch admin_lead_stage_path(SecureRandom.uuid), params: { lead: { stage: "won" } }
-        expect(response).to have_http_status(:forbidden)
-      end
+      patch admin_lead_stage_path(SecureRandom.uuid), params: { lead: { stage: "won" } }
+      expect(response).to have_http_status(:forbidden)
     end
 
     it "redirects signed-out visitors to sign in" do

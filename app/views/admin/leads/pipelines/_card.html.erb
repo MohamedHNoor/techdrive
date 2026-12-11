@@ -11,6 +11,7 @@
       <p class="break-words"><%= lead.company_name %></p>
     <% end %>
     <p class="break-words text-base-content/70"><%= lead.service_label.presence || "Service not given" %></p>
+    <p class="break-words text-base-content/70"><%= lead.assigned_to ? "Assigned to #{lead.assigned_to.name}" : "Unassigned" %></p>
     <p class="text-xs text-base-content/70">
       Received <time datetime="<%= lead.created_at.iso8601 %>"><%= l(lead.created_at, format: :long) %></time>
     </p>

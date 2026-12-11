@@ -47,7 +47,12 @@ RSpec.describe "Admin lead pipeline", type: :request do
         expect(card.at("h3 a")["href"]).to eq(admin_lead_path(lead))
         expect(card.at("h3 a")["id"]).to eq("card_lead_#{lead.id}")
         expect(card.at("h3 a")["data-controller"]).to be_nil
-        expect(card.css("div.grid p").map { it.text.squish }).to eq([ "Harbour Studio", "Business websites", "Received 7 December 2026, 2:30 PM" ])
+        expect(card.css("div.grid p").map { it.text.squish })
+          .to eq([ "Harbour Studio", "Business websites", "Unassigned", "Received 7 December 2026, 2:30 PM" ])
+
+        lead.update!(assigned_to: world.staff_sam)
+        get admin_leads_pipeline_path
+        expect(column("negotiation").css("li div.grid p")[2].text.squish).to eq("Assigned to Sam Staff")
         form = card.at("form")
         expect(form["action"]).to eq(admin_lead_stage_path(lead))
         expect(form.at("input[name='_method']")["value"]).to eq("patch")
@@ -93,8 +98,9 @@ RSpec.describe "Admin lead pipeline", type: :request do
         expect(html.css("main b")).to be_empty
       end
 
-      it "runs the same number of queries however many leads it shows" do
-        create(:lead)
+      it "runs the same number of queries however many leads, and people they are assigned to, it shows" do
+        # Not the signed-in user: their row is already in the query cache, which would hide the preload.
+        create(:lead, assigned_to: create(:user, :staff))
         count_queries = lambda do
           queries = 0
           counter = ->(*, payload) { queries += 1 unless payload[:name].in?(%w[ SCHEMA TRANSACTION ]) || payload[:cached] }
@@ -106,7 +112,7 @@ RSpec.describe "Admin lead pipeline", type: :request do
         create(:lead, stage: "contacted")
         create(:lead, stage: "won", service_choice: create(:service, status: "published").id)
         create(:lead, :lost)
-        create(:lead, source: "referral", company_name: nil)
+        create(:lead, source: "referral", company_name: nil, assigned_to: create(:user, :staff))
 
         expect(count_queries.call).to eq(baseline)
         expect(html.css("main section li").size).to eq(5)
@@ -123,15 +129,39 @@ RSpec.describe "Admin lead pipeline", type: :request do
     expect(html.at("main h1").text).to eq("Pipeline")
   end
 
+  describe "staff who cannot manage leads" do
+    before { sign_in_as(world.staff_sam) }
+
+    it "see only the current leads assigned to them" do
+      create(:lead, contact_name: "Sam's Lead", stage: "qualified", assigned_to: world.staff_sam)
+      create(:lead, contact_name: "Sam's Archived", assigned_to: world.staff_sam, archived_at: 1.day.ago)
+      create(:lead, contact_name: "Alex's Lead", assigned_to: world.staff_alex)
+      create(:lead, contact_name: "Nobody's Lead")
+
+      get admin_leads_pipeline_path
+
+      expect(response).to have_http_status(:ok)
+      expect(Lead::STAGES.flat_map { card_names(it) }).to eq([ "Sam's Lead" ])
+      expect(card_names("qualified")).to eq([ "Sam's Lead" ])
+    end
+
+    it "are told when no lead is assigned to them" do
+      create(:lead)
+
+      get admin_leads_pipeline_path
+
+      expect(html.at("main h2").text).to eq("No leads assigned to you")
+      expect(html.at("main").text).to include("Leads appear here when someone assigns them to you.")
+    end
+  end
+
   describe "refusals" do
-    %i[ staff_alex staff_sam staff_finance staff_content acme_owner ].each do |person|
-      it "refuses #{person} with 403" do
-        sign_in_as(world.public_send(person))
+    it "refuses client users with 403" do
+      sign_in_as(world.acme_owner)
 
-        get admin_leads_pipeline_path
+      get admin_leads_pipeline_path
 
-        expect(response).to have_http_status(:forbidden)
-      end
+      expect(response).to have_http_status(:forbidden)
     end
 
     it "redirects signed-out visitors to sign in" do

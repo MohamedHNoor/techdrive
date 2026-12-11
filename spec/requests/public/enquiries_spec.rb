@@ -97,6 +97,23 @@ RSpec.describe "Enquiries", type: :request do
       expect(response).to redirect_to(contact_thanks_path)
     end
 
+    it "lets the lead managers know of the stored enquiry" do
+      submit
+
+      expect(NotificationJob).to have_been_enqueued.with("enquiry.received", Lead.sole).exactly(:once)
+    end
+
+    it "still thanks the visitor and keeps the enquiry when the notification cannot be queued" do
+      allow_any_instance_of(NotificationJob).to receive(:enqueue)
+        .and_raise(SolidQueue::Job::EnqueueError, "ActiveRecord::ConnectionNotEstablished: the queue database is down")
+      allow(Rails.error).to receive(:report).and_call_original
+
+      expect { submit }.to change(Lead, :count).by(1)
+
+      expect(response).to redirect_to(contact_thanks_path)
+      expect(Rails.error).to have_received(:report).with(instance_of(SolidQueue::Job::EnqueueError)).once
+    end
+
     it "still thanks the visitor and keeps the enquiry when the emails cannot be queued" do
       allow_any_instance_of(EmailDeliveryJob).to receive(:enqueue)
         .and_raise(SolidQueue::Job::EnqueueError, "ActiveRecord::ConnectionNotEstablished: the queue database is down")
@@ -119,8 +136,11 @@ RSpec.describe "Enquiries", type: :request do
         [ [ "failed", "ActiveJob::EnqueueError", "The delivery job was not enqueued" ] ] * 2)
     end
 
-    it "sends no email for an enquiry it does not store" do
+    it "sends no email or notification for an enquiry it does not store" do
       invalid = answers.merge(description: "")
+      expect { submit(lead: invalid) }.not_to have_enqueued_job(NotificationJob)
+      expect { submit(website: "https://spam.example") }.not_to have_enqueued_job(NotificationJob)
+      expect { submit(token: form_token(1.second.ago)) }.not_to have_enqueued_job(NotificationJob)
       expect { submit(lead: invalid) }.not_to have_enqueued_mail
       expect { submit(lead: answers.merge(consent: "0")) }.not_to have_enqueued_mail
       expect { submit(website: "https://spam.example") }.not_to have_enqueued_mail

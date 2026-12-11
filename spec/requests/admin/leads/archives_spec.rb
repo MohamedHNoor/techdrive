@@ -50,23 +50,46 @@ RSpec.describe "Admin lead archive", type: :request do
     end
   end
 
+  describe "staff who cannot manage leads" do
+    before { sign_in_as(world.staff_sam) }
+
+    it "archive and restore a lead assigned to them" do
+      lead.update_columns(assigned_to_id: world.staff_sam.id)
+
+      post admin_lead_archive_path(lead)
+      expect(lead.reload.archived_at).to be_present
+
+      delete admin_lead_archive_path(lead)
+      expect(lead.reload.archived_at).to be_nil
+    end
+
+    it "get 404 for any other lead, and change nothing" do
+      post admin_lead_archive_path(lead)
+      expect(response).to have_http_status(:not_found)
+      expect(lead.reload.archived_at).to be_nil
+
+      lead.update_columns(archived_at: Time.current)
+      delete admin_lead_archive_path(lead)
+      expect(response).to have_http_status(:not_found)
+      expect(lead.reload.archived_at).to be_present
+    end
+  end
+
   describe "refusals" do
-    %i[ staff_alex staff_sam staff_finance staff_content acme_owner ].each do |person|
-      it "refuses #{person} with 403, even for a lead that does not exist" do
-        sign_in_as(world.public_send(person))
+    it "refuses client users with 403, even for a lead that does not exist" do
+      sign_in_as(world.acme_owner)
 
-        post admin_lead_archive_path(lead)
-        expect(response).to have_http_status(:forbidden)
-        expect(lead.reload.archived_at).to be_nil
+      post admin_lead_archive_path(lead)
+      expect(response).to have_http_status(:forbidden)
+      expect(lead.reload.archived_at).to be_nil
 
-        lead.update_columns(archived_at: Time.current)
-        delete admin_lead_archive_path(lead)
-        expect(response).to have_http_status(:forbidden)
-        expect(lead.reload.archived_at).to be_present
+      lead.update_columns(archived_at: Time.current)
+      delete admin_lead_archive_path(lead)
+      expect(response).to have_http_status(:forbidden)
+      expect(lead.reload.archived_at).to be_present
 
-        post admin_lead_archive_path(SecureRandom.uuid)
-        expect(response).to have_http_status(:forbidden)
-      end
+      post admin_lead_archive_path(SecureRandom.uuid)
+      expect(response).to have_http_status(:forbidden)
     end
   end
 end

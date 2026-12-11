@@ -1,0 +1,52 @@
+<% content_for :title, "Notifications · TechDrive" %>
+<% content_for :page_title, "Notifications" %>
+
+<%# Newest first. Each text is plain text copied when the notification was made, so it is escaped like any other. %>
+<div class="grid w-full max-w-3xl gap-6">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h1 class="font-heading text-3xl font-semibold">Notifications</h1>
+      <p class="mt-1 text-sm text-base-content/70">Leads assigned to you, and new enquiries if you manage leads, newest first.</p>
+    </div>
+    <% if @any_unread %>
+      <%= button_to "Mark all as read", read_all_admin_notifications_path, method: :patch, class: "btn btn-outline" %>
+    <% end %>
+  </div>
+
+  <% if @notifications.any? %>
+    <%= render "components/card" do %>
+      <ol aria-label="Notifications" class="grid divide-y divide-base-content/10">
+        <% @notifications.each do |notification| %>
+          <% display = notification_display(notification) %>
+          <li class="flex flex-wrap items-start gap-x-3 gap-y-2 py-3 first:pt-0 last:pb-0">
+            <span class="mt-0.5 text-base-content/70"><%= icon display[:icon], css_class: "size-5" %></span>
+            <div class="min-w-0 flex-1">
+              <%= link_to display[:text], display[:path], id: dom_id(notification),
+                          class: token_list("link link-hover scroll-mt-24 break-words", "font-semibold" => notification.unread?),
+                          data: ({ controller: "scroll-into-view" } if flash[:scroll_to] == dom_id(notification)) %>
+              <% if display[:detail] %>
+                <p class="break-words text-sm text-base-content/70"><%= display[:detail] %></p>
+              <% end %>
+              <p class="text-xs text-base-content/70">
+                <time datetime="<%= notification.created_at.iso8601 %>"><%= l(notification.created_at, format: :long) %></time>
+              </p>
+            </div>
+            <% if notification.unread? %>
+              <div class="flex items-center gap-2">
+                <%= render "components/badge", label: "Unread", variant: "info" %>
+                <%= button_to read_admin_notification_path(notification, page: (@pagy.page if @pagy.page > 1)), method: :patch,
+                              class: "btn btn-ghost btn-sm" do %>
+                  Mark as read<span class="sr-only">: <%= display[:text] %></span>
+                <% end %>
+              </div>
+            <% end %>
+          </li>
+        <% end %>
+      </ol>
+    <% end %>
+    <%= render "components/pagination", pagy: @pagy, label: "Notification pages" %>
+  <% else %>
+    <%= render "components/empty_state", icon: "inbox", title: "No notifications yet",
+               message: "Leads assigned to you, and new enquiries if you manage leads, appear here." %>
+  <% end %>
+</div>

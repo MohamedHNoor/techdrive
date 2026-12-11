@@ -76,18 +76,33 @@ RSpec.describe "Admin lead notes", type: :request do
     end
   end
 
-  %i[ staff_alex staff_sam staff_finance staff_content acme_owner ].each do |person|
-    it "refuses #{person} with 403 and adds nothing, even for a lead that does not exist" do
-      sign_in_as(world.public_send(person))
+  it "lets staff who cannot manage leads add a note to a lead assigned to them, and answers 404 for any other" do
+    sign_in_as(world.staff_sam)
+    lead.update_columns(assigned_to_id: world.staff_sam.id)
+    other = create(:lead)
 
-      expect {
-        post admin_lead_activities_path(lead), params: { lead_activity: { body: "Hello" } }
-      }.not_to change(LeadActivity, :count)
-      expect(response).to have_http_status(:forbidden)
+    expect {
+      post admin_lead_activities_path(lead), params: { lead_activity: { body: "Called back" } }
+    }.to change(LeadActivity, :count).by(1)
+    expect(response).to redirect_to(admin_lead_path(lead, anchor: "activity"))
+    expect(LeadActivity.last).to have_attributes(lead: lead, actor: world.staff_sam, body: "Called back")
 
-      post admin_lead_activities_path(SecureRandom.uuid), params: { lead_activity: { body: "Hello" } }
-      expect(response).to have_http_status(:forbidden)
-    end
+    expect {
+      post admin_lead_activities_path(other), params: { lead_activity: { body: "Hello" } }
+    }.not_to change(LeadActivity, :count)
+    expect(response).to have_http_status(:not_found)
+  end
+
+  it "refuses client users with 403 and adds nothing, even for a lead that does not exist" do
+    sign_in_as(world.acme_owner)
+
+    expect {
+      post admin_lead_activities_path(lead), params: { lead_activity: { body: "Hello" } }
+    }.not_to change(LeadActivity, :count)
+    expect(response).to have_http_status(:forbidden)
+
+    post admin_lead_activities_path(SecureRandom.uuid), params: { lead_activity: { body: "Hello" } }
+    expect(response).to have_http_status(:forbidden)
   end
 
   it "redirects signed-out visitors to sign in and adds nothing" do

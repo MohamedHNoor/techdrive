@@ -94,9 +94,9 @@ contact, `Ap` = approver. Blank means no access.
 | Agency settings (`Admin::SettingsPolicy`, `/admin/settings`) | manage | |
 | Email log (`Admin::EmailDeliveryPolicy`, `/admin/email-deliveries`) | read | |
 | Audit log, webhook log, jobs | read | |
-| Leads: list/show (`Admin::LeadPolicy`, `/admin/enquiries` from 16a, `/admin/leads` from 18, the pipeline `/admin/leads/pipeline` and the archived list `/admin/leads?status=archived` from 19a) | all | assigned to them (from 19b); all with `can_manage_leads` |
-| Leads: edit, stage change, notes, follow-ups (notes: `Admin::LeadActivityPolicy`, `/admin/leads/:id/activities`, 18; stage change, Mark as lost, archive and restore: `Admin::LeadPolicy#update?`, `/admin/leads/:id/stage`, `/loss`, `/archive`, 19a) | all | assigned to them (from 19b); all with `can_manage_leads` |
-| Leads: assign | yes | `can_manage_leads` |
+| Leads: list/show (`Admin::LeadPolicy`, `/admin/enquiries` from 16a, `/admin/leads` from 18, the pipeline `/admin/leads/pipeline` and the archived list `/admin/leads?status=archived` from 19a) | all | assigned to them; all with `can_manage_leads` (19b) |
+| Leads: edit, stage change, notes, follow-ups (notes: `Admin::LeadActivityPolicy`, `/admin/leads/:id/activities`, 18; stage change, Mark as lost, archive and restore: `Admin::LeadPolicy#update?`, `/admin/leads/:id/stage`, `/loss`, `/archive`, 19a) | all | assigned to them; all with `can_manage_leads` (19b) |
+| Leads: assign (`Admin::LeadPolicy#assign?`, `/admin/leads/:id/assignment`, 19b) | yes | `can_manage_leads` |
 | Lead conversion | yes | `can_manage_leads` |
 | Proposals: create, edit draft, issue | yes | `can_manage_leads` |
 | Client organisations: list/show (`Admin::ClientOrganizationPolicy`, `/admin/clients`, with its Profile and Contacts tabs) | all | all with `can_manage_leads`; organisations of their projects once projects exist (24) |
@@ -115,6 +115,7 @@ contact, `Ap` = approver. Blank means no access.
 | Change requests: review, quote | yes | `Sp` (quote amounts: `PM` or `can_manage_finance`) |
 | Invoices, payments, receipts: read | yes | `can_view_finance` |
 | Invoices: create, issue, void; credit notes; record bank transfers; refunds | yes | `can_manage_finance` |
+| Notifications: own list, mark read (`Admin::NotificationPolicy`, `/admin/notifications`, the top bar bell, 19b) | own | own |
 | CMS content: pages, sections, FAQs, navigation links, media library. The admin screens and `Admin::ContentPolicy` were removed on 2026-12-05 (the public site became a fixed design); the flag stays, unused, for a future content screen | yes | `can_manage_content` |
 | Reports: financial | yes | `can_view_finance` |
 | Reports: CRM | yes | `can_manage_leads` |
@@ -198,6 +199,23 @@ change and the lost reason are recorded as `stage_change` activities by the
 signed-in user; archive and restore as `system` activities. Nothing deletes a
 lead. `update?` admits the same users as `index?` until 19b narrows staff
 without `can_manage_leads` to their assigned leads.
+
+Feature 19b made the lead rows above take effect. `Admin::LeadPolicy::Scope`
+is every lead for administrators and staff with `can_manage_leads`, only the
+leads assigned to them for other active staff, and none for anyone else.
+`index?`, `update?` and `Admin::LeadActivityPolicy#create?` admit every active
+staff member, so the scope alone decides which leads they see and work on; a
+lead outside it is a 404. The new `assign?` admits only `can_manage_leads`, and
+`/admin/leads/:id/assignment` checks it before finding the lead. Only
+`User.assignable` people (active users with an active staff membership) can be
+chosen. Each change is recorded as an `assignment` activity by the signed-in
+user; the timeline is the record, so assignment writes no audit log event.
+`Admin::NotificationPolicy` admits every active staff member, and its scope is
+only the notifications addressed to them, so another user's is a 404. The
+bell's Turbo stream is signed for `[user, :notifications]` and rendered only in
+the admin shell for the signed-in user. A notification whose lead the user can
+no longer open stays in their list, and its link answers 404. Recipients are
+worked out when the job runs (rule 6 in §5).
 
 Feature 10 placed the CMS and settings policies under `admin/`
 (`Admin::ContentPolicy`, `Admin::SettingsPolicy`) with the other internal

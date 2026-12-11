@@ -11,7 +11,10 @@
 
   <%= render "admin/leads/view_tabs", current: "Pipeline" %>
 
-  <% if @columns.values.all?(&:empty?) %>
+  <% if @columns.values.all?(&:empty?) && !policy([ :admin, Lead ]).assign? %>
+    <%= render "components/empty_state", icon: "funnel", title: "No leads assigned to you",
+               message: "Leads appear here when someone assigns them to you." %>
+  <% elsif @columns.values.all?(&:empty?) %>
     <%= render "components/empty_state", icon: "funnel", title: "No leads in the pipeline",
                message: "New enquiries from the contact form start in New. Archived leads are under Archived." %>
   <% else %>

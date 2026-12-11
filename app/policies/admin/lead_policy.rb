@@ -1,15 +1,22 @@
-# Leads (docs/authorization.md §3.1, Leads): administrators and staff with
-# can_manage_leads see every lead, in the enquiry list (16a), the lead list (18)
-# and the pipeline (19a). They also change a lead's stage, mark it lost, and
-# archive and restore it (update?, 19a). Staff will also see and work on the
-# leads assigned to them once assignment exists (feature 19b), through this
-# scope.
+# Leads (docs/authorization.md §3.1, Leads). Administrators and staff with
+# can_manage_leads see and work on every lead, and assign leads (assign?, 19b).
+# Other active staff see and work on the leads assigned to them: in the enquiry
+# list (16a), the lead list (18), the pipeline (19a) and on the lead's page,
+# where they change its stage, mark it lost, and archive and restore it
+# (update?). Controllers authorize the class first, then load leads through
+# this scope, so a lead outside it is a 404.
 class Admin::LeadPolicy < ApplicationPolicy
-  def index? = user.staff_can?(:manage_leads)
+  def index? = user.staff?
   def show? = index?
-  def update? = user.staff_can?(:manage_leads)
+  def update? = user.staff?
+  def assign? = user.staff_can?(:manage_leads)
 
   class Scope < ApplicationPolicy::Scope
-    def resolve = user.staff_can?(:manage_leads) ? scope.all : scope.none
+    def resolve
+      if user.staff_can?(:manage_leads) then scope.all
+      elsif user.staff? then scope.where(assigned_to_id: user.id)
+      else scope.none
+      end
+    end
   end
 end

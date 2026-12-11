@@ -99,7 +99,7 @@ RSpec.describe "Admin dashboard", type: :request do
       sign_in_as(world.staff_sam)
       get admin_root_path
 
-      expect(sidebar_links).to eq([ "Dashboard" ])
+      expect(sidebar_links).to eq([ "Dashboard", "Enquiries", "Leads" ])
     end
 
     it "links Clients for staff who can manage leads, and keeps it dimmed for other staff" do

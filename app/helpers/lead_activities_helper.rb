@@ -7,10 +7,21 @@ module LeadActivitiesHelper
     when "note" then [ "chat", "Note" ]
     when "stage_change"
       [ "arrow-right", "Moved from #{activity.metadata["from"].to_s.humanize} to #{activity.metadata["to"].to_s.humanize}" ]
+    when "assignment" then [ "users", assignment_title(activity.metadata) ]
     else
       [ "info", { "archived" => "Archived", "restored" => "Restored" }.fetch(activity.metadata["event"], activity.kind.humanize) ]
     end
 
     { icon: icon, title: title, meta: activity.actor&.name || "System", time: activity.occurred_at, body: activity.body }
   end
+
+  private
+    # The names were copied when the lead was assigned, so this needs no user lookups.
+    def assignment_title(metadata)
+      from, to = metadata.values_at("from_name", "to_name")
+      if metadata["from_id"].nil? then "Assigned to #{to}"
+      elsif metadata["to_id"].nil? then "Unassigned from #{from}"
+      else "Reassigned from #{from} to #{to}"
+      end
+    end
 end

@@ -15,5 +15,9 @@ FactoryBot.define do
       stage { "lost" }
       lost_reason { "Chose another agency" }
     end
+
+    trait :assigned do
+      assigned_to factory: %i[ user staff ]
+    end
   end
 end

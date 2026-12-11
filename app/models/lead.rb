@@ -1,7 +1,8 @@
 # A sales lead (docs/database-schema.md §3). Phase 2 stores website enquiries
 # from /contact. Feature 18 lists, searches and annotates every lead. Feature
 # 19a moves leads through the pipeline, asks a reason for Lost and archives
-# them; each of those goes on the activity timeline. Assignment arrives in 19b.
+# them; each of those goes on the activity timeline. Feature 19b assigns a lead
+# to one staff member, which goes on the timeline too.
 #
 # The enums are prefixed: an unprefixed `stage` would define a `Lead.new`
 # scope, and an unprefixed `source` would redefine the `email?` attribute query.
@@ -16,8 +17,10 @@ class Lead < ApplicationRecord
   SOURCES = %w[ website referral email phone social other ].freeze
   LOST_REASON_LENGTH = 300
   RESTORE_FIRST = "Restore this lead before changing its stage.".freeze
+  RESTORE_BEFORE_ASSIGNING = "Restore this lead before assigning it.".freeze
 
   belongs_to :service, optional: true
+  belongs_to :assigned_to, class_name: "User", optional: true
   has_many :lead_activities
 
   enum :stage, STAGES.index_by(&:itself), prefix: true, validate: true
@@ -61,6 +64,9 @@ class Lead < ApplicationRecord
     validates :consent_version, inclusion: { in: [ CONSENT_VERSION ] }, allow_nil: true, on: :create
   end
   validate :service_choice_offered, if: -> { service_choice.present? }
+  # Checked only when the assignee changes, so deactivating someone later
+  # doesn't make their leads invalid.
+  validate :assignee_assignable, if: -> { will_save_change_to_assigned_to_id? && assigned_to_id.present? }
 
   # Website enquiries for the admin list, newest first.
   scope :enquiries, -> { source_website.order(created_at: :desc) }
@@ -113,6 +119,31 @@ class Lead < ApplicationRecord
     end
   end
 
+  # Assigns the lead to a staff member, or unassigns it with nil, and records
+  # the change on the timeline, both under a row lock. The names are copied
+  # into the entry, so the timeline needs no user lookups. Returns true when
+  # the assignee changed or already matched, and false with errors for an
+  # archived lead or someone who can't be assigned.
+  def assign(to, by:)
+    with_lock do
+      # The lock reloads the lead, so its attributes are only set from here on.
+      if archived?
+        errors.add(:base, RESTORE_BEFORE_ASSIGNING)
+        next false
+      end
+      next true if assigned_to_id == to&.id
+
+      from = assigned_to
+      self.assigned_to = to
+      next false unless save
+
+      lead_activities.create!(kind: "assignment", actor: by, occurred_at: Time.current,
+                              metadata: { "from_id" => from&.id, "from_name" => from&.name,
+                                          "to_id" => to&.id, "to_name" => to&.name })
+      true
+    end
+  end
+
   # Archiving takes the lead off the pipeline and the lead list; restoring
   # brings it back. Each records itself on the timeline, and repeating either
   # changes nothing.
@@ -148,5 +179,9 @@ class Lead < ApplicationRecord
 
     def service_choice_offered
       errors.add(:service_choice, "must be chosen from the list") if service_choice != NOT_SURE && service.nil?
+    end
+
+    def assignee_assignable
+      errors.add(:assigned_to, "must be an active staff member") unless User.assignable.exists?(id: assigned_to_id)
     end
 end

@@ -211,6 +211,65 @@ RSpec.describe Lead do
     end
   end
 
+  describe "assignment" do
+    let(:lead) { create(:lead, contact_name: "Priya Patel") }
+    let(:actor) { world.staff_leads }
+
+    def entries = lead.activity_timeline.map { [ it.kind, it.actor, it.metadata ] }
+
+    it "assigns, reassigns and unassigns, recording each change with both names" do
+      sam, alex = world.staff_sam, world.staff_alex
+
+      freeze_time do
+        expect(lead.assign(sam, by: actor)).to be(true)
+        expect(lead.reload.assigned_to).to eq(sam)
+        expect(lead.lead_activities.sole).to have_attributes(kind: "assignment", actor: actor, occurred_at: Time.current, body: nil)
+      end
+      travel 1.minute
+      expect(lead.assign(alex, by: actor)).to be(true)
+      travel 1.minute
+      expect(lead.assign(nil, by: actor)).to be(true)
+
+      expect(lead.reload.assigned_to).to be_nil
+      expect(entries).to eq([
+        [ "assignment", actor, { "from_id" => alex.id, "from_name" => "Alex Staff", "to_id" => nil, "to_name" => nil } ],
+        [ "assignment", actor, { "from_id" => sam.id, "from_name" => "Sam Staff", "to_id" => alex.id, "to_name" => "Alex Staff" } ],
+        [ "assignment", actor, { "from_id" => nil, "from_name" => nil, "to_id" => sam.id, "to_name" => "Sam Staff" } ]
+      ])
+    end
+
+    it "changes and records nothing for the same assignee, or for unassigning an unassigned lead" do
+      expect { expect(lead.assign(nil, by: actor)).to be(true) }.not_to change(LeadActivity, :count)
+
+      lead.assign(world.staff_sam, by: actor)
+      expect { expect(lead.assign(world.staff_sam, by: actor)).to be(true) }.not_to change(LeadActivity, :count)
+    end
+
+    it "refuses an archived lead until it is restored" do
+      lead.archive!(by: actor)
+
+      expect { expect(lead.assign(world.staff_sam, by: actor)).to be(false) }.not_to change(LeadActivity, :count)
+      expect(lead.errors[:base]).to eq([ "Restore this lead before assigning it." ])
+      expect(lead.reload.assigned_to).to be_nil
+    end
+
+    it "refuses someone who isn't an active staff member" do
+      [ create(:user, :client), create(:user, :staff, :deactivated), create(:user) ].each do |user|
+        expect { expect(lead.assign(user, by: actor)).to be(false) }.not_to change(LeadActivity, :count)
+        expect(lead.errors[:assigned_to]).to eq([ "must be an active staff member" ])
+        expect(lead.reload.assigned_to).to be_nil
+      end
+    end
+
+    it "stays valid when its assignee is deactivated later" do
+      lead.assign(world.staff_sam, by: actor)
+      world.staff_sam.staff_membership.update!(deactivated_at: Time.current)
+
+      expect(lead.reload.update(contact_name: "Priya P. Patel")).to be(true)
+      expect(lead.assigned_to).to eq(world.staff_sam)
+    end
+  end
+
   describe "archiving" do
     let(:lead) { create(:lead) }
     let(:actor) { world.admin }

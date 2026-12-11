@@ -347,7 +347,7 @@ enforces PRD §4.2 and §28.16 (no invented testimonials) at database level.
 | submitted_user_agent | string | P2; first 1,000 characters |
 | budget_cents | bigint | P3; staff estimate (the enquiry form asks no budget, ADR-029) |
 | currency | char(3) | P3; required when `budget_cents` present |
-| assigned_to_id | uuid | P3, FK -> users |
+| assigned_to_id | uuid | P3 (19b), FK -> users; the one staff member the lead is assigned to, or null for unassigned. Only `User.assignable` people (active, with an active staff membership) can be set; someone deactivated later stays assigned until changed. Each change is an `assignment` activity |
 | position | integer ! | not built: Kanban columns list leads newest first (owner decision 2026-12-10, feature 19a) |
 | lost_reason | string | P3 (19a); required exactly while `stage` is `lost`, at most 300 characters, staff only; cleared when the lead leaves Lost |
 | archived_at | timestamptz | P3 (19a); archived leads leave the pipeline and the lead list and appear on the Archived tab; restore clears it |
@@ -357,7 +357,8 @@ enforces PRD §4.2 and §28.16 (no invented testimonials) at database level.
 | project_id | uuid | P4, FK |
 
 Indexes: `lower(email)` and `created_at` (P2); `(assigned_to_id, stage)`
-(P3; `(stage, position)` is not built with `position`). Checks (P2): the country format; the
+(P3, 19b; it also serves the foreign key, so `assigned_to_id` has no index of
+its own; `(stage, position)` is not built with `position`). Checks (P2): the country format; the
 `timeline`, `source` and `stage` values; and `source <> 'website' OR
 (consent_given_at IS NOT NULL AND consent_version IS NOT NULL)`. Checks (P3):
 `converted_at IS NULL OR client_organization_id IS NOT NULL`; `budget_cents IS
@@ -391,7 +392,7 @@ Indexes: `(record_type, record_id)`, `(status, created_at)`.
 | actor_id | uuid | FK -> users; null for system |
 | kind | string ! | `note`, `call`, `email`, `meeting`, `stage_change`, `assignment`, `proposal`, `conversion`, `system` |
 | body | text | |
-| metadata | jsonb ! | default `{}`; for example `{from: "new", to: "contacted"}` |
+| metadata | jsonb ! | default `{}`; for example `{from: "new", to: "contacted"}`; an `assignment` (19b) holds `from_id`, `from_name`, `to_id` and `to_name`, null on an empty side, with the names copied so the timeline needs no user lookups |
 | occurred_at | timestamptz ! | |
 
 Index: `(lead_id, occurred_at)`.
@@ -483,19 +484,26 @@ Checks: `lead_id IS NOT NULL OR client_organization_id IS NOT NULL` (A-08);
 | user_agent | string | |
 | decided_at | timestamptz ! | |
 
-### notifications (P3)
+### notifications (P3, 19b)
+In-app notifications for staff, created by `Notifications::Notifier` from
+`NotificationJob`, with recipients worked out when the job runs. 19b creates
+`enquiry.received` (every lead manager, for each new website enquiry; no
+backfill) and `lead.assigned` (the new assignee, unless they assigned
+themselves); the other events are reserved for later features.
+
 | Column | Type | Rules |
 |---|---|---|
 | recipient_id | uuid ! | FK -> users, `ON DELETE CASCADE` |
-| actor_id | uuid | FK -> users |
+| actor_id | uuid | FK -> users; null for `enquiry.received` |
 | event | string ! | `lead.assigned`, `enquiry.received`, `project.assigned`, `message.created`, `milestone.submitted`, `milestone.approved`, `change_request.submitted`, `invoice.issued`, `payment.received`, `invoice.overdue` |
 | notifiable_type | string ! | polymorphic |
 | notifiable_id | uuid ! | |
-| params | jsonb ! | default `{}`; display data only |
-| read_at | timestamptz | |
+| params | jsonb ! | default `{}`; display data only, rendered as escaped text: `{contact_name, service_label}` for `enquiry.received`, `{contact_name, actor_name}` for `lead.assigned` |
+| read_at | timestamptz | null while unread |
 
-Indexes: `(recipient_id, read_at, created_at)`, `(notifiable_type,
-notifiable_id)`.
+Indexes: `(recipient_id, read_at, created_at)`, which also serves the
+recipient foreign key; `(notifiable_type, notifiable_id)`; `actor_id`. Check:
+`notifications_event_check` keeps `event` to the values above.
 
 ## 5. Project management (P4)
 
@@ -1006,7 +1014,7 @@ Each phase's migrations must run cleanly up and down (`db:migrate`,
 | 14 | P3 | `extend_leads_for_crm`, `create_lead_activities`, `create_follow_ups`; feature 19a added `add_pipeline_fields_to_leads` (`lost_reason`, `archived_at` and the lost-reason check) |
 | 15 | P3 | `create_document_sequences` |
 | 16 | P3 | `create_proposals`, `create_proposal_items`, `create_proposal_milestones`, `create_proposal_acceptances` |
-| 17 | P3 | `create_notifications` |
+| 17 | P3 | `create_notifications`; feature 19b added it with `add_assigned_to_to_leads` (`leads.assigned_to_id` and its `(assigned_to_id, stage)` index) |
 | 18 | P4 | `create_projects` (+ unique `(id, currency)`), `create_project_memberships`, `add_project_to_leads`, `add_project_to_audit_logs` |
 | 19 | P4 | `create_project_phases`, `create_milestones`, `create_tasks`, `create_task_comments` |
 | 20 | P4 | `create_time_entries` (+ partial unique running timer) |

@@ -32,6 +32,7 @@ module IconHelper
     "close" => '<path d="M6 6l12 12M18 6L6 18"/>',
     "board" => '<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/>',
     "arrow-right" => '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    "bell" => '<path d="M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21h4"/>',
     "eye" => '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
     "eye-off" => '<path d="M3 3l18 18M10.6 5.1A10.8 10.8 0 0112 5c6.4 0 10 7 10 7a17.6 17.6 0 01-3.2 4.2M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a10 10 0 005.4-1.6M9.9 9.9a3 3 0 004.2 4.2"/>'
   }.freeze

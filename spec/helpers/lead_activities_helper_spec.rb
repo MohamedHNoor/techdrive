@@ -22,6 +22,17 @@ RSpec.describe LeadActivitiesHelper, type: :helper do
     expect(item(kind: "system", body: nil, metadata: { "event" => "restored" })).to include(icon: "info", title: "Restored")
   end
 
+  it "names who a lead was assigned to, reassigned from and unassigned from" do
+    sam = { "id" => SecureRandom.uuid, "name" => "Sam Staff" }
+    alex = { "id" => SecureRandom.uuid, "name" => "Alex Staff" }
+    metadata = ->(from, to) { { "from_id" => from&.dig("id"), "from_name" => from&.dig("name"), "to_id" => to&.dig("id"), "to_name" => to&.dig("name") } }
+
+    expect(item(kind: "assignment", body: nil, actor: world.admin, metadata: metadata.(nil, sam)))
+      .to eq(icon: "users", title: "Assigned to Sam Staff", meta: "Avery Admin", time: time, body: nil)
+    expect(item(kind: "assignment", body: nil, metadata: metadata.(sam, alex))).to include(icon: "users", title: "Reassigned from Sam Staff to Alex Staff")
+    expect(item(kind: "assignment", body: nil, metadata: metadata.(alex, nil))).to include(icon: "users", title: "Unassigned from Alex Staff")
+  end
+
   it "falls back to the kind for other entries, and to System without an actor" do
     expect(item(kind: "system", body: nil, actor: nil)).to include(icon: "info", title: "System", meta: "System")
     expect(item(kind: "call", body: "Left a message.")).to include(icon: "info", title: "Call", body: "Left a message.")

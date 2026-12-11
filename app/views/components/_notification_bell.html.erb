@@ -1,0 +1,12 @@
+<%# Notification bell (docs/design-system.md §7): a link to the notifications page with the unread count as a
+    daisyUI `indicator` badge ("99+" above 99). The accessible name carries the full count. It takes the count
+    alone, never Current, a policy or the session, because Notifications::Notifier also renders it outside any
+    request to replace #notification_bell over Turbo Streams. %>
+<%# locals: (count:) -%>
+<%= link_to admin_notifications_path, id: "notification_bell", class: "btn btn-ghost btn-square indicator size-11 text-base-content",
+                                      aria: { label: count.positive? ? "Notifications, #{count} unread" : "Notifications" } do %>
+  <% if count.positive? %>
+    <span class="indicator-item badge badge-primary badge-sm" aria-hidden="true"><%= count > 99 ? "99+" : count %></span>
+  <% end %>
+  <%= icon "bell", css_class: "size-6" %>
+<% end %>

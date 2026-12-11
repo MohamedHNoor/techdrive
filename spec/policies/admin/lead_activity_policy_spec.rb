@@ -3,19 +3,17 @@ require "rails_helper"
 RSpec.describe Admin::LeadActivityPolicy do
   subject { described_class }
 
-  let(:refused) { [ world.staff_alex, world.staff_sam, world.staff_finance, world.staff_content, *world.clients ] }
-
   permissions :create? do
-    it "admits administrators and staff who can manage leads" do
-      expect(subject).to permit(world.admin, LeadActivity)
-      expect(subject).to permit(world.staff_leads, LeadActivity)
-      refused.each { expect(subject).not_to permit(it, LeadActivity) }
+    it "admits every active staff member; the lead scope decides which leads" do
+      [ world.admin, world.staff_leads, world.staff_alex, world.staff_sam, world.staff_finance, world.staff_content ]
+        .each { expect(subject).to permit(it, LeadActivity) }
+      world.clients.each { expect(subject).not_to permit(it, LeadActivity) }
     end
 
-    it "refuses staff who can manage leads once deactivated" do
-      world.staff_leads.update!(deactivated_at: Time.current)
+    it "refuses staff once deactivated" do
+      world.staff_sam.update!(deactivated_at: Time.current)
 
-      expect(subject).not_to permit(world.staff_leads, LeadActivity)
+      expect(subject).not_to permit(world.staff_sam, LeadActivity)
     end
   end
 

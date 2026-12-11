@@ -67,9 +67,14 @@ Rails.application.routes.draw do
         resource :stage, only: :update
         resource :loss, only: %i[ new create ]
         resource :archive, only: %i[ create destroy ]
+        resource :assignment, only: :update
       end
     end
     resources :email_deliveries, path: "email-deliveries", only: :index
+    resources :notifications, only: :index do
+      member { patch :read }
+      collection { patch :read_all }
+    end
 
     resources :client_organizations, path: "clients", only: %i[ index new create show edit update ] do
       scope module: :client_organizations do

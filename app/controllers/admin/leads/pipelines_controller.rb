@@ -6,7 +6,7 @@ class Admin::Leads::PipelinesController < Admin::BaseController
   before_action { authorize [ :admin, Lead ], :index? }
 
   def show
-    leads = policy_scope([ :admin, Lead ]).current.newest_first.to_a.group_by(&:stage)
+    leads = policy_scope([ :admin, Lead ]).current.includes(:assigned_to).newest_first.to_a.group_by(&:stage)
     @columns = Lead::STAGES.index_with { leads.fetch(it, []) }
   end
 end

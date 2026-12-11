@@ -1,7 +1,7 @@
-# A lead's activity timeline (docs/authorization.md §3.1, Leads: notes):
-# administrators and staff with can_manage_leads add notes. Staff will also add
-# them to leads assigned to them once assignment exists (feature 19). Activities
-# are always loaded through an authorized lead, so there is no scope.
+# A lead's activity timeline (docs/authorization.md §3.1, Leads: notes): any
+# active staff member adds notes to the leads they can open. Activities are
+# always loaded through a lead from Admin::LeadPolicy::Scope, so a lead outside
+# it is a 404 and this policy needs no scope.
 class Admin::LeadActivityPolicy < ApplicationPolicy
-  def create? = user.staff_can?(:manage_leads)
+  def create? = user.staff?
 end

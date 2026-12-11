@@ -12,6 +12,7 @@
         <span><%= status_badge "archived" %></span>
         <span>Archived <time datetime="<%= @lead.archived_at.iso8601 %>"><%= l(@lead.archived_at, format: :long) %></time></span>
       <% end %>
+      <span><%= @lead.assigned_to ? "Assigned to #{@lead.assigned_to.name}" : "Unassigned" %></span>
       <span>Source: <%= @lead.source.humanize %></span>
       <span>Received <time datetime="<%= @lead.created_at.iso8601 %>"><%= l(@lead.created_at, format: :long) %></time></span>
       <% if @lead.stage_lost? %>
@@ -36,6 +37,21 @@
                                                         "You can restore it from Archived leads." } } %>
         <% end %>
       </div>
+    <% end %>
+
+    <%# An archived lead is restored before it is assigned. An assignee deactivated since stays listed and chosen,
+        so submitting the form unchanged keeps them rather than unassigning the lead. %>
+    <% if policy([ :admin, Lead ]).assign? && !@lead.archived? %>
+      <% choices = User.assignable.pluck(:name, :id) %>
+      <% if @lead.assigned_to && choices.none? { |_name, id| id == @lead.assigned_to_id } %>
+        <% choices.unshift([ "#{@lead.assigned_to.name} (no longer active)", @lead.assigned_to_id ]) %>
+      <% end %>
+      <%= form_with model: @lead, url: admin_lead_assignment_path(@lead), method: :patch, class: "mt-4 flex flex-wrap items-end gap-2" do |form| %>
+        <div class="w-52">
+          <%= form.select :assigned_to_id, choices, { include_blank: "Unassigned", label: "Assigned to" } %>
+        </div>
+        <%= render "components/button", label: "Assign", type: "submit", variant: "outline" %>
+      <% end %>
     <% end %>
   </div>
 
@@ -78,7 +94,7 @@
     <% end %>
   <% end %>
 
-  <%# Internal notes, stage changes and archiving and, in later features, assignment and proposals, newest first. %>
+  <%# Internal notes, stage changes, archiving and assignment and, in a later feature, proposals, newest first. %>
   <section class="grid gap-4" aria-labelledby="activity">
     <%= tag.h2 "Activity", id: "activity", tabindex: "-1", class: "scroll-mt-24 font-heading text-xl font-semibold focus:outline-none",
                            data: ({ controller: "scroll-into-view" } if flash[:scroll_to] == "activity") %>
@@ -100,7 +116,7 @@
       <%= render "components/timeline", label: "Activity", items: @activities.map { lead_activity_timeline_item(it) } %>
     <% else %>
       <%= render "components/empty_state", icon: "chat", title: "No activity yet", heading_tag: :h3,
-                 message: "Notes and stage changes appear here, newest first." %>
+                 message: "Notes, stage changes and assignments appear here, newest first." %>
     <% end %>
   </section>
 </div>

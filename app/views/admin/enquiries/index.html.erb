@@ -35,8 +35,11 @@
         </li>
       <% end %>
     </ul>
-  <% else %>
+  <% elsif policy([ :admin, Lead ]).assign? %>
     <%= render "components/empty_state", icon: "inbox", title: "No enquiries yet",
                message: "Enquiries sent through the website's contact form will appear here." %>
+  <% else %>
+    <%= render "components/empty_state", icon: "inbox", title: "No enquiries assigned to you",
+               message: "Website enquiries appear here when someone assigns them to you." %>
   <% end %>
 </div>

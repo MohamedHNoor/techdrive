@@ -56,6 +56,7 @@
           <%= icon "panel-left", css_class: "size-6" %>
         </button>
         <p class="flex-1 truncate font-heading text-xl font-bold tracking-tight"><%= content_for?(:page_title) ? yield(:page_title) : area %></p>
+        <%= yield :top_bar_actions %>
         <% if authenticated? %>
           <%= button_to "Sign out", logout_path, method: :delete, form_class: "inline", class: "btn btn-ghost btn-sm min-h-11" %>
         <% end %>

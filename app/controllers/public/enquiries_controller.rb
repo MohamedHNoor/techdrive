@@ -31,6 +31,7 @@ class Public::EnquiriesController < Public::BaseController
       render :new, status: :unprocessable_content
     elsif @lead.save
       EnquiryMailer.deliver_for(@lead)
+      Notifications::Notifier.enquiry_received(@lead)
       redirect_to contact_thanks_path
     else
       # The token already passed the timing check, so the corrected form keeps

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_202241) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_215736) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -165,7 +165,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_202241) do
     t.datetime "updated_at", null: false
     t.string "lost_reason"
     t.datetime "archived_at"
+    t.uuid "assigned_to_id"
     t.index "lower((email)::text)", name: "index_leads_on_lower_email"
+    t.index ["assigned_to_id", "stage"], name: "index_leads_on_assigned_to_id_and_stage"
     t.index ["created_at"], name: "index_leads_on_created_at"
     t.index ["service_id"], name: "index_leads_on_service_id"
     t.check_constraint "(stage::text = 'lost'::text) = (lost_reason IS NOT NULL)", name: "leads_lost_reason_check"
@@ -199,6 +201,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_202241) do
     t.index ["location", "position"], name: "index_navigation_links_on_location_and_position"
     t.check_constraint "location::text = 'header'::text", name: "navigation_links_location_check"
     t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'published'::character varying]::text[])", name: "navigation_links_status_check"
+  end
+
+  create_table "notifications", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "recipient_id", null: false
+    t.uuid "actor_id"
+    t.string "event", null: false
+    t.string "notifiable_type", null: false
+    t.uuid "notifiable_id", null: false
+    t.jsonb "params", default: {}, null: false
+    t.datetime "read_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["actor_id"], name: "index_notifications_on_actor_id"
+    t.index ["notifiable_type", "notifiable_id"], name: "index_notifications_on_notifiable_type_and_notifiable_id"
+    t.index ["recipient_id", "read_at", "created_at"], name: "index_notifications_on_recipient_id_and_read_at_and_created_at"
+    t.check_constraint "event::text = ANY (ARRAY['lead.assigned'::character varying, 'enquiry.received'::character varying, 'project.assigned'::character varying, 'message.created'::character varying, 'milestone.submitted'::character varying, 'milestone.approved'::character varying, 'change_request.submitted'::character varying, 'invoice.issued'::character varying, 'payment.received'::character varying, 'invoice.overdue'::character varying]::text[])", name: "notifications_event_check"
   end
 
   create_table "organization_memberships", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -341,7 +359,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_202241) do
   add_foreign_key "lead_activities", "leads"
   add_foreign_key "lead_activities", "users", column: "actor_id"
   add_foreign_key "leads", "services", on_delete: :nullify
+  add_foreign_key "leads", "users", column: "assigned_to_id"
   add_foreign_key "media_assets", "users", column: "uploaded_by_id", on_delete: :restrict
+  add_foreign_key "notifications", "users", column: "actor_id"
+  add_foreign_key "notifications", "users", column: "recipient_id", on_delete: :cascade
   add_foreign_key "organization_memberships", "client_organizations"
   add_foreign_key "organization_memberships", "users"
   add_foreign_key "organization_memberships", "users", column: "invited_by_id"

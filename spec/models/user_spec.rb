@@ -210,6 +210,25 @@ RSpec.describe User, "client and capability helpers" do
     end
   end
 
+  describe ".assignable and .lead_managers" do
+    let!(:deactivated_user) { create(:user, :staff, :deactivated, name: "Dee Deactivated") }
+    let!(:ended_membership) do
+      create(:user, :staff, name: "Ena Ended").tap { it.staff_membership.update!(can_manage_leads: true, deactivated_at: Time.current) }
+    end
+    let!(:client) { create(:user, :client, name: "Cal Client") }
+
+    before { [ world.admin, world.staff_leads, world.staff_sam ] }
+
+    it "assigns to active staff with an active membership, the administrator included, by name" do
+      expect(User.assignable).to eq([ world.admin, world.staff_leads, world.staff_sam ])
+    end
+
+    it "tells lead managers apart exactly as staff_can?(:manage_leads) does" do
+      expect(User.lead_managers).to contain_exactly(world.admin, world.staff_leads)
+      expect(User.lead_managers).to match_array(User.all.select { it.staff_can?(:manage_leads) })
+    end
+  end
+
   describe "#organization_membership_for" do
     let(:user) { create(:user, :client) }
     let(:membership) { user.organization_memberships.first }

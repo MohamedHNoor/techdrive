@@ -18,12 +18,13 @@ RSpec.describe "Admin leads", type: :request do
       context "as #{person}" do
         before { sign_in_as(world.public_send(person)) }
 
-        it "lists every lead newest first, with stage, source, company, service and received time" do
+        it "lists every lead newest first, with stage, assignee, source, company, service and received time" do
           travel_to(Time.zone.local(2026, 12, 6, 9, 15)) do
             create(:lead, contact_name: "Older Lead", source: "referral", stage: "qualified", company_name: nil)
           end
           travel_to(Time.zone.local(2026, 12, 7, 14, 30)) do
-            create(:lead, contact_name: "Newer Lead", company_name: "Harbour & Co.", service_choice: service.id)
+            create(:lead, contact_name: "Newer Lead", company_name: "Harbour & Co.", service_choice: service.id,
+                          assigned_to: world.staff_sam)
           end
 
           get admin_leads_path
@@ -31,13 +32,13 @@ RSpec.describe "Admin leads", type: :request do
           expect(response).to have_http_status(:ok)
           expect(html.at("main h1").text).to eq("Leads")
           expect(html.at("main table caption").text).to eq("Leads")
-          expect(html.css("main table thead th").map(&:text)).to eq(%w[ Name Stage Source Company Service Received ])
+          expect(html.css("main table thead th").map(&:text)).to eq([ "Name", "Stage", "Assigned to", "Source", "Company", "Service", "Received" ])
           expect(names).to eq([ "Newer Lead", "Older Lead" ])
           expect(rows.first.at("th a")["href"]).to eq(admin_lead_path(Lead.find_by!(contact_name: "Newer Lead")))
           expect(rows.first.css("td").map { it.text.squish })
-            .to eq([ "New", "Website", "Harbour & Co.", "Business websites", "7 December 2026, 2:30 PM" ])
+            .to eq([ "New", "Sam Staff", "Website", "Harbour & Co.", "Business websites", "7 December 2026, 2:30 PM" ])
           expect(rows.first.at("time")["datetime"]).to eq("2026-12-07T14:30:00+13:00")
-          expect(rows.last.css("td").map { it.text.squish }.first(3)).to eq([ "Qualified", "Referral", "Not given" ])
+          expect(rows.last.css("td").map { it.text.squish }.first(4)).to eq([ "Qualified", "Unassigned", "Referral", "Not given" ])
           expect(summary).to eq("Showing 1–2 of 2 leads")
           expect(pages).to be_nil
           expect(html.at("main a:contains('Clear filters')")).to be_nil
@@ -134,6 +135,68 @@ RSpec.describe "Admin leads", type: :request do
           end
         end
 
+        it "filters by assignee, with Unassigned and the people leads can be assigned to" do
+          deactivated = create(:user, :staff, name: "Dee Gone")
+          create(:lead, contact_name: "Sam's Lead", assigned_to: world.staff_sam, stage: "won")
+          create(:lead, contact_name: "Sam's Other", assigned_to: world.staff_sam)
+          create(:lead, contact_name: "Dee's Lead", assigned_to: deactivated)
+          create(:lead, contact_name: "Nobody's Lead")
+          deactivated.update!(deactivated_at: Time.current)
+
+          get admin_leads_path
+          options = html.css("main select#assignee option").map { [ it.text, it["value"] ] }
+          expect(html.at("label[for='assignee']").text.squish).to eq("Assigned to")
+          expect(options).to eq([ [ "Anyone", "" ], [ "Unassigned", "none" ], *User.assignable.pluck(:name, :id) ])
+          expect(options.map(&:first)).to include("Sam Staff")
+          expect(options.map(&:first)).not_to include("Dee Gone")
+          expect(html.css("main select#assignee option[selected]")).to be_empty
+
+          get admin_leads_path(assignee: world.staff_sam.id)
+          expect(names).to eq([ "Sam's Other", "Sam's Lead" ])
+          expect(html.at("main select#assignee option[selected]").text).to eq("Sam Staff")
+          expect(html.at("main a:contains('Clear filters')")["href"]).to eq(admin_leads_path)
+
+          get admin_leads_path(assignee: "none")
+          expect(names).to eq([ "Nobody's Lead" ])
+          expect(html.at("main select#assignee option[selected]").text).to eq("Unassigned")
+
+          get admin_leads_path(assignee: world.staff_sam.id, stage: "won")
+          expect(names).to eq([ "Sam's Lead" ])
+        end
+
+        it "ignores an assignee that isn't in the list" do
+          deactivated = create(:user, :staff, :deactivated)
+          create(:lead, assigned_to: world.staff_sam)
+          create(:lead)
+
+          [ deactivated.id, world.acme_owner.id, SecureRandom.uuid, "not-an-id", "NONE", "", [ "none" ] ].each do |assignee|
+            get admin_leads_path(assignee: assignee)
+
+            expect(response).to have_http_status(:ok)
+            expect(rows.size).to eq(2), assignee.inspect
+            expect(html.at("main a:contains('Clear filters')")).to be_nil
+          end
+        end
+
+        it "runs the same number of queries however many people the leads are assigned to" do
+          # Not the signed-in user: their row is already in the query cache, which would hide the preload.
+          create(:lead, assigned_to: create(:user, :staff))
+          count_queries = lambda do
+            queries = 0
+            counter = ->(*, payload) { queries += 1 unless payload[:name].in?(%w[ SCHEMA TRANSACTION ]) || payload[:cached] }
+            ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { get admin_leads_path }
+            queries
+          end
+
+          baseline = count_queries.call
+          create(:lead, assigned_to: create(:user, :staff))
+          create(:lead, assigned_to: create(:user, :staff))
+          create(:lead)
+
+          expect(count_queries.call).to eq(baseline)
+          expect(rows.size).to eq(4)
+        end
+
         context "with more than one page" do
           before do
             26.times { |n| create(:lead, contact_name: format("Lead %02d", n + 1), created_at: (26 - n).minutes.ago, stage: "won") }
@@ -168,6 +231,20 @@ RSpec.describe "Admin leads", type: :request do
             get admin_leads_path(stage: "won", q: "Lead", page: "999")
 
             expect(response).to redirect_to(admin_leads_path(q: "Lead", stage: "won", page: 2))
+          end
+
+          it "keeps the assignee through the pages and the past-the-end redirect" do
+            Lead.where(stage: "won").update_all(assigned_to_id: world.staff_sam.id)
+
+            get admin_leads_path(assignee: world.staff_sam.id)
+            expect(summary).to eq("Showing 1–25 of 26 leads")
+            expect(Rack::Utils.parse_query(URI(page_link("Next")["href"]).query)).to eq("assignee" => world.staff_sam.id, "page" => "2")
+
+            get admin_leads_path(assignee: world.staff_sam.id, page: 9)
+            expect(response).to redirect_to(admin_leads_path(assignee: world.staff_sam.id, page: 2))
+
+            get admin_leads_path(assignee: "none")
+            expect(names).to eq([ "Not won" ])
           end
 
           it "treats a malformed page as page 1" do
@@ -263,6 +340,20 @@ RSpec.describe "Admin leads", type: :request do
         expect(html.at("main a:contains('Clear filters')")["href"]).to eq(admin_leads_path(status: "archived"))
       end
 
+      it "filters the archived list by assignee, keeping both through Clear filters" do
+        archive(create(:lead, contact_name: "Sam's Archived", assigned_to: world.staff_sam))
+        archive(create(:lead, contact_name: "Nobody's Archived"))
+        create(:lead, contact_name: "Sam's Current", assigned_to: world.staff_sam)
+
+        get admin_leads_path(status: "archived", assignee: world.staff_sam.id)
+        expect(names).to eq([ "Sam's Archived" ])
+        expect(rows.first.css("td")[1].text.squish).to eq("Sam Staff")
+        expect(html.at("main a:contains('Clear filters')")["href"]).to eq(admin_leads_path(status: "archived"))
+
+        get admin_leads_path(status: "archived", assignee: "none")
+        expect(names).to eq([ "Nobody's Archived" ])
+      end
+
       it "keeps the archived list through the pages and the past-the-end redirect" do
         26.times { |n| archive(create(:lead, contact_name: "Archived #{n}", created_at: n.minutes.ago)) }
 
@@ -298,12 +389,39 @@ RSpec.describe "Admin leads", type: :request do
       end
     end
 
-    it "keeps Leads out of the sidebar for staff who cannot manage leads" do
+    it "shows staff who cannot manage leads only their assigned leads, current and archived" do
+      create(:lead, contact_name: "Sam's Lead", assigned_to: world.staff_sam)
+      create(:lead, contact_name: "Sam's Archived", assigned_to: world.staff_sam, archived_at: 1.day.ago)
+      create(:lead, contact_name: "Alex's Lead", assigned_to: world.staff_alex)
+      create(:lead, contact_name: "Nobody's Lead")
       sign_in_as(world.staff_sam)
 
-      get admin_root_path
+      get admin_leads_path
+      expect(response).to have_http_status(:ok)
+      expect(names).to eq([ "Sam's Lead" ])
+      expect(html.at("main h1 + p").text.squish).to eq("The current leads assigned to you, newest first.")
+      expect(rows.first.css("td")[1].text.squish).to eq("Sam Staff")
+      expect(sidebar_labels).to include("Leads")
+      expect(html.css("main select#assignee, label[for='assignee']")).to be_empty
 
-      expect(sidebar_labels).not_to include("Leads")
+      [ "none", world.staff_alex.id ].each do |assignee|
+        get admin_leads_path(assignee: assignee)
+        expect(names).to eq([ "Sam's Lead" ])
+        expect(html.at("main a:contains('Clear filters')")).to be_nil
+      end
+
+      get admin_leads_path(status: "archived")
+      expect(names).to eq([ "Sam's Archived" ])
+    end
+
+    it "tells staff who cannot manage leads when none is assigned to them" do
+      create(:lead)
+      sign_in_as(world.staff_sam)
+
+      get admin_leads_path
+
+      expect(html.at("main h2").text).to eq("No leads assigned to you")
+      expect(html.at("main").text).to include("Leads appear here when someone assigns them to you.")
     end
   end
 
@@ -325,7 +443,7 @@ RSpec.describe "Admin leads", type: :request do
           expect(html.at("main h1").text).to eq("Jordan Lee")
           expect(html.css("main nav[aria-label] a").map(&:text)).to include("Leads")
           expect(html.at("main .badge").text).to eq("New")
-          expect(html.at("main").text.squish).to include("Stage: New", "Source: Website", "Received 7 December 2026, 2:30 PM")
+          expect(html.at("main").text.squish).to include("Stage: New Unassigned Source: Website", "Received 7 December 2026, 2:30 PM")
           expect(html.at("main time")["datetime"]).to eq("2026-12-07T14:30:00+13:00")
           expect(fields.transform_values { it.text.squish }).to eq(
             "Email" => "jordan@example.test", "Company" => "Harbour & Co.", "Country" => "United Kingdom",
@@ -426,6 +544,7 @@ RSpec.describe "Admin leads", type: :request do
 
           expect(html.css("main ol[aria-label='Activity']")).to be_empty
           expect(html.at("main h3").text).to eq("No activity yet")
+          expect(html.at("main h3").parent.text.squish).to include("Notes, stage changes and assignments appear here, newest first.")
         end
 
         it "offers no note form to someone who cannot add notes" do
@@ -458,6 +577,62 @@ RSpec.describe "Admin leads", type: :request do
           expect(html.at("main").text).not_to include("Restore", "Lost reason")
         end
 
+        it "offers an assignment form for a current lead, with its assignee chosen" do
+          lead = create(:lead, assigned_to: world.staff_sam)
+          deactivated = create(:user, :staff, :deactivated)
+          [ world.admin, world.staff_leads ]
+
+          get admin_lead_path(lead)
+
+          expect(html.at("main").text.squish).to include("Stage: New Assigned to Sam Staff Source: Website")
+          form = html.at("main form[action='#{admin_lead_assignment_path(lead)}']")
+          expect(form.at("input[name='_method']")["value"]).to eq("patch")
+          expect(html.at("label[for='lead_assigned_to_id']").text.squish).to eq("Assigned to")
+          options = form.css("select#lead_assigned_to_id option").map { [ it.text, it["value"] ] }
+          expect(options).to eq([ [ "Unassigned", "" ], *User.assignable.pluck(:name, :id) ])
+          expect(options.map(&:first)).to include("Avery Admin", "Lee Leads", "Sam Staff")
+          expect(options.map(&:last)).not_to include(deactivated.id, world.acme_owner.id)
+          expect(form.at("select#lead_assigned_to_id option[selected]").text).to eq("Sam Staff")
+          expect(form.at("button[type=submit]").text.squish).to eq("Assign")
+        end
+
+        it "keeps an assignee deactivated since in the list, chosen and marked no longer active" do
+          gone = create(:user, :staff, name: "Dee Gone")
+          lead = create(:lead, assigned_to: gone)
+          gone.update!(deactivated_at: Time.current)
+          [ world.admin, world.staff_leads ]
+
+          get admin_lead_path(lead)
+
+          expect(html.at("main").text.squish).to include("Assigned to Dee Gone")
+          options = html.css("main select#lead_assigned_to_id option").map { [ it.text, it["value"] ] }
+          expect(options).to eq([ [ "Unassigned", "" ], [ "Dee Gone (no longer active)", gone.id ], *User.assignable.pluck(:name, :id) ])
+          expect(html.at("main select#lead_assigned_to_id option[selected]").text).to eq("Dee Gone (no longer active)")
+        end
+
+        it "chooses Unassigned for an unassigned lead" do
+          get admin_lead_path(create(:lead))
+
+          expect(html.at("main select#lead_assigned_to_id option").text).to eq("Unassigned")
+          expect(html.css("main select#lead_assigned_to_id option[selected]")).to be_empty
+        end
+
+        it "shows assignments on the timeline" do
+          lead = create(:lead)
+          travel_to(Time.zone.local(2026, 12, 9, 9, 0)) { lead.assign(world.staff_sam, by: world.staff_leads) }
+          travel_to(Time.zone.local(2026, 12, 9, 10, 0)) { lead.assign(world.staff_alex, by: world.admin) }
+          travel_to(Time.zone.local(2026, 12, 9, 11, 0)) { lead.assign(nil, by: world.admin) }
+
+          get admin_lead_path(lead)
+
+          expect(html.css("main ol[aria-label='Activity'] > li").map { it.text.squish }).to eq([
+            "Unassigned from Alex Staff Avery Admin 9 December 2026, 11:00 AM",
+            "Reassigned from Sam Staff to Alex Staff Avery Admin 9 December 2026, 10:00 AM",
+            "Assigned to Sam Staff Lee Leads 9 December 2026, 9:00 AM"
+          ])
+          expect(html.at("main").text.squish).to include("Stage: New Unassigned Source: Website")
+        end
+
         it "shows a lost lead's reason" do
           lead = create(:lead, :lost, lost_reason: "<b>Chose</b> another agency")
 
@@ -475,6 +650,7 @@ RSpec.describe "Admin leads", type: :request do
 
           expect(html.at("main").text.squish).to include("Archived Archived 9 December 2026, 10:05 AM")
           expect(html.at("main form[action='#{admin_lead_stage_path(lead)}']")).to be_nil
+          expect(html.at("main form[action='#{admin_lead_assignment_path(lead)}'], main select")).to be_nil
           restore = html.at("main form[action='#{admin_lead_archive_path(lead)}']")
           expect(restore.at("button").text.squish).to eq("Restore")
           expect(restore.at("input[name='_method']")["value"]).to eq("delete")
@@ -515,17 +691,22 @@ RSpec.describe "Admin leads", type: :request do
 
   describe "refusals" do
     %i[ staff_alex staff_sam staff_finance staff_content ].each do |person|
-      it "refuses #{person} the list and every lead with 403, even one that does not exist" do
-        sign_in_as(world.public_send(person))
+      it "lets #{person} open only a lead assigned to them, and answers 404 for any other" do
+        user = world.public_send(person)
+        sign_in_as(user)
 
-        get admin_leads_path
-        expect(response).to have_http_status(:forbidden)
+        lead = create(:lead, assigned_to: user)
+        get admin_lead_path(lead)
+        expect(response).to have_http_status(:ok)
+        expect(html.at("main").text.squish).to include("Assigned to #{user.name}")
+        expect(html.at("main form[action='#{admin_lead_stage_path(lead)}']")).to be_present
+        expect(html.css("main form[action='#{admin_lead_assignment_path(lead)}'], main select#lead_assigned_to_id")).to be_empty
 
         get admin_lead_path(create(:lead))
-        expect(response).to have_http_status(:forbidden)
+        expect(response).to have_http_status(:not_found)
 
         get admin_lead_path(SecureRandom.uuid)
-        expect(response).to have_http_status(:forbidden)
+        expect(response).to have_http_status(:not_found)
       end
     end
 
