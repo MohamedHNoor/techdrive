@@ -543,8 +543,8 @@ RSpec.describe "Admin leads", type: :request do
           get admin_lead_path(create(:lead))
 
           expect(html.css("main ol[aria-label='Activity']")).to be_empty
-          expect(html.at("main h3").text).to eq("No activity yet")
-          expect(html.at("main h3").parent.text.squish).to include("Notes, stage changes and assignments appear here, newest first.")
+          expect(html.at("section[aria-labelledby=activity] h3").text).to eq("No activity yet")
+          expect(html.at("section[aria-labelledby=activity] h3").parent.text.squish).to include("Notes, stage changes and assignments appear here, newest first.")
         end
 
         it "offers no note form to someone who cannot add notes" do

@@ -94,6 +94,8 @@
     <% end %>
   <% end %>
 
+  <%= render "admin/leads/follow_ups" %>
+
   <%# Internal notes, stage changes, archiving and assignment and, in a later feature, proposals, newest first. %>
   <section class="grid gap-4" aria-labelledby="activity">
     <%= tag.h2 "Activity", id: "activity", tabindex: "-1", class: "scroll-mt-24 font-heading text-xl font-semibold focus:outline-none",

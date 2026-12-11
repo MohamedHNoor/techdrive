@@ -2,7 +2,8 @@
 # from /contact. Feature 18 lists, searches and annotates every lead. Feature
 # 19a moves leads through the pipeline, asks a reason for Lost and archives
 # them; each of those goes on the activity timeline. Feature 19b assigns a lead
-# to one staff member, which goes on the timeline too.
+# to one staff member, which goes on the timeline too. Feature 20 adds
+# follow-ups.
 #
 # The enums are prefixed: an unprefixed `stage` would define a `Lead.new`
 # scope, and an unprefixed `source` would redefine the `email?` attribute query.
@@ -22,6 +23,7 @@ class Lead < ApplicationRecord
   belongs_to :service, optional: true
   belongs_to :assigned_to, class_name: "User", optional: true
   has_many :lead_activities
+  has_many :follow_ups
 
   enum :stage, STAGES.index_by(&:itself), prefix: true, validate: true
   enum :source, SOURCES.index_by(&:itself), prefix: true, validate: true
@@ -93,6 +95,12 @@ class Lead < ApplicationRecord
   def activity_timeline = lead_activities.includes(:actor).newest_first
   def country_name = Country.name_for(country)
   def archived? = archived_at.present?
+
+  # Who can be given a follow-up on this lead (feature 20): exactly the people
+  # who can open it, that is, the active lead managers and the lead's assignee.
+  def follow_up_assignees
+    User.assignable.where("staff_memberships.role = 'admin' OR staff_memberships.can_manage_leads OR users.id = ?", assigned_to_id)
+  end
 
   # Moves the lead to another stage and records the move on the timeline, both
   # under a row lock, so two people moving the same lead write one entry each.

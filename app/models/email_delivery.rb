@@ -5,7 +5,8 @@ class EmailDelivery < ApplicationRecord
   STATUSES = %w[ queued sent delivered bounced complained failed ].freeze
   ERROR_MESSAGE_LIMIT = 1_000
   NAMES = { "EnquiryMailer#acknowledgement" => "Enquiry acknowledgement",
-            "EnquiryMailer#new_lead_notification" => "New enquiry notification" }.freeze
+            "EnquiryMailer#new_lead_notification" => "New enquiry notification",
+            "CrmMailer#follow_up_reminder" => "Follow-up reminder" }.freeze
 
   belongs_to :record, polymorphic: true, optional: true
 

@@ -1,0 +1,80 @@
+<%# Follow-ups (feature 20): open ones soonest first, then done ones, most recently done first. Notes and
+    names are escaped plain text. An archived lead shows its follow-ups but takes no changes until it is
+    restored. Everything here was loaded by Admin::LeadPage, so the view runs no queries. %>
+<section class="grid gap-4" aria-labelledby="follow-ups">
+  <%= tag.h2 "Follow-ups", id: "follow-ups", tabindex: "-1", class: "scroll-mt-24 font-heading text-xl font-semibold focus:outline-none",
+                           data: ({ controller: "scroll-into-view" } if flash[:scroll_to] == "follow-ups") %>
+
+  <% if policy([ :admin, FollowUp ]).create? && !@lead.archived? %>
+    <%= render "components/card" do %>
+      <%= form_with model: @follow_up, url: admin_lead_follow_ups_path(@lead), class: "grid gap-4" do |form| %>
+        <%= form.error_summary %>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <%= form.datetime_field :due_at, hint: "New Zealand time.", required: true, include_seconds: false,
+                                                min: "0001-01-01T00:00", max: "9999-12-31T23:59" %>
+          <% if @follow_up_assignees %>
+            <%= form.select :assigned_to_id, @follow_up_assignees %>
+          <% end %>
+        </div>
+        <%= form.text_field :note, hint: "Optional. What to follow up on.", maxlength: FollowUp::NOTE_LENGTH %>
+        <div>
+          <%= render "components/button", label: "Add follow-up", type: "submit" %>
+        </div>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <% if @pending_follow_ups.any? || @done_follow_ups.any? %>
+    <%= render "components/card" do %>
+      <% if @pending_follow_ups.any? %>
+        <h3 class="font-heading text-lg font-semibold">Open</h3>
+        <ol aria-label="Open follow-ups" class="grid divide-y divide-base-content/10">
+          <% @pending_follow_ups.each do |follow_up| %>
+            <li class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                  <time class="font-semibold" datetime="<%= follow_up.due_at.iso8601 %>"><%= l(follow_up.due_at, format: :long) %></time>
+                  <% if follow_up.overdue? %>
+                    <%= render "components/badge", label: "Overdue", variant: "warning" %>
+                  <% end %>
+                  <span class="text-base-content/70">For <%= follow_up.assigned_to.name %></span>
+                </div>
+                <% if follow_up.note %>
+                  <p class="mt-1 break-words"><%= follow_up.note %></p>
+                <% end %>
+              </div>
+              <% if policy([ :admin, FollowUp ]).complete? && !@lead.archived? %>
+                <%= button_to admin_lead_follow_up_completion_path(@lead, follow_up), class: "btn btn-outline btn-sm" do %>
+                  Mark done<span class="sr-only">: <%= follow_up.note || "due #{l(follow_up.due_at, format: :long)}" %></span>
+                <% end %>
+              <% end %>
+            </li>
+          <% end %>
+        </ol>
+      <% end %>
+
+      <% if @done_follow_ups.any? %>
+        <h3 class="<%= token_list("font-heading text-lg font-semibold", "mt-4" => @pending_follow_ups.any?) %>">Done</h3>
+        <ol aria-label="Done follow-ups" class="grid divide-y divide-base-content/10">
+          <% @done_follow_ups.each do |follow_up| %>
+            <li class="py-3 first:pt-0 last:pb-0">
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                <span>Due <time datetime="<%= follow_up.due_at.iso8601 %>"><%= l(follow_up.due_at, format: :long) %></time></span>
+                <span class="text-base-content/70">
+                  Done by <%= follow_up.completed_by.name %>,
+                  <time datetime="<%= follow_up.completed_at.iso8601 %>"><%= l(follow_up.completed_at, format: :long) %></time>
+                </span>
+              </div>
+              <% if follow_up.note %>
+                <p class="mt-1 break-words text-base-content/70"><%= follow_up.note %></p>
+              <% end %>
+            </li>
+          <% end %>
+        </ol>
+      <% end %>
+    <% end %>
+  <% else %>
+    <%= render "components/empty_state", icon: "check", title: "No follow-ups yet", heading_tag: :h3,
+               message: "Follow-ups for this lead appear here. Each one's assignee gets an email when it's due." %>
+  <% end %>
+</section>

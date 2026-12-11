@@ -408,7 +408,11 @@ Index: `(lead_id, occurred_at)`.
 | completed_by_id | uuid | FK -> users |
 | reminder_sent_at | timestamptz | idempotency for the reminder job |
 
-Index: `(assigned_to_id, completed_at, due_at)`.
+Index: `(assigned_to_id, completed_at, due_at)`; also `lead_id` and
+`completed_by_id`. Check `follow_ups_completion_check`: `completed_at` and
+`completed_by_id` are set together. Feature 20 built it: a follow-up is
+pending until it is done, is never reopened or deleted, and its note is at
+most 300 characters.
 
 ### document_sequences
 | Column | Type | Rules |
@@ -1011,7 +1015,7 @@ Each phase's migrations must run cleanly up and down (`db:migrate`,
 | 11 | P2 | `create_services`, `create_portfolio_projects`, `create_portfolio_images`, `create_portfolio_technologies`, `create_testimonials`, `create_faqs` |
 | 12 | P2 | `create_leads`, `create_email_deliveries` |
 | 13 | P3 | `complete_client_organizations`, `complete_organization_memberships` |
-| 14 | P3 | `extend_leads_for_crm`, `create_lead_activities`, `create_follow_ups`; feature 19a added `add_pipeline_fields_to_leads` (`lost_reason`, `archived_at` and the lost-reason check) |
+| 14 | P3 | `extend_leads_for_crm`, `create_lead_activities`, `create_follow_ups`; feature 19a added `add_pipeline_fields_to_leads` (`lost_reason`, `archived_at` and the lost-reason check); feature 20 added `create_follow_ups` (with the completion check) |
 | 15 | P3 | `create_document_sequences` |
 | 16 | P3 | `create_proposals`, `create_proposal_items`, `create_proposal_milestones`, `create_proposal_acceptances` |
 | 17 | P3 | `create_notifications`; feature 19b added it with `add_assigned_to_to_leads` (`leads.assigned_to_id` and its `(assigned_to_id, stage)` index) |

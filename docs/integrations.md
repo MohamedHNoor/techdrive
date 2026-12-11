@@ -240,7 +240,7 @@ All 13 PRD templates (PRD §14.1) with HTML and text parts:
 | `InvitationMailer` | `staff_invitation`, `client_invitation` | P1 (staff), P3 (client) |
 | `EnquiryMailer` | `acknowledgement`, `new_lead_notification` | P2 |
 | `ProposalMailer` | `issued`, `accepted` (to staff) | P3 |
-| `CrmMailer` | `follow_up_reminder` | P3 |
+| `CrmMailer` | `follow_up_reminder` (to the follow-up's assignee, feature 20) | P3 |
 | `ProjectMailer` | `update`, `new_message`, `milestone_approval_request`, `change_request_update` | P5 |
 | `BillingMailer` | `invoice_issued`, `payment_reminder`, `payment_receipt`, `payment_failed` | P6 |
 
@@ -322,7 +322,7 @@ processing is never stuck behind email.
 
 | Job | Schedule (NZ time) | Phase |
 |---|---|---|
-| `FollowUpReminderJob` | hourly | P3 |
+| `FollowUpReminderJob` | hourly, `low` queue (feature 20) | P3 |
 | `ProposalExpiryJob` | daily 00:15 | P3 |
 | `InvoiceOverdueJob` | daily 00:30 | P6 |
 | `PaymentReminderJob` | daily 09:00 | P6 |
@@ -342,6 +342,13 @@ processing is never stuck behind email.
 - Jobs enqueued inside transactions use `after_commit` hooks (or Rails 8
   `enqueue_after_transaction_commit`) so they never run before data is
   committed.
+- `FollowUpReminderJob` (feature 20) sends one email per follow-up, at the
+  first run at or after its due time. It claims each follow-up by setting
+  `reminder_sent_at` under a row lock, after re-checking that the follow-up is
+  still pending, due and on a current lead, and that its assignee can still
+  open the lead. The email is queued only after the claim commits, so a crash
+  in between loses that reminder rather than sending it twice. A skipped
+  follow-up stays unclaimed and is checked again on the next run.
 
 ## 7. Realtime (Action Cable on Solid Cable)
 

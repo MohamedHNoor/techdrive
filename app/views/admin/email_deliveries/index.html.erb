@@ -4,7 +4,7 @@
 <div class="grid max-w-4xl gap-6">
   <div>
     <h1 class="font-heading text-3xl font-semibold">Email log</h1>
-    <p class="mt-1 text-sm text-base-content/70">Every email about an enquiry, newest first.</p>
+    <p class="mt-1 text-sm text-base-content/70">Emails about enquiries and follow-ups, newest first.</p>
   </div>
 
   <% if @deliveries.any? %>
@@ -55,6 +55,6 @@
     </ul>
   <% else %>
     <%= render "components/empty_state", icon: "doc", title: "No emails yet",
-               message: "Emails about enquiries will appear here once they are queued." %>
+               message: "Emails about enquiries and follow-ups appear here once they are queued." %>
   <% end %>
 </div>

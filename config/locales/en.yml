@@ -38,3 +38,7 @@ en:
         description: "Project description"
       lead_activity:
         body: "Note"
+      follow_up:
+        due_at: "Due"
+        note: "Follow-up note"
+        assigned_to_id: "Assignee"

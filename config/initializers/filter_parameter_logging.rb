@@ -12,8 +12,8 @@ Rails.application.config.filter_parameters += [
   # an email went to.
   :contact_name, :description, :recipient,
   # The lead list's search, usually a lead's name, email or company, the text
-  # of a note on a lead (feature 18) and why a lead was lost (19a). Exact
-  # matches, so names that merely contain "q", "body" or "reason" are still
-  # logged.
-  /\Aq\z/, "lead_activity.body", "lead.lost_reason"
+  # of a note on a lead (feature 18), why a lead was lost (19a) and a
+  # follow-up's note (20). Exact matches, so names that merely contain "q",
+  # "body", "reason" or "note" are still logged.
+  /\Aq\z/, "lead_activity.body", "lead.lost_reason", "follow_up.note"
 ]

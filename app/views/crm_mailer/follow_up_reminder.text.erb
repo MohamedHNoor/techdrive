@@ -1,0 +1,7 @@
+Your follow-up with <%= @lead.contact_name %><%= " (#{@lead.company_name})" if @lead.company_name %> was due <%= l(@follow_up.due_at, format: :long) %>.
+<% if @follow_up.note %>
+
+Note: <%= @follow_up.note %>
+<% end %>
+
+Open the lead: <%= admin_lead_url(@lead, anchor: "follow-ups") %>

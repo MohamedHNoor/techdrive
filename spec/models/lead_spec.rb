@@ -270,6 +270,32 @@ RSpec.describe Lead do
     end
   end
 
+  describe "follow-up assignees" do
+    let(:lead) { create(:lead) }
+
+    it "are the active lead managers, by name, while the lead is unassigned" do
+      create(:user, :admin, :deactivated)
+      inactive_manager = world.staff_leads.tap { it.staff_membership.update!(deactivated_at: Time.current) }
+
+      expect(lead.follow_up_assignees).to eq([ world.admin ])
+      expect(lead.follow_up_assignees).not_to include(inactive_manager)
+    end
+
+    it "add the lead's assignee, but no other staff member" do
+      lead.assign(world.staff_sam, by: world.admin)
+
+      expect(lead.follow_up_assignees).to eq([ world.admin, world.staff_leads, world.staff_sam ])
+      expect(lead.follow_up_assignees).not_to include(world.staff_alex)
+    end
+
+    it "drop the lead's assignee once they are deactivated" do
+      lead.assign(world.staff_sam, by: world.admin)
+      world.staff_sam.deactivate!(by: world.admin)
+
+      expect(lead.follow_up_assignees).to eq([ world.admin, world.staff_leads ])
+    end
+  end
+
   describe "archiving" do
     let(:lead) { create(:lead) }
     let(:actor) { world.admin }

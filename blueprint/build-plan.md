@@ -50,7 +50,7 @@ is. Their numbers are not reused.
 - [x] 19. **Pipeline, assignment and notifications** - Kanban with keyboard alternative, stage history, lost and archive, assignment, live in-app notifications [P3-06, P3-07]
   - [x] 19a. **Pipeline, stage history, lost and archive** - pipeline columns on leads, Kanban at `/admin/leads/pipeline` with drag and drop and a keyboard stage select, every stage change on the activity timeline, mark lost with a reason, archive and restore, kanban components and `kanban` Stimulus controller [P3-06]
   - [x] 19b. **Assignment and live notifications** - `assigned_to_id`, assign a lead with a timeline entry, staff see and work on leads assigned to them, assignee filter, `notifications` table, `Notifications::Notifier`, live bell with unread count over Turbo Streams, notifications page, `enquiry.received` and `lead.assigned` events [P3-07]
-- [ ] 20. **Follow-ups and reminders** - follow-ups per lead, my follow-ups, reminder emails [P3-08]
+- [x] 20. **Follow-ups and reminders** - follow-ups per lead, my follow-ups, reminder emails [P3-08]
 - [ ] 21. **Proposal builder and PDFs** - document numbering, proposals with items, milestone schedules, tax, totals, PDF, amount component and `money` helper (confirm OD-05) [P3-01 part, P3-09 to P3-11]
 - [ ] 22. **Proposal issue and acceptance** - numbered issue with snapshot and email, signed-link accept or reject, expiry, revisions [P3-12 to P3-14]
 - [ ] 23. **Lead conversion and dashboard v1** - convert a won lead into organisation and contact once only, admin dashboard first version [P3-15, P3-16]

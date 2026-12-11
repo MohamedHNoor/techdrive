@@ -4,6 +4,7 @@
 # Managers can also filter it by assignee (19b).
 class Admin::LeadsController < Admin::BaseController
   include Pagy::Method
+  include Admin::LeadPage
 
   PER_PAGE = 25
   SEARCH_LENGTH = 100
@@ -30,9 +31,7 @@ class Admin::LeadsController < Admin::BaseController
   end
 
   def show
-    @lead = policy_scope([ :admin, Lead ]).find(params[:id])
-    @activities = @lead.activity_timeline.load
-    @note = LeadActivity.new(kind: "note")
+    prepare_lead_page(policy_scope([ :admin, Lead ]).find(params[:id]))
   end
 
   private

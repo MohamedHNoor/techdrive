@@ -3,7 +3,7 @@
 # aria-describedby. Builder-only options (label:, hint:, toggle:, revealable:)
 # never reach the Rails helpers.
 class TechDriveFormBuilder < ActionView::Helpers::FormBuilder
-  TEXT_FIELDS = %i[ text_field email_field telephone_field url_field number_field date_field ].freeze
+  TEXT_FIELDS = %i[ text_field email_field telephone_field url_field number_field date_field datetime_field ].freeze
 
   TEXT_FIELDS.each do |helper|
     define_method(helper) do |attribute, options = {}|

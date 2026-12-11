@@ -1,0 +1,11 @@
+<%# The lead's details and the note are escaped text. %>
+<p>
+  Your follow-up with <strong><%= @lead.contact_name %></strong><%= " (#{@lead.company_name})" if @lead.company_name %>
+  was due <%= l(@follow_up.due_at, format: :long) %>.
+</p>
+
+<% if @follow_up.note %>
+  <p style="margin: 0 0 24px;"><strong>Note:</strong> <%= @follow_up.note %></p>
+<% end %>
+
+<p><%= link_to "Open the lead", admin_lead_url(@lead, anchor: "follow-ups") %></p>

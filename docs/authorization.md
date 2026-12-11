@@ -95,7 +95,9 @@ contact, `Ap` = approver. Blank means no access.
 | Email log (`Admin::EmailDeliveryPolicy`, `/admin/email-deliveries`) | read | |
 | Audit log, webhook log, jobs | read | |
 | Leads: list/show (`Admin::LeadPolicy`, `/admin/enquiries` from 16a, `/admin/leads` from 18, the pipeline `/admin/leads/pipeline` and the archived list `/admin/leads?status=archived` from 19a) | all | assigned to them; all with `can_manage_leads` (19b) |
-| Leads: edit, stage change, notes, follow-ups (notes: `Admin::LeadActivityPolicy`, `/admin/leads/:id/activities`, 18; stage change, Mark as lost, archive and restore: `Admin::LeadPolicy#update?`, `/admin/leads/:id/stage`, `/loss`, `/archive`, 19a) | all | assigned to them; all with `can_manage_leads` (19b) |
+| Leads: edit, stage change, notes, follow-ups (notes: `Admin::LeadActivityPolicy`, `/admin/leads/:id/activities`, 18; stage change, Mark as lost, archive and restore: `Admin::LeadPolicy#update?`, `/admin/leads/:id/stage`, `/loss`, `/archive`, 19a; follow-ups: `Admin::FollowUpPolicy`, `/admin/leads/:id/follow-ups` and `/admin/leads/:id/follow-ups/:id/completion`, 20) | all | assigned to them; all with `can_manage_leads` (19b) |
+| Follow-ups: choose who a follow-up is for (`Admin::FollowUpPolicy#choose_assignee?`, 20) | yes | `can_manage_leads`; others' follow-ups are their own |
+| My follow-ups (`Admin::FollowUpPolicy`, `/admin/follow-ups`, 20) | own | own |
 | Leads: assign (`Admin::LeadPolicy#assign?`, `/admin/leads/:id/assignment`, 19b) | yes | `can_manage_leads` |
 | Lead conversion | yes | `can_manage_leads` |
 | Proposals: create, edit draft, issue | yes | `can_manage_leads` |
@@ -216,6 +218,20 @@ bell's Turbo stream is signed for `[user, :notifications]` and rendered only in
 the admin shell for the signed-in user. A notification whose lead the user can
 no longer open stays in their list, and its link answers 404. Recipients are
 worked out when the job runs (rule 6 in §5).
+
+Feature 20 added follow-ups. `Admin::FollowUpPolicy#create?` and `#complete?`
+admit every active staff member, and both controllers authorize before finding
+the lead through `Admin::LeadPolicy::Scope` and the follow-up through the lead,
+so a lead outside the scope, or another lead's follow-up, is a 404. A
+follow-up can be for anyone who can open its lead (`Lead#follow_up_assignees`:
+active lead managers and the lead's assignee). Only `choose_assignee?`
+(`can_manage_leads`) picks from that list; everyone else's follow-ups go to
+themselves, whatever the form sends. Anyone who can open the lead can mark a
+follow-up done, and the follow-up records who did. An archived lead takes no
+new follow-ups and no completions until it is restored. The `/admin/follow-ups`
+scope is the user's own follow-ups on leads they can still open, so losing a
+lead hides its follow-ups. `FollowUpReminderJob` applies the same check when it
+runs (rule 6 in §5): an assignee who can no longer open the lead gets no email.
 
 Feature 10 placed the CMS and settings policies under `admin/`
 (`Admin::ContentPolicy`, `Admin::SettingsPolicy`) with the other internal

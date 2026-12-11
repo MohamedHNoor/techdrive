@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_215736) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_223011) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -130,6 +130,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_215736) do
     t.datetime "updated_at", null: false
     t.index ["status", "position"], name: "index_faqs_on_status_and_position"
     t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'published'::character varying]::text[])", name: "faqs_status_check"
+  end
+
+  create_table "follow_ups", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "lead_id", null: false
+    t.uuid "assigned_to_id", null: false
+    t.datetime "due_at", null: false
+    t.string "note"
+    t.datetime "completed_at"
+    t.uuid "completed_by_id"
+    t.datetime "reminder_sent_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["assigned_to_id", "completed_at", "due_at"], name: "index_follow_ups_on_assigned_to_id_and_completed_at_and_due_at"
+    t.index ["completed_by_id"], name: "index_follow_ups_on_completed_by_id"
+    t.index ["lead_id"], name: "index_follow_ups_on_lead_id"
+    t.check_constraint "(completed_at IS NULL) = (completed_by_id IS NULL)", name: "follow_ups_completion_check"
   end
 
   create_table "lead_activities", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -356,6 +372,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_215736) do
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "audit_logs", "client_organizations"
   add_foreign_key "audit_logs", "users", column: "actor_id"
+  add_foreign_key "follow_ups", "leads"
+  add_foreign_key "follow_ups", "users", column: "assigned_to_id"
+  add_foreign_key "follow_ups", "users", column: "completed_by_id"
   add_foreign_key "lead_activities", "leads"
   add_foreign_key "lead_activities", "users", column: "actor_id"
   add_foreign_key "leads", "services", on_delete: :nullify

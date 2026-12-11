@@ -26,6 +26,7 @@ RSpec.describe "Admin email log", type: :request do
       get admin_email_deliveries_path
 
       expect(response).to have_http_status(:ok)
+      expect(html.at("main h1 + p").text).to eq("Emails about enquiries and follow-ups, newest first.")
       expect(cards.map { it.at("h2").text }).to eq([ "Enquiry acknowledgement", "New enquiry notification", "ProposalMailer#issued" ])
 
       sent, failed, other = cards.to_a
@@ -44,6 +45,17 @@ RSpec.describe "Admin email log", type: :request do
 
       expect(sidebar_labels).to include("Email log")
       expect(html.at("#app-sidebar a[aria-current='page']").text.squish).to eq("Email log")
+    end
+
+    it "names a follow-up reminder, without a link to its follow-up" do
+      follow_up = create(:follow_up, lead: lead)
+      create(:email_delivery, record: follow_up, mailer: "CrmMailer", action: "follow_up_reminder", recipient: "avery@example.test")
+
+      get admin_email_deliveries_path
+
+      expect(cards.sole.at("h2").text).to eq("Follow-up reminder")
+      expect(fields(cards.sole)).to include("To" => "avery@example.test")
+      expect(cards.sole.at("a[href]")).to be_nil
     end
 
     it "shows the last error of an email that is still being retried" do
@@ -70,6 +82,7 @@ RSpec.describe "Admin email log", type: :request do
 
       expect(cards).to be_empty
       expect(html.css("main h2").map(&:text)).to eq([ "No emails yet" ])
+      expect(html.at("main").text.squish).to include("Emails about enquiries and follow-ups appear here once they are queued.")
     end
   end
 
