@@ -27,7 +27,7 @@ class ClientOrganization < ApplicationRecord
   validates :name, presence: true, length: { maximum: 150 }
   validates :country, presence: true
   validates :country, inclusion: { in: Country.codes, message: "must be chosen from the list" }, allow_blank: true
-  validates :default_currency, inclusion: { in: %w[ NZD USD ] }, unless: -> { new_record? && default_currency.blank? }
+  validates :default_currency, inclusion: { in: Currency::CODES }, unless: -> { new_record? && default_currency.blank? }
   validates :billing_email, length: { maximum: 255 }, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_blank: true
   validates :notes, length: { maximum: 5_000 }
   validate :status_matches_archived_at
@@ -41,7 +41,7 @@ class ClientOrganization < ApplicationRecord
   private
     # A-03: New Zealand clients default to NZD, everyone else to USD.
     def default_currency_from_country
-      self.default_currency = country == "NZ" ? "NZD" : "USD" if default_currency.blank?
+      self.default_currency = Currency.default_for(country) if default_currency.blank?
     end
 
     # Refuses a status sent from a form that would archive or restore the record without its date.

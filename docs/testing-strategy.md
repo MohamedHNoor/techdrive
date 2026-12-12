@@ -147,6 +147,13 @@ dependency). Cases: double webhook, webhook plus bank transfer on the same
 invoice, double issue of the same draft, double lead conversion, double
 milestone approval.
 
+The tag lives in `spec/support/concurrency.rb` (feature 21a). A group names
+the tables it touches, for example
+`describe "double issue", concurrency: %w[ document_sequences proposals ]`,
+and those tables are truncated after each example, pass or fail. Keep
+SpecWorld records out of these groups, because nothing rolls them back. The
+first user is `spec/services/documents/number_allocator_spec.rb`.
+
 ## 5. External services in specs
 
 - WebMock blocks every outbound request; specs that need Stripe stub the

@@ -52,6 +52,10 @@ is. Their numbers are not reused.
   - [x] 19b. **Assignment and live notifications** - `assigned_to_id`, assign a lead with a timeline entry, staff see and work on leads assigned to them, assignee filter, `notifications` table, `Notifications::Notifier`, live bell with unread count over Turbo Streams, notifications page, `enquiry.received` and `lead.assigned` events [P3-07]
 - [x] 20. **Follow-ups and reminders** - follow-ups per lead, my follow-ups, reminder emails [P3-08]
 - [ ] 21. **Proposal builder and PDFs** - document numbering, proposals with items, milestone schedules, tax, totals, PDF, amount component and `money` helper (confirm OD-05) [P3-01 part, P3-09 to P3-11]
+  - [x] 21a. **Money, amounts and document numbering** - `money(cents, currency)` helper, `Rounding.half_up`, `Currency.default_for(country)`, amount component, `document_sequences` and `Documents::NumberAllocator` with a concurrency spec [P3-01 part, P3-09]
+  - [ ] 21b. **Proposal drafts and line items** - `proposals` and `proposal_items`, `Admin::ProposalPolicy` (`can_manage_leads`), proposal list, draft a proposal for a lead or a client organisation with every PRD §7 field, line items with the `line-items` Stimulus controller, server-side totals and tax, proposals on the lead page and the organisation Proposals tab [P3-10 part]
+  - [ ] 21c. **Milestone schedules** - `proposal_milestones`, percentage schedules where the last milestone takes the rounding remainder, milestones in the builder and preview [P3-10 part]
+  - [ ] 21d. **Proposal PDF** - Prawn (confirm OD-05), `ProposalPdf` rendered from a snapshot, `GenerateDocumentPdfJob`, authorized PDF download [P3-11]
 - [ ] 22. **Proposal issue and acceptance** - numbered issue with snapshot and email, signed-link accept or reject, expiry, revisions [P3-12 to P3-14]
 - [ ] 23. **Lead conversion and dashboard v1** - convert a won lead into organisation and contact once only, admin dashboard first version [P3-15, P3-16]
 

@@ -421,8 +421,11 @@ most 300 characters.
 | year | integer ! | |
 | last_value | integer ! | default 0 |
 
-Index: U `(document_type, year)`. Incremented with `SELECT ... FOR UPDATE`
-(ADR-014).
+Index: U `(document_type, year)`. Check `document_sequences_document_type_check`
+lists the four types. Only `Documents::NumberAllocator` (feature 21a) writes
+these rows, inside the issuing transaction: it locks the type and year's row
+with `SELECT ... FOR UPDATE` (ADR-014), and on the year's first number it
+creates the row with `INSERT ... ON CONFLICT DO NOTHING` and then locks it.
 
 ### proposals
 | Column | Type | Rules |

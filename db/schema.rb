@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_223011) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_12_003116) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -96,6 +96,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_223011) do
     t.check_constraint "country::text ~ '^[A-Z]{2}$'::text", name: "client_organizations_country_check"
     t.check_constraint "default_currency::text = ANY (ARRAY['NZD'::character varying, 'USD'::character varying]::text[])", name: "client_organizations_default_currency_check"
     t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'inactive'::character varying, 'archived'::character varying]::text[])", name: "client_organizations_status_check"
+  end
+
+  create_table "document_sequences", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "document_type", null: false
+    t.integer "year", null: false
+    t.integer "last_value", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["document_type", "year"], name: "index_document_sequences_on_document_type_and_year", unique: true
+    t.check_constraint "document_type::text = ANY (ARRAY['proposal'::character varying, 'invoice'::character varying, 'receipt'::character varying, 'credit_note'::character varying]::text[])", name: "document_sequences_document_type_check"
   end
 
   create_table "email_deliveries", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|

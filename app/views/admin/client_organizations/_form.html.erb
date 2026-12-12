@@ -14,7 +14,7 @@
                       { aria: { required: true },
                         data: { searchable_select_target: "select", action: "change->searchable-select#sync" } } %>
     </div>
-    <%= form.select :default_currency, %w[ NZD USD ],
+    <%= form.select :default_currency, Currency::CODES,
                     { include_blank: ("Based on country" if organization.new_record?), label: "Default currency",
                       hint: "New Zealand clients default to NZD, everyone else to USD." } %>
   </div>

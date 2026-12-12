@@ -154,6 +154,9 @@ with `SELECT ... FOR UPDATE` inside the issuing transaction. Numbers are
 assigned only at issue time, so drafts never consume numbers and there are no
 gaps from abandoned drafts. Format proposal: `INV-2026-0001`, `RCT-2026-0001`,
 `CN-2026-0001`, `PRO-2026-0001` (format itself is changeable before P6).
+The year is the calendar year of the issue in the app time zone
+(Pacific/Auckland) unless the caller passes one, and the four-digit counter
+widens past 9999 (`PRO-2026-10000`) instead of wrapping (feature 21a).
 
 ### ADR-015 Stripe Checkout, webhook-driven, one session per invoice - Accepted with proposals
 Source: PRD §12. Payments are confirmed only by verified webhooks, stored in
