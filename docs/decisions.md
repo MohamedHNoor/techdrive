@@ -276,6 +276,27 @@ Source: PRD §4.1, OD-12.
   `noindex` and left out of the sitemap. The wording itself remains the
   owner's to supply (OD-12).
 
+### ADR-031 Proposal milestone schedules - Accepted (product owner, 2026-12-13)
+Source: PRD §7, §11.1; feature 21c.
+- **What is split:** a schedule splits the proposal's `total_cents`, tax
+  included, so the instalments add up to the Total the client sees. Later
+  milestone invoices (feature 35) start from these tax-inclusive amounts.
+- **One kind per schedule:** a schedule is split either by percentage or by
+  fixed amount, never a mix. A fixed-amount milestone stores no percentage
+  (`percentage_bps` NULL); the split is not stored separately.
+- **By percentage:** every milestone has 0.01% to 100%, and they must add up to
+  exactly 100%. Each amount is its share rounded half up, except the last
+  milestone in order, which takes the remainder so the amounts add up to the
+  total exactly. A total too small for that (the remainder would be negative)
+  is refused.
+- **By fixed amount:** each amount is above zero, and they must add up to
+  exactly the total, so changing the lines means updating the amounts in the
+  same save.
+- **When:** both sums are checked on every save of a draft, not only at issue.
+- **Billing models:** the builder offers a schedule for fixed price and
+  milestone billing. Saving an Hourly proposal that still has milestones is
+  refused; nothing is deleted or hidden silently.
+
 ### ADR-022 Realtime through Turbo Streams over Solid Cable - Accepted
 Source: PRD §2, §10.2, §16. Action Cable connections authenticate from the
 session cookie. Stream names are signed (`turbo_stream_from`) and only

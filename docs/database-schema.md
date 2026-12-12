@@ -479,8 +479,15 @@ Checks: `lead_id IS NOT NULL OR client_organization_id IS NOT NULL` (A-08);
 | title | string ! | |
 | description | text | |
 | due_on | date | |
-| percentage_bps | integer | check `1..10000`; for example deposit 3000 or 5000 |
-| amount_cents | bigint ! | last milestone takes the rounding remainder; service checks the sum equals the agreed total |
+| percentage_bps | integer | check `1..10000`; for example deposit 3000 or 5000; NULL for a fixed-amount milestone |
+| amount_cents | bigint ! | check `>= 0`; last milestone takes the rounding remainder; the model checks the sum equals the proposal total |
+
+Built in feature 21c (ADR-031). Index `(proposal_id, position)`, not unique.
+A schedule splits the proposal's `total_cents` (tax included) one way: by
+percentage, adding up to exactly 100%, or by fixed amounts, adding up to
+exactly the total. The model checks both on every save and refuses milestones
+on an Hourly proposal; these rules depend on the parent's total, so they are
+not database constraints.
 
 ### proposal_acceptances
 | Column | Type | Rules |

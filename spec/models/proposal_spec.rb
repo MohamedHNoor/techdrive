@@ -203,6 +203,168 @@ RSpec.describe Proposal do
     end
   end
 
+  describe "milestone schedule" do
+    def schedule(milestones, items: [ line("1", "100.00") ], **attributes)
+      proposal = build(:proposal, items: items, milestones: milestones, **attributes)
+      proposal.valid?
+      proposal
+    end
+
+    def amounts(...) = schedule(...).kept_milestones.map(&:amount_cents)
+    def percentages(*texts) = texts.map { { percentage: it } }
+    def fixed(*texts) = texts.map { { amount: it } }
+    def three_lines_with_gst = { items: Array.new(3) { line("1", "100.03") }, tax_rate_percent: "15", tax_label: "GST" }
+
+    it "splits the total, tax included, by percentage, the last milestone taking the remainder" do
+      # 34,509 x 30% = 10,352.7 and x 40% = 13,803.6; the last takes 34,509 - 24,157.
+      expect(amounts(percentages("30", "40", "30"), **three_lines_with_gst)).to eq([ 10_353, 13_804, 10_352 ])
+      expect(amounts(percentages("30", "40", "30"), items: [ line("1", "100.01") ])).to eq([ 3_000, 4_000, 3_001 ])
+      expect(amounts(percentages("50", "50"), items: [ line("1", "100.01") ])).to eq([ 5_001, 5_000 ])
+      expect(amounts(percentages("33.33", "33.33", "33.34"), items: [ line("1", "1.00") ])).to eq([ 33, 33, 34 ])
+      expect(amounts(percentages("100"), items: [])).to eq([ 0 ])
+    end
+
+    it "saves a full percentage schedule whose amounts add up to the total" do
+      proposal = create(:proposal, milestones: percentages("30", "40", "30"), **three_lines_with_gst)
+
+      expect(proposal.proposal_milestones.reload.map { [ it.position, it.percentage_bps, it.amount_cents ] })
+        .to eq([ [ 1, 3_000, 10_353 ], [ 2, 4_000, 13_804 ], [ 3, 3_000, 10_352 ] ])
+      expect(proposal.proposal_milestones.sum(:amount_cents)).to eq(proposal.total_cents)
+      expect(proposal.reload.milestone_split).to eq("percentage")
+    end
+
+    it "refuses percentages that don't add up to 100%, saying what they add up to" do
+      expect(schedule(percentages("30", "40")).errors.full_messages)
+        .to include("Milestone percentages must add up to 100%. They add up to 70%.")
+      expect(schedule(percentages("60", "60")).errors.full_messages)
+        .to include("Milestone percentages must add up to 100%. They add up to 120%.")
+      expect(schedule(percentages("33.33", "33.33", "33.33")).errors.full_messages)
+        .to include("Milestone percentages must add up to 100%. They add up to 99.99%.")
+      # Each still previews its own share, with no remainder.
+      expect(amounts(percentages("30", "40"))).to eq([ 3_000, 4_000 ])
+    end
+
+    it "refuses a total too small to split rather than storing a negative amount" do
+      # 3 cents x 16.67% rounds up to 1 four times, which leaves -1 for the last.
+      proposal = schedule(percentages("16.67", "16.67", "16.67", "16.67", "16.66", "16.66"), items: [ line("1", "0.03") ])
+
+      expect(proposal.errors.full_messages).to include("Milestone percentages can't split a total this small. Use fewer milestones.")
+      expect(proposal.save).to be(false)
+    end
+
+    it "splits by fixed amounts that must add up to exactly the total, keeping no percentage" do
+      proposal = create(:proposal, milestone_split: "amount", milestones: fixed("100.00", "245.09"), **three_lines_with_gst)
+
+      expect(proposal.proposal_milestones.reload.map { [ it.percentage_bps, it.amount_cents ] }).to eq([ [ nil, 10_000 ], [ nil, 24_509 ] ])
+      expect(proposal.reload.milestone_split).to eq("amount")
+
+      refused = schedule(fixed("100.00", "245.00"), milestone_split: "amount", **three_lines_with_gst)
+      expect(refused.errors.full_messages).to include("Milestone amounts must add up to the proposal total.")
+    end
+
+    it "reports an invalid milestone once, not as a wrong sum too" do
+      proposal = schedule(percentages("30", "abc"))
+
+      expect(proposal.errors.attribute_names).not_to include(:milestone_percentages)
+      expect(proposal.kept_milestones.last.errors[:percentage]).to be_present
+      expect(schedule(fixed("10", ""), milestone_split: "amount").errors.attribute_names).not_to include(:milestone_amounts)
+    end
+
+    it "accepts only the two ways of splitting" do
+      expect(schedule([], milestone_split: "barter").errors.full_messages).to include("Split by must be Percentage or Fixed amount")
+    end
+
+    it "refuses milestones on an hourly proposal, but saves one whose milestones are all removed" do
+      expect(schedule(percentages("100"), billing_model: "hourly").errors.full_messages)
+        .to include("Billing model can't be Hourly while there are milestones. Remove them, or choose another billing model.")
+
+      proposal = create(:proposal, milestones: percentages("100"))
+      expect(proposal.update_draft(billing_model: "hourly",
+                                   proposal_milestones_attributes: [ { id: proposal.proposal_milestones.first.id, _destroy: "1" } ])).to be(true)
+      expect(proposal.proposal_milestones.reload).to be_empty
+    end
+
+    it "works a percentage schedule's amounts out again when the lines change" do
+      proposal = create(:proposal, items: [ line("1", "100.00") ], milestones: percentages("50", "50"))
+
+      proposal.update_draft(proposal_items_attributes: [ { id: proposal.proposal_items.first.id, unit_amount: "100.01" } ])
+
+      expect(proposal.proposal_milestones.reload.map(&:amount_cents)).to eq([ 5_001, 5_000 ])
+    end
+
+    it "keeps a fixed schedule's amounts, so changed lines must be matched in the same save" do
+      proposal = create(:proposal, items: [ line("1", "100.00") ], milestone_split: "amount", milestones: fixed("40", "60"))
+      item = proposal.proposal_items.first
+
+      expect(proposal.reload.update_draft(proposal_items_attributes: [ { id: item.id, unit_amount: "120.00" } ])).to be(false)
+      expect(proposal.errors.full_messages).to include("Milestone amounts must add up to the proposal total.")
+
+      second = proposal.reload.proposal_milestones.last
+      expect(proposal.update_draft(proposal_items_attributes: [ { id: item.id, unit_amount: "120.00" } ],
+                                   proposal_milestones_attributes: [ { id: second.id, amount: "80.00" } ])).to be(true)
+      expect(proposal.proposal_milestones.reload.map(&:amount_cents)).to eq([ 4_000, 8_000 ])
+    end
+
+    it "switches a saved schedule from percentage to fixed amount, clearing its percentages" do
+      proposal = create(:proposal, items: [ line("1", "100.00") ], milestones: percentages("30", "70"))
+      first, second = proposal.proposal_milestones.to_a
+
+      expect(proposal.update_draft(milestone_split: "amount",
+                                   proposal_milestones_attributes: [ { id: first.id, amount: "25.00" },
+                                                                     { id: second.id, amount: "75.00" } ])).to be(true)
+
+      expect(proposal.proposal_milestones.reload.map { [ it.percentage_bps, it.amount_cents ] }).to eq([ [ nil, 2_500 ], [ nil, 7_500 ] ])
+    end
+
+    it "ignores a completely blank milestone and numbers the rest in form order" do
+      proposal = create(:proposal, proposal_milestones_attributes: [
+        { title: "Deposit", percentage: "30" },
+        { title: "", description: "", due_on: "", percentage: "", amount: "" },
+        { title: "Launch", percentage: "70" }
+      ])
+
+      expect(proposal.proposal_milestones.reload.map { [ it.position, it.title ] }).to eq([ [ 1, "Deposit" ], [ 2, "Launch" ] ])
+    end
+
+    it "renumbers the others when one is removed, the new last taking the remainder" do
+      proposal = create(:proposal, items: [ line("1", "100.01") ], milestones: percentages("30", "40", "30"))
+      first, second, third = proposal.proposal_milestones.to_a
+
+      proposal.update_draft(proposal_milestones_attributes: [ { id: second.id, _destroy: "1" },
+                                                             { id: first.id, percentage: "50" },
+                                                             { id: third.id, percentage: "50" } ])
+
+      expect(proposal.proposal_milestones.reload.map { [ it.position, it.amount_cents ] }).to eq([ [ 1, 5_001 ], [ 2, 5_000 ] ])
+    end
+
+    it "ignores amounts and positions given to it" do
+      proposal = create(:proposal, items: [ line("1", "100.00") ], milestones: percentages("100"))
+      milestone = proposal.proposal_milestones.first
+
+      milestone.update!(amount_cents: 1, position: 9)
+      proposal.reload.save!
+
+      expect(milestone.reload).to have_attributes(amount_cents: 10_000, position: 1)
+    end
+
+    it "marks the proposal updated when only a milestone changes" do
+      proposal = travel_to(1.day.ago) { create(:proposal, milestones: percentages("100")) }
+
+      proposal.update_draft(proposal_milestones_attributes: [ { id: proposal.proposal_milestones.first.id, title: "Renamed" } ])
+
+      expect(proposal.reload.updated_at).to be_within(1.minute).of(Time.current)
+    end
+
+    it "refuses a milestone belonging to another proposal" do
+      proposal = create(:proposal, milestones: percentages("100"))
+      other = create(:proposal, milestones: percentages("100"))
+
+      expect { proposal.update_draft(proposal_milestones_attributes: [ { id: other.proposal_milestones.first.id, title: "Taken" } ]) }
+        .to raise_error(ActiveRecord::RecordNotFound)
+      expect(other.proposal_milestones.first.reload.title).to eq("Milestone 1")
+    end
+  end
+
   describe "#update_draft" do
     it "saves the changes, lines and recalculated totals" do
       proposal = create(:proposal, items: [ line("1", "10") ])
@@ -287,12 +449,24 @@ RSpec.describe Proposal do
       refused { item.update_columns(unit_amount_cents: -1) }
     end
 
-    it "deletes a proposal's lines with it" do
+    it "refuses milestones with a percentage outside 0.01 to 100 or a negative amount" do
+      milestone = create(:proposal, milestones: [ { percentage: "100" } ]).proposal_milestones.first
+
+      refused { milestone.update_columns(percentage_bps: 0) }
+      refused { milestone.update_columns(percentage_bps: 10_001) }
+      refused { milestone.update_columns(amount_cents: -1) }
+      expect { milestone.update_columns(percentage_bps: nil) }.not_to raise_error
+    end
+
+    it "deletes a proposal's lines and milestones with it" do
       item = proposal.proposal_items.first
+      proposal.update_draft(proposal_milestones_attributes: [ { title: "Deposit", percentage: "100" } ])
+      milestone = proposal.proposal_milestones.first
 
       proposal.delete
 
       expect(ProposalItem.exists?(item.id)).to be(false)
+      expect(ProposalMilestone.exists?(milestone.id)).to be(false)
     end
   end
 end

@@ -52,6 +52,13 @@ en:
         payment_terms: "Payment terms"
         terms_and_conditions: "Terms and conditions"
         total_cents: "Total"
+        milestone_split: "Split by"
       proposal_item:
         unit_amount: "Unit amount"
+        amount_cents: "Amount"
+      proposal_milestone:
+        due_on: "Due date"
+        percentage: "Percentage (%)"
+        percentage_bps: "Percentage (%)"
+        amount: "Amount"
         amount_cents: "Amount"

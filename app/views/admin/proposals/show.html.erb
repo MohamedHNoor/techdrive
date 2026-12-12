@@ -99,6 +99,22 @@
     <% end %>
   </section>
 
+  <% if proposal_milestones_shown?(@proposal) %>
+    <section class="grid gap-4" aria-labelledby="milestones">
+      <h2 id="milestones" class="font-heading text-xl font-semibold">Milestones</h2>
+      <% if @proposal.proposal_milestones.any? %>
+        <%= render "components/table", caption: "Milestones", rows: @proposal.proposal_milestones,
+                   columns: [ { label: "Milestone", primary: true, cell: ->(milestone) { proposal_milestone_title(milestone) } },
+                              { label: "Due date", cell: ->(milestone) { proposal_milestone_due(milestone) } },
+                              ({ label: "Percentage", cell: ->(milestone) { "#{milestone.percentage}%" } } if @proposal.milestone_split == "percentage"),
+                              { label: "Amount", cell: ->(milestone) { render "components/amount", cents: milestone.amount_cents, currency: @proposal.currency } } ].compact %>
+      <% else %>
+        <%= render "components/empty_state", icon: "briefcase", title: "No milestones yet", heading_tag: :h3,
+                   message: "Add a payment schedule when you edit this draft." %>
+      <% end %>
+    </section>
+  <% end %>
+
   <%= render "components/card", title: "Terms and conditions" do %>
     <p class="whitespace-pre-line break-words"><%= @proposal.terms_and_conditions || not_given %></p>
   <% end %>

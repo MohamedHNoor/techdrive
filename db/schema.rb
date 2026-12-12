@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_12_103000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -310,6 +310,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_103000) do
     t.check_constraint "unit_amount_cents >= 0", name: "proposal_items_unit_amount_cents_check"
   end
 
+  create_table "proposal_milestones", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "proposal_id", null: false
+    t.integer "position", null: false
+    t.string "title", null: false
+    t.text "description"
+    t.date "due_on"
+    t.integer "percentage_bps"
+    t.bigint "amount_cents", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["proposal_id", "position"], name: "index_proposal_milestones_on_proposal_id_and_position"
+    t.check_constraint "amount_cents >= 0", name: "proposal_milestones_amount_cents_check"
+    t.check_constraint "percentage_bps >= 1 AND percentage_bps <= 10000", name: "proposal_milestones_percentage_bps_check"
+  end
+
   create_table "proposals", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "lead_id"
     t.uuid "client_organization_id"
@@ -446,6 +461,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_103000) do
   add_foreign_key "page_sections", "media_assets", on_delete: :restrict
   add_foreign_key "page_sections", "pages", on_delete: :cascade
   add_foreign_key "proposal_items", "proposals", on_delete: :cascade
+  add_foreign_key "proposal_milestones", "proposals", on_delete: :cascade
   add_foreign_key "proposals", "client_organizations"
   add_foreign_key "proposals", "leads"
   add_foreign_key "proposals", "users", column: "created_by_id"

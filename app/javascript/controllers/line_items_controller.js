@@ -1,49 +1,17 @@
 import { Controller } from "@hotwired/stimulus"
+import { AMOUNT_FORMAT, MAX_AMOUNT_CENTS, NOT_SHOWN, PERCENTAGE_FORMAT, halfUp, hundredths, money, percentage } from "lib/money"
 
 // The proposal builder's lines (docs/design-system.md, `line-items`): adds and
 // removes lines and previews each line's amount, the subtotal, the tax and the
 // total. The server works out the real totals when the form is saved; this
 // only mirrors its rules. Amounts and quantities are read as exact decimals,
 // lines are rounded half up to whole cents and tax is rounded per line, all in
-// BigInt, because quantity in hundredths times unit cents can pass what a
-// Number holds exactly. A line with a value the server would refuse shows "—"
-// and is left out of the totals.
-const MAX_AMOUNT_CENTS = 100000000000000n
+// BigInt (lib/money). A line with a value the server would refuse shows "—"
+// and is left out of the totals. After every refresh it dispatches
+// `line-items:totals` with the previewed total, or null while the tax rate is
+// invalid, for the milestones controller.
 const MAX_QUANTITY_HUNDREDTHS = 9999999999n
-const AMOUNT_FORMAT = /^(\d{1,3}(,\d{3})+|\d+)(\.\d{1,2})?$/
 const QUANTITY_FORMAT = /^\d+(\.\d{1,2})?$/
-const TAX_RATE_FORMAT = /^\d{1,3}(\.\d{1,2})?$/
-const CURRENCIES = [ "NZD", "USD" ]
-const NOT_SHOWN = "—"
-
-// "1,250.5" as 125050n hundredths, or null when the text doesn't match.
-function hundredths(text, format) {
-  text = text.trim()
-  if (!format.test(text)) return null
-
-  const [ units, fraction = "" ] = text.replaceAll(",", "").split(".")
-  return BigInt(units) * 100n + BigInt(fraction.padEnd(2, "0"))
-}
-
-// Non-negative division rounded half up, like Rounding.half_up.
-function halfUp(numerator, denominator) {
-  return (numerator * 2n + denominator) / (denominator * 2n)
-}
-
-// "NZD 1,250.00", like the money helper.
-function money(cents, currency) {
-  if (!CURRENCIES.includes(currency)) return NOT_SHOWN
-
-  const units = (cents / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",")
-  return `${currency} ${units}.${(cents % 100n).toString().padStart(2, "0")}`
-}
-
-// 1500n as "15", 1250n as "12.5", like Proposal#tax_rate_percent.
-function percentage(basisPoints) {
-  const whole = basisPoints / 100n
-  const rest = basisPoints % 100n
-  return rest === 0n ? whole.toString() : `${whole}.${rest.toString().padStart(2, "0")}`.replace(/0$/, "")
-}
 
 export default class extends Controller {
   static targets = [ "list", "template", "line", "addButton", "removeButton", "currency", "taxRate", "taxLabel",
@@ -87,7 +55,7 @@ export default class extends Controller {
   refresh() {
     const currency = this.currencyTarget.value
     const rateText = this.taxRateTarget.value.trim()
-    const rate = rateText === "" ? null : hundredths(rateText, TAX_RATE_FORMAT)
+    const rate = rateText === "" ? null : hundredths(rateText, PERCENTAGE_FORMAT)
     const rateValid = rateText === "" || (rate !== null && rate <= 10000n)
     let subtotal = 0n
     let tax = 0n
@@ -103,15 +71,16 @@ export default class extends Controller {
     })
 
     this.subtotalTarget.textContent = money(subtotal, currency)
-    if (!rateValid) {
+    if (rateValid) {
+      this.taxNameTarget.textContent = rate === null ? "No tax" : `${this.taxLabelTarget.value.trim()} (${percentage(rate)}%)`
+      this.taxTarget.textContent = money(tax, currency)
+      this.totalTarget.textContent = money(subtotal + tax, currency)
+    } else {
       this.taxNameTarget.textContent = "Tax (check the rate)"
       this.taxTarget.textContent = NOT_SHOWN
       this.totalTarget.textContent = NOT_SHOWN
-      return
     }
-    this.taxNameTarget.textContent = rate === null ? "No tax" : `${this.taxLabelTarget.value.trim()} (${percentage(rate)}%)`
-    this.taxTarget.textContent = money(tax, currency)
-    this.totalTarget.textContent = money(subtotal + tax, currency)
+    this.dispatch("totals", { detail: { total: rateValid ? subtotal + tax : null, currency } })
   }
 
   // Quantity times unit amount in cents, rounded half up, or null when either is one the server would refuse.

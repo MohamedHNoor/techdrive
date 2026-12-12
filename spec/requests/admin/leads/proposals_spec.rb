@@ -36,6 +36,19 @@ RSpec.describe "Admin lead proposals", type: :request do
           expect(html.at("#app-sidebar nav a[aria-current=page]").text.squish).to eq("Leads")
         end
 
+        it "has a hidden Milestones card, split by percentage, until a billing model with a schedule is chosen" do
+          get new_admin_lead_proposal_path(lead)
+
+          section = html.at("main [data-milestones-target=section]")
+          expect(section["hidden"]).to be_present
+          expect(section.at("legend").text).to eq("Milestones")
+          expect(html.at("#proposal_milestone_split option[selected]").text).to eq("Percentage")
+          expect(section.css("[data-milestones-target=list] fieldset")).to be_empty
+          expect(section.at("template[data-milestones-target=template] input[name='proposal[proposal_milestones_attributes][NEW_MILESTONE][title]']"))
+            .to be_present
+          expect(section.at("[data-milestones-target=addButton]")["hidden"]).to be_present
+        end
+
         it "defaults to USD for a lead outside New Zealand" do
           get new_admin_lead_proposal_path(create(:lead, country: "AU"))
 
@@ -83,6 +96,51 @@ RSpec.describe "Admin lead proposals", type: :request do
           expect(proposal).to have_attributes(lead: lead, client_organization: nil, created_by: user, status: "draft",
                                               subtotal_cents: 1_000, tax_cents: 0, total_cents: 1_000)
           expect(proposal.proposal_items.sole).to have_attributes(amount_cents: 1_000, position: 1, unit_amount_cents: 1_000)
+        end
+
+        it "saves a milestone schedule, splitting the total with tax by percentage" do
+          draft(lead, tax_rate_percent: "15", tax_label: "GST",
+                      items: { "0" => { description: "Build", quantity: "1", unit_amount: "1000.00" } },
+                      milestone_split: "percentage",
+                      proposal_milestones_attributes: {
+                        "0" => { title: "Deposit", percentage: "30", due_on: "2027-02-01", description: "On signing" },
+                        "1" => { title: "", description: "", due_on: "", percentage: "", amount: "" },
+                        "2" => { title: "Launch", percentage: "70", amount_cents: 1, percentage_bps: 9_999, position: 9 }
+                      })
+
+          proposal = Proposal.last
+          expect(response).to redirect_to(admin_proposal_path(proposal))
+          expect(proposal.total_cents).to eq(115_000)
+          expect(proposal.proposal_milestones.map { [ it.position, it.title, it.percentage_bps, it.amount_cents, it.due_on ] })
+            .to eq([ [ 1, "Deposit", 3_000, 34_500, Date.new(2027, 2, 1) ], [ 2, "Launch", 7_000, 80_500, nil ] ])
+          expect(proposal.proposal_milestones.first.description).to eq("On signing")
+        end
+
+        it "shows what's wrong with the milestones, linked to each field, and keeps what was typed" do
+          expect {
+            draft(lead, items: { "0" => { description: "Build", quantity: "1", unit_amount: "1000.00" } },
+                        proposal_milestones_attributes: { "0" => { title: "", percentage: "30" },
+                                                          "1" => { title: "Launch", percentage: "40" },
+                                                          "2" => { title: "Extra", percentage: "0" } })
+          }.not_to change(Proposal, :count)
+
+          expect(response).to have_http_status(:unprocessable_content)
+          expect(summary).to include([ "Milestone 1: Title can't be blank", "#proposal_proposal_milestones_attributes_0_title" ],
+                                     [ "Milestone 3: Percentage (%) must be a percentage from 0.01 to 100, with at most 2 decimal places",
+                                       "#proposal_proposal_milestones_attributes_2_percentage" ])
+          expect(summary.map(&:first)).not_to include(a_string_starting_with("Proposal milestones"), a_string_starting_with("Milestone percentages"))
+          expect(value("proposal_proposal_milestones_attributes_2_percentage")).to eq("0")
+          expect(html.at("main [data-milestones-target=section]")["hidden"]).to be_nil
+
+          draft(lead, items: { "0" => { description: "Build", quantity: "1", unit_amount: "1000.00" } },
+                      proposal_milestones_attributes: { "0" => { title: "Deposit", percentage: "30" },
+                                                        "1" => { title: "Launch", percentage: "40" } })
+
+          expect(summary).to include([ "Milestone percentages must add up to 100%. They add up to 70%.", "#proposal_milestone_split" ])
+          expect(html.at("main [data-milestones-target=summary]").text.squish).to eq("Percentages add up to 70% (100% needed).")
+          expect(html.css("main [data-milestones-target=list] [data-milestone-field=amountPreview]").map { it.text.squish })
+            .to eq([ "NZD 300.00", "NZD 400.00" ])
+          summary.filter_map(&:last).each { expect(html.at(it)).to be_present, "missing field #{it}" }
         end
 
         it "shows what's wrong, linked to each field, and keeps what was typed" do

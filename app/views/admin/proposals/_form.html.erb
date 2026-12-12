@@ -1,11 +1,14 @@
-<%# The proposal builder (feature 21b): every PRD §7 field but milestones (21c). The line-items controller adds
-    and removes lines and previews the totals; the server works out the real ones on save. Without JavaScript
-    the form still saves, with one blank line to fill in each time. Amounts are shown only in a known
+<%# The proposal builder (features 21b and 21c): every PRD §7 field. The line-items controller adds and
+    removes lines and previews the totals; the milestones controller does the same for the payment schedule
+    (ADR-031). The server works out the real amounts on save. Without JavaScript the form still saves, with one
+    blank line to fill in each time and the milestones it already has. Amounts are shown only in a known
     currency, so a crafted currency never reaches money(). %>
 <%# locals: (proposal:, url:, method:, cancel_path:) -%>
 <% currency = proposal.currency.presence_in(Currency::CODES) %>
 <% legend_class = "font-heading text-lg font-semibold" %>
-<%= form_with model: proposal, scope: :proposal, url: url, method: method, class: "grid gap-6", data: { controller: "line-items" } do |form| %>
+<%= form_with model: proposal, scope: :proposal, url: url, method: method, class: "grid gap-6",
+              data: { controller: "milestones line-items",
+                      action: "line-items:totals->milestones#totals milestones:connected->line-items#refresh" } do |form| %>
   <% errors = proposal_error_items(proposal) %>
   <%= render "components/error_summary", items: errors if errors.any? %>
 
@@ -35,7 +38,8 @@
       <legend class="<%= legend_class %>">Commercial terms</legend>
       <div class="grid gap-4 sm:grid-cols-3">
         <%= form.select :billing_model, Proposal::BILLING_MODELS.map { [ it.humanize, it ] },
-                        { prompt: "Choose a billing model" }, { required: true } %>
+                        { prompt: "Choose a billing model" },
+                        { required: true, data: { milestones_target: "billingModel", action: "milestones#refresh" } } %>
         <%= form.select :currency, Currency::CODES, {}, { required: true, data: { line_items_target: "currency", action: "line-items#refresh" } } %>
         <%= form.date_field :expires_on, hint: "Needed before the proposal is sent.", min: "0001-01-01", max: "9999-12-31" %>
       </div>
@@ -95,6 +99,43 @@
         <dd class="font-mono tabular-nums" data-line-items-target="total"><%= currency ? money(proposal.total_cents, currency) : "—" %></dd>
       </div>
     </dl>
+  <% end %>
+
+  <% split = proposal.milestone_split %>
+  <% hourly_with_milestones = proposal.billing_model_hourly? && proposal.kept_milestones.any? %>
+  <%= tag.div hidden: !proposal_milestones_shown?(proposal), data: { milestones_target: "section" } do %>
+    <%= render "components/card" do %>
+      <fieldset class="grid gap-4">
+        <legend class="<%= legend_class %>">Milestones</legend>
+        <p class="text-sm text-base-content/70">
+          An optional payment schedule. It splits the total, tax included, and must add up to it exactly.
+          A milestone left completely blank is ignored.
+        </p>
+        <%= tag.p "Hourly proposals can't have milestones. Remove them, or choose another billing model.",
+                  class: "alert alert-soft alert-warning", hidden: !hourly_with_milestones, data: { milestones_target: "hourlyNote" } %>
+        <div class="sm:max-w-xs">
+          <%= form.select :milestone_split, [ [ "Percentage", "percentage" ], [ "Fixed amount", "amount" ] ], {},
+                          { data: { milestones_target: "split", action: "milestones#refresh" } } %>
+        </div>
+        <div class="grid gap-4" data-milestones-target="list">
+          <% number = 0 %>
+          <%= form.fields_for :proposal_milestones, include_id: false do |milestone_form| %>
+            <% number += 1 unless milestone_form.object.marked_for_destruction? %>
+            <%= render "admin/proposals/milestone_fields", form: milestone_form, number: number, currency: currency, split: split %>
+          <% end %>
+        </div>
+        <template data-milestones-target="template">
+          <%= form.fields_for :proposal_milestones, ProposalMilestone.new, child_index: "NEW_MILESTONE", include_id: false do |milestone_form| %>
+            <%= render "admin/proposals/milestone_fields", form: milestone_form, number: 0, currency: currency, split: split %>
+          <% end %>
+        </template>
+        <p class="text-sm font-semibold" data-milestones-target="summary"><%= proposal_schedule_summary(proposal) %></p>
+        <div>
+          <%= render "components/button", label: "Add milestone", variant: "outline", hidden: true,
+                                          data: { milestones_target: "addButton", action: "milestones#add" } %>
+        </div>
+      </fieldset>
+    <% end %>
   <% end %>
 
   <%= render "components/card" do %>

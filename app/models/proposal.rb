@@ -1,10 +1,13 @@
 # A proposal to a lead or a client organisation (docs/database-schema.md §4,
-# A-08). Feature 21b drafts them: every PRD §7 field but milestones, and
-# priced lines. Before every save the model works out each line's amount, the
-# subtotal, the tax and the total from the lines it keeps, so no amount is
-# ever taken from a form. Tax is one rate and label per proposal, applied to
-# each line and rounded half up per line (docs/architecture.md, rounding
-# drift). Feature 22 numbers and issues proposals.
+# A-08). Feature 21b drafts them with every PRD §7 field and priced lines;
+# feature 21c adds the milestone schedule. Before every save the model works
+# out each line's amount, the subtotal, the tax and the total from the lines
+# it keeps, then each milestone's amount, so no amount is ever taken from a
+# form. Tax is one rate and label per proposal, applied to each line and
+# rounded half up per line (docs/architecture.md, rounding drift). The
+# schedule splits the total, tax included, by percentage or by fixed amount,
+# and must add up to it exactly (ADR-031). Feature 22 numbers and issues
+# proposals.
 class Proposal < ApplicationRecord
   # A storage guard, not a business limit: one trillion in cents, so oversized
   # input is a validation error rather than a bigint overflow.
@@ -19,6 +22,8 @@ class Proposal < ApplicationRecord
   TAX_RATE_FORMAT = /\A\d{1,3}(\.\d{1,2})?\z/
   RESTORE_LEAD = "Restore this lead before drafting or editing its proposals.".freeze
   RESTORE_CLIENT = "Restore this client before drafting or editing its proposals.".freeze
+  MILESTONE_SPLITS = %w[ percentage amount ].freeze
+  FULL_SCHEDULE_BPS = 10_000
 
   belongs_to :lead, optional: true
   belongs_to :client_organization, optional: true
@@ -28,6 +33,9 @@ class Proposal < ApplicationRecord
   # A line left completely blank is ignored. Rails finds a line's id only
   # among this proposal's lines, so another proposal's id is RecordNotFound.
   accepts_nested_attributes_for :proposal_items, allow_destroy: true, reject_if: :all_blank
+  has_many :proposal_milestones, -> { order(:position) }, inverse_of: :proposal
+  # The same for milestones: blank ones are ignored, and ids resolve only here.
+  accepts_nested_attributes_for :proposal_milestones, allow_destroy: true, reject_if: :all_blank
 
   enum :billing_model, BILLING_MODELS.index_by(&:itself), prefix: true, validate: { allow_nil: true }
   # Only drafts until feature 22, which adds the other PRD statuses.
@@ -40,6 +48,7 @@ class Proposal < ApplicationRecord
              with: ->(value) { value.delete("\0").strip.presence }
 
   before_validation :calculate_totals
+  before_validation :calculate_schedule
 
   validates :title, presence: true, length: { maximum: TITLE_LENGTH }
   validates :recipient_name, presence: true, length: { maximum: RECIPIENT_NAME_LENGTH }
@@ -60,6 +69,8 @@ class Proposal < ApplicationRecord
   validates :total_cents, numericality: { less_than_or_equal_to: MAX_AMOUNT_CENTS, message: "is too large" }
   validate :party_present
   validate :party_current
+  validates :milestone_split, inclusion: { in: MILESTONE_SPLITS, message: "must be Percentage or Fixed amount" }
+  validate :schedule_valid
 
   scope :newest_first, -> { order(updated_at: :desc, id: :desc) }
 
@@ -88,6 +99,12 @@ class Proposal < ApplicationRecord
     basis_points if basis_points <= 10_000
   end
 
+  # Basis points as a percentage without trailing zeros: "15", "12.5", "15.25".
+  def self.format_basis_points(basis_points)
+    whole, hundredths = basis_points.divmod(100)
+    hundredths.zero? ? whole.to_s : format("%d.%02d", whole, hundredths).delete_suffix("0")
+  end
+
   # Saves the form's changes under a row lock, so two saves of one draft run
   # one after the other and the stored totals always match the stored lines.
   def update_draft(attributes)
@@ -104,14 +121,29 @@ class Proposal < ApplicationRecord
   # The lines that will be saved: not removed in the form.
   def kept_items = proposal_items.reject(&:marked_for_destruction?)
 
+  # The milestones that will be saved, in form order.
+  def kept_milestones = proposal_milestones.reject(&:marked_for_destruction?)
+
+  # How the schedule splits the total: the choice made in the form, or for a
+  # saved schedule "amount" when its milestones have no percentage. Percentage
+  # is the default, so a proposal with no milestones reads "percentage".
+  def milestone_split
+    return @milestone_split if defined?(@milestone_split)
+
+    milestones = kept_milestones
+    milestones.any? && milestones.all? { it.persisted? && it.percentage_bps_in_database.nil? } ? "amount" : "percentage"
+  end
+
+  def milestone_split=(value)
+    @milestone_split = value.to_s
+  end
+
   # The tax rate as the form shows it: the text typed, or the saved rate as a
   # percentage ("15", "12.5", "15.25").
   def tax_rate_percent
     return @tax_rate_percent if defined?(@tax_rate_percent)
-    return unless tax_rate_bps
 
-    whole, hundredths = tax_rate_bps.divmod(100)
-    hundredths.zero? ? whole.to_s : format("%d.%02d", whole, hundredths).delete_suffix("0")
+    self.class.format_basis_points(tax_rate_bps) if tax_rate_bps
   end
 
   def tax_rate_percent=(value)
@@ -133,6 +165,53 @@ class Proposal < ApplicationRecord
       self.subtotal_cents = amounts.sum
       self.tax_cents = tax_rate_bps ? amounts.sum { Rounding.half_up(Rational(it * tax_rate_bps, 10_000)) } : 0
       self.total_cents = subtotal_cents + tax_cents
+    end
+
+    # Milestones are numbered in the order they are shown. By percentage, each
+    # amount is its share of the total rounded half up, and when the shares
+    # make exactly 100% the last milestone takes the remainder instead, so the
+    # amounts add up to the total. By fixed amount, each amount is the one
+    # typed and no percentage is kept. A milestone with an invalid value has
+    # no amount and fails validation.
+    def calculate_schedule
+      milestones = kept_milestones
+      milestones.each.with_index(1) { |milestone, position| milestone.position = position }
+
+      if milestone_split == "amount"
+        milestones.each do |milestone|
+          milestone.percentage_bps = nil
+          milestone.amount_cents = (milestone.entered_amount_cents if milestone.amount_given?)
+        end
+      elsif milestones.all?(&:percentage_given?)
+        milestones.each { it.amount_cents = Rounding.half_up(Rational(total_cents * it.percentage_bps, 10_000)) }
+        if milestones.any? && milestones.sum(&:percentage_bps) == FULL_SCHEDULE_BPS
+          milestones.last.amount_cents = total_cents - milestones[0...-1].sum(&:amount_cents)
+        end
+      else
+        milestones.each { it.amount_cents = nil }
+      end
+    end
+
+    # The schedule as a whole, checked once every milestone's own value is
+    # valid, so a typo is reported once rather than as a wrong sum too.
+    def schedule_valid
+      milestones = kept_milestones
+      return if milestones.empty?
+
+      if billing_model_hourly?
+        errors.add(:billing_model, "can't be Hourly while there are milestones. Remove them, or choose another billing model.")
+      elsif milestone_split == "amount"
+        if milestones.all?(&:amount_given?) && milestones.sum(&:amount_cents) != total_cents
+          errors.add(:milestone_amounts, "must add up to the proposal total.")
+        end
+      elsif milestone_split == "percentage" && milestones.all?(&:percentage_given?)
+        sum = milestones.sum(&:percentage_bps)
+        if sum != FULL_SCHEDULE_BPS
+          errors.add(:milestone_percentages, "must add up to 100%. They add up to #{self.class.format_basis_points(sum)}%.")
+        elsif milestones.last.amount_cents.negative?
+          errors.add(:milestone_percentages, "can't split a total this small. Use fewer milestones.")
+        end
+      end
     end
 
     def tax_rate_valid

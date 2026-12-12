@@ -1,0 +1,37 @@
+<%# One milestone in the proposal builder, in a fieldset titled "Milestone N" (feature 21c, ADR-031). Split by
+    percentage, it shows the percentage input and a preview of the amount; split by fixed amount, the amount
+    input. The other input stays in the form, hidden, and the server ignores it. A milestone removed in a form
+    that failed to save stays here, hidden, with _destroy set, so the removal is kept. %>
+<%# locals: (form:, number:, currency:, split:) -%>
+<% milestone = form.object %>
+<% removed = milestone.marked_for_destruction? %>
+<% by_amount = split == "amount" %>
+<%= tag.fieldset class: "grid gap-3 rounded-box border border-base-content/10 p-4 md:grid-cols-[minmax(0,1fr)_10rem_10rem_10rem] md:items-start",
+                 hidden: removed, data: { milestones_target: "row" } do %>
+  <legend class="px-1 text-sm font-semibold">Milestone <%= number %></legend>
+  <%= form.hidden_field :id if milestone.persisted? %>
+  <%= form.hidden_field :_destroy, value: removed ? "1" : "0", data: { milestone_field: "destroy" } %>
+  <%= form.text_field :title, maxlength: ProposalMilestone::TITLE_LENGTH, autocomplete: "off", hint: "For example, Deposit." %>
+  <%= form.date_field :due_on, min: "0001-01-01", max: "9999-12-31" %>
+  <%= tag.div hidden: by_amount, data: { milestone_field: "percentageInput" } do %>
+    <%= form.text_field :percentage, inputmode: "decimal", autocomplete: "off",
+                        data: { milestone_field: "percentage", action: "milestones#refresh" } %>
+  <% end %>
+  <%= tag.div hidden: !by_amount, data: { milestone_field: "amountInput" } do %>
+    <%= form.text_field :amount, inputmode: "decimal", autocomplete: "off",
+                        data: { milestone_field: "amount", action: "milestones#refresh" } %>
+  <% end %>
+  <%= tag.div class: "grid gap-1", hidden: by_amount, data: { milestone_field: "preview" } do %>
+    <span class="text-sm">Amount</span>
+    <span class="font-mono tabular-nums md:min-h-10 md:content-center" data-milestone-field="amountPreview">
+      <%= currency && milestone.amount_cents ? money(milestone.amount_cents, currency) : "—" %>
+    </span>
+  <% end %>
+  <div class="md:col-span-4">
+    <%= form.text_area :description, rows: 2, maxlength: ProposalMilestone::DESCRIPTION_LENGTH %>
+  </div>
+  <div class="md:col-span-4">
+    <%= render "components/button", label: "Remove milestone", variant: "ghost", size: "sm", hidden: true,
+                                    data: { milestones_target: "removeButton", action: "milestones#remove" } %>
+  </div>
+<% end %>

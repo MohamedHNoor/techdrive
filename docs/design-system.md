@@ -415,6 +415,7 @@ Status is always conveyed by the text label as well as colour (WCAG 1.4.1).
 | `enquiry-form` | Record form render time for the spam check; character counter | P2 |
 | `kanban` | Drag and drop between lead stages: sets the dropped card's stage `<select>` and submits its form, so the server answer is the same as the keyboard path; a drop on the card's own column does nothing | P3 (19a) |
 | `line-items` | Add/remove proposal and invoice lines, live totals preview (server recalculates) | P3 |
+| `milestones` | Add/remove proposal milestones, switch between percentage and fixed amount, show or hide the schedule with the billing model, live amount and running-sum preview from the `line-items` total (server recalculates, ADR-031) | P3 |
 | `timer` | Running time display for the active time entry | P4 |
 | `direct-upload` | Upload progress | P4 |
 | `chat` | Scroll to newest message, mark read | P5 |

@@ -146,6 +146,66 @@ RSpec.describe "Admin proposals", type: :request do
           expect(rows.size).to eq(3)
         end
 
+        describe "milestones" do
+          def section = html.at("main section[aria-labelledby=milestones]")
+          def milestone_rows = section.css("table tbody tr").map { [ it.at("th").text.squish, *cells(it) ] }
+
+          it "shows a percentage schedule with descriptions, due dates, percentages and amounts" do
+            proposal = create(:proposal, items: [ line("1", "100.01") ],
+                                         milestones: [ { title: "Deposit", description: "On signing\nNon-refundable", percentage: "50",
+                                                         due_on: Date.new(2027, 2, 1) },
+                                                       { title: "Launch", percentage: "50" } ])
+
+            get admin_proposal_path(proposal)
+
+            expect(section.at("h2").text).to eq("Milestones")
+            expect(section.css("thead th").map { it.text.squish }).to eq([ "Milestone", "Due date", "Percentage", "Amount" ])
+            expect(milestone_rows).to eq([ [ "Deposit On signing Non-refundable", "1 February 2027", "50%", "NZD 50.01" ],
+                                           [ "Launch", "Not set", "50%", "NZD 50.00" ] ])
+            expect(section.at("th .whitespace-pre-line").text).to eq("On signing\nNon-refundable")
+            expect(section.at("time")["datetime"]).to eq("2027-02-01")
+          end
+
+          it "leaves the percentage out of a fixed schedule" do
+            proposal = create(:proposal, items: [ line("1", "100.00") ], milestone_split: "amount",
+                                         milestones: [ { title: "Deposit", amount: "40" }, { title: "Launch", amount: "60" } ])
+
+            get admin_proposal_path(proposal)
+
+            expect(section.css("thead th").map { it.text.squish }).to eq([ "Milestone", "Due date", "Amount" ])
+            expect(milestone_rows).to eq([ [ "Deposit", "Not set", "NZD 40.00" ], [ "Launch", "Not set", "NZD 60.00" ] ])
+          end
+
+          it "says when a schedule-billed draft has no milestones, and shows nothing for an Hourly draft" do
+            get admin_proposal_path(create(:proposal, billing_model: "milestone"))
+            expect(section.at("h3").text).to eq("No milestones yet")
+
+            get admin_proposal_path(create(:proposal, billing_model: "hourly"))
+            expect(section).to be_nil
+          end
+
+          it "shows milestone text as text" do
+            proposal = create(:proposal, milestones: [ { title: "<script>alert(1)</script>", description: "<img src=x onerror=alert(1)>",
+                                                         percentage: "100" } ])
+
+            get admin_proposal_path(proposal)
+
+            expect(response.body).not_to include("<script>alert(1)</script>", "<img src=x")
+            expect(section.at("tbody th").text).to include("<script>alert(1)</script>", "<img src=x onerror=alert(1)>")
+          end
+
+          it "loads the milestones with one query however many there are" do
+            proposal = create(:proposal, milestones: [ { percentage: "100" } ])
+            baseline = count_queries(admin_proposal_path(proposal))
+
+            proposal.update_draft(proposal_milestones_attributes: [ { id: proposal.proposal_milestones.first.id, percentage: "40" },
+                                                                    { title: "Build", percentage: "30" }, { title: "Launch", percentage: "30" } ])
+
+            expect(count_queries(admin_proposal_path(proposal))).to eq(baseline)
+            expect(milestone_rows.size).to eq(3)
+          end
+        end
+
         it "answers 404 for an unknown proposal" do
           get admin_proposal_path(SecureRandom.uuid)
 
@@ -175,6 +235,128 @@ RSpec.describe "Admin proposals", type: :request do
           expect(value("proposal_proposal_items_attributes_0_id")).to eq(proposal.proposal_items.first.id)
           expect(html.css("main [data-line-items-target=list] fieldset legend").map(&:text)).to eq([ "Line 1" ])
           expect(html.css("main [data-line-items-target=list] [data-line-field=amount]").map { it.text.squish }).to eq([ "NZD 500.00" ])
+        end
+
+        it "shows the saved schedule in the form, split by percentage, with previews and the running sum" do
+          proposal = create(:proposal, items: [ line("1", "100.01") ],
+                                       milestones: [ { title: "Deposit", percentage: "50", due_on: Date.new(2027, 2, 1) },
+                                                     { title: "Launch", percentage: "50" } ])
+
+          get edit_admin_proposal_path(proposal)
+
+          section = html.at("main [data-milestones-target=section]")
+          expect(section["hidden"]).to be_nil
+          expect(html.at("#proposal_milestone_split option[selected]").text).to eq("Percentage")
+          expect(value("proposal_proposal_milestones_attributes_0_title")).to eq("Deposit")
+          expect(value("proposal_proposal_milestones_attributes_0_percentage")).to eq("50")
+          expect(value("proposal_proposal_milestones_attributes_0_due_on")).to eq("2027-02-01")
+          expect(value("proposal_proposal_milestones_attributes_1_id")).to eq(proposal.proposal_milestones.last.id)
+          expect(section.css("[data-milestones-target=list] fieldset legend").map(&:text)).to eq([ "Milestone 1", "Milestone 2" ])
+          expect(section.css("[data-milestones-target=list] [data-milestone-field=amountPreview]").map { it.text.squish })
+            .to eq([ "NZD 50.01", "NZD 50.00" ])
+          expect(section.css("[data-milestones-target=list] [data-milestone-field=amountInput]").map { it["hidden"] }).to all(be_present)
+          expect(section.at("[data-milestones-target=summary]").text.squish).to eq("Percentages add up to 100%.")
+          expect(section.at("[data-milestones-target=hourlyNote]")["hidden"]).to be_present
+        end
+
+        it "shows a fixed schedule with its amount inputs and the amounts against the total" do
+          proposal = create(:proposal, items: [ line("1", "100.00") ], milestone_split: "amount",
+                                       milestones: [ { amount: "40" }, { amount: "60" } ])
+
+          get edit_admin_proposal_path(proposal)
+
+          expect(html.at("#proposal_milestone_split option[selected]").text).to eq("Fixed amount")
+          expect(value("proposal_proposal_milestones_attributes_0_amount")).to eq("40.00")
+          expect(html.css("main [data-milestones-target=list] [data-milestone-field=percentageInput]").map { it["hidden"] }).to all(be_present)
+          expect(html.css("main [data-milestones-target=list] [data-milestone-field=amountInput]").map { it["hidden"] }).to all(be_nil)
+          expect(html.at("main [data-milestones-target=summary]").text.squish).to eq("Amounts add up to NZD 100.00. The total is NZD 100.00.")
+        end
+
+        it "switches a schedule to fixed amounts and removes a milestone" do
+          proposal = create(:proposal, items: [ line("1", "100.00") ], milestones: [ { percentage: "30" }, { percentage: "30" }, { percentage: "40" } ])
+          first, dropped, last = proposal.proposal_milestones.to_a
+
+          save(proposal, milestone_split: "amount",
+                         proposal_milestones_attributes: { "0" => { id: first.id, title: "Deposit", amount: "25.00" },
+                                                           "1" => { id: dropped.id, _destroy: "1" },
+                                                           "2" => { id: last.id, title: "Launch", amount: "75.00" } })
+
+          expect(response).to redirect_to(admin_proposal_path(proposal))
+          expect(proposal.proposal_milestones.reload.map { [ it.position, it.title, it.percentage_bps, it.amount_cents ] })
+            .to eq([ [ 1, "Deposit", nil, 2_500 ], [ 2, "Launch", nil, 7_500 ] ])
+          expect(ProposalMilestone.exists?(dropped.id)).to be(false)
+        end
+
+        it "refuses fixed amounts that don't add up to the total, linking the error to Split by" do
+          proposal = create(:proposal, items: [ line("1", "100.00") ], milestones: [ { percentage: "100" } ])
+
+          save(proposal, milestone_split: "amount",
+                         proposal_milestones_attributes: { "0" => { id: proposal.proposal_milestones.first.id, amount: "90.00" } })
+
+          expect(response).to have_http_status(:unprocessable_content)
+          expect(html.at("[role=alert] li a[href='#proposal_milestone_split']").text.squish)
+            .to eq("Milestone amounts must add up to the proposal total.")
+          expect(html.at("main [data-milestones-target=summary]").text.squish).to eq("Amounts add up to NZD 90.00. The total is NZD 100.00.")
+          expect(proposal.proposal_milestones.reload.first.percentage_bps).to eq(10_000)
+        end
+
+        it "refuses a total too small to split, linking the error to Split by (F-53)" do
+          proposal = create(:proposal, items: [ line("1", "0.03") ])
+          shares = %w[ 16.67 16.67 16.67 16.67 16.66 16.66 ]
+
+          save(proposal, proposal_milestones_attributes: shares.each_with_index.to_h { |share, index| [ index.to_s, { title: "Part #{index + 1}", percentage: share } ] })
+
+          expect(response).to have_http_status(:unprocessable_content)
+          expect(html.at("[role=alert] li a[href='#proposal_milestone_split']").text.squish)
+            .to eq("Milestone percentages can't split a total this small. Use fewer milestones.")
+          expect(proposal.proposal_milestones.reload).to be_empty
+        end
+
+        it "refuses an unknown way of splitting, linking the error to Split by (F-53)" do
+          proposal = create(:proposal, items: [ line("1", "100.00") ])
+
+          save(proposal, milestone_split: "barter", proposal_milestones_attributes: { "0" => { title: "Deposit", percentage: "100" } })
+
+          expect(response).to have_http_status(:unprocessable_content)
+          expect(html.at("[role=alert] li a[href='#proposal_milestone_split']").text.squish).to eq("Split by must be Percentage or Fixed amount")
+          expect(html.at("#proposal_milestone_split")["aria-invalid"]).to eq("true")
+          expect(proposal.proposal_milestones.reload).to be_empty
+        end
+
+        it "refuses Hourly while milestones remain, then saves once they are removed" do
+          proposal = create(:proposal, items: [ line("1", "100.00") ], milestones: [ { percentage: "100" } ])
+          milestone = proposal.proposal_milestones.first
+
+          save(proposal, billing_model: "hourly")
+
+          expect(response).to have_http_status(:unprocessable_content)
+          expect(html.at("[role=alert] li a[href='#proposal_billing_model']").text.squish)
+            .to eq("Billing model can't be Hourly while there are milestones. Remove them, or choose another billing model.")
+          expect(html.at("main [data-milestones-target=section]")["hidden"]).to be_nil
+          expect(html.at("main [data-milestones-target=hourlyNote]")["hidden"]).to be_nil
+          expect(proposal.reload.billing_model).to eq("fixed_price")
+
+          save(proposal, billing_model: "hourly", proposal_milestones_attributes: { "0" => { id: milestone.id, _destroy: "1" } })
+
+          expect(response).to redirect_to(admin_proposal_path(proposal))
+          expect(proposal.reload.billing_model).to eq("hourly")
+          expect(proposal.proposal_milestones).to be_empty
+        end
+
+        it "hides the Milestones card for an Hourly draft without milestones" do
+          get edit_admin_proposal_path(create(:proposal, billing_model: "hourly"))
+
+          expect(html.at("main [data-milestones-target=section]")["hidden"]).to be_present
+        end
+
+        it "answers 404 for a milestone belonging to another proposal, changing nothing" do
+          proposal = create(:proposal, milestones: [ { percentage: "100" } ])
+          other = create(:proposal, milestones: [ { title: "Theirs", percentage: "100" } ])
+
+          save(proposal, proposal_milestones_attributes: { "0" => { id: other.proposal_milestones.first.id, title: "Taken" } })
+
+          expect(response).to have_http_status(:not_found)
+          expect(other.proposal_milestones.first.reload.title).to eq("Theirs")
         end
 
         it "offers a blank line when the draft has none" do
