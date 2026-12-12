@@ -1,0 +1,22 @@
+<% content_for :title, "Proposals · #{@organization.name} · Clients · TechDrive" %>
+<% content_for :page_title, "Clients" %>
+<%# An archived organisation lists its proposals but takes no new ones until it is restored. %>
+<% can_draft = policy([ :admin, Proposal ]).create? && !@organization.archived? %>
+
+<div class="grid w-full max-w-5xl gap-6">
+  <%= render "admin/client_organizations/header", organization: @organization, current: "Proposals" %>
+
+  <% if @proposals.any? %>
+    <% if can_draft %>
+      <div class="flex justify-end">
+        <%= render "components/button", label: "Draft proposal", href: new_admin_client_organization_proposal_path(@organization) %>
+      </div>
+    <% end %>
+    <%= render "admin/proposals/list", proposals: @proposals, caption: "Proposals" %>
+  <% else %>
+    <%= render "components/empty_state", icon: "briefcase", title: "No proposals yet",
+               message: "Proposals drafted for this client will be listed here.",
+               action_label: ("Draft proposal" if can_draft),
+               action_path: (new_admin_client_organization_proposal_path(@organization) if can_draft) %>
+  <% end %>
+</div>

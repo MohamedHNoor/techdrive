@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_12_003116) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_12_103000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -296,6 +296,54 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_003116) do
     t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'published'::character varying]::text[])", name: "pages_status_check"
   end
 
+  create_table "proposal_items", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "proposal_id", null: false
+    t.integer "position", null: false
+    t.string "description", null: false
+    t.decimal "quantity", precision: 10, scale: 2, null: false
+    t.bigint "unit_amount_cents", null: false
+    t.bigint "amount_cents", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["proposal_id", "position"], name: "index_proposal_items_on_proposal_id_and_position"
+    t.check_constraint "quantity > 0::numeric", name: "proposal_items_quantity_check"
+    t.check_constraint "unit_amount_cents >= 0", name: "proposal_items_unit_amount_cents_check"
+  end
+
+  create_table "proposals", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "lead_id"
+    t.uuid "client_organization_id"
+    t.string "title", null: false
+    t.string "recipient_name", null: false
+    t.string "recipient_email", null: false
+    t.text "scope"
+    t.text "deliverables"
+    t.text "timeline"
+    t.string "billing_model", null: false
+    t.string "currency", null: false
+    t.bigint "subtotal_cents", default: 0, null: false
+    t.bigint "tax_cents", default: 0, null: false
+    t.bigint "total_cents", default: 0, null: false
+    t.integer "tax_rate_bps"
+    t.string "tax_label"
+    t.text "payment_terms"
+    t.text "terms_and_conditions"
+    t.date "expires_on"
+    t.string "status", default: "draft", null: false
+    t.uuid "created_by_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["client_organization_id"], name: "index_proposals_on_client_organization_id"
+    t.index ["created_by_id"], name: "index_proposals_on_created_by_id"
+    t.index ["lead_id"], name: "index_proposals_on_lead_id"
+    t.check_constraint "billing_model::text = ANY (ARRAY['fixed_price'::character varying, 'milestone'::character varying, 'hourly'::character varying]::text[])", name: "proposals_billing_model_check"
+    t.check_constraint "currency::text = ANY (ARRAY['NZD'::character varying, 'USD'::character varying]::text[])", name: "proposals_currency_check"
+    t.check_constraint "lead_id IS NOT NULL OR client_organization_id IS NOT NULL", name: "proposals_party_check"
+    t.check_constraint "status::text = 'draft'::text", name: "proposals_status_check"
+    t.check_constraint "subtotal_cents >= 0 AND tax_cents >= 0 AND total_cents >= 0", name: "proposals_totals_check"
+    t.check_constraint "tax_rate_bps >= 0 AND tax_rate_bps <= 10000", name: "proposals_tax_rate_bps_check"
+  end
+
   create_table "services", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "name", null: false
     t.string "slug", null: false
@@ -397,6 +445,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_003116) do
   add_foreign_key "organization_memberships", "users", column: "invited_by_id"
   add_foreign_key "page_sections", "media_assets", on_delete: :restrict
   add_foreign_key "page_sections", "pages", on_delete: :cascade
+  add_foreign_key "proposal_items", "proposals", on_delete: :cascade
+  add_foreign_key "proposals", "client_organizations"
+  add_foreign_key "proposals", "leads"
+  add_foreign_key "proposals", "users", column: "created_by_id"
   add_foreign_key "sessions", "users", on_delete: :cascade
   add_foreign_key "staff_memberships", "users"
 end

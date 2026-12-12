@@ -1,0 +1,20 @@
+<%# The lead's proposals (feature 21b), newest first, shown to people who can work on proposals. An archived
+    lead lists its proposals but takes no new ones until it is restored. Everything here was loaded by
+    Admin::LeadPage, so the view runs no queries. %>
+<% can_draft = policy([ :admin, Proposal ]).create? && !@lead.archived? %>
+<section class="grid gap-4" aria-labelledby="proposals">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 id="proposals" class="font-heading text-xl font-semibold">Proposals</h2>
+    <% if can_draft && @proposals.any? %>
+      <%= render "components/button", label: "Draft proposal", href: new_admin_lead_proposal_path(@lead), variant: "outline" %>
+    <% end %>
+  </div>
+
+  <% if @proposals.any? %>
+    <%= render "admin/proposals/list", proposals: @proposals, caption: "Proposals for this lead" %>
+  <% else %>
+    <%= render "components/empty_state", icon: "briefcase", title: "No proposals yet", heading_tag: :h3,
+               message: "Draft a proposal to set out the scope, priced lines and terms for this lead.",
+               action_label: ("Draft proposal" if can_draft), action_path: (new_admin_lead_proposal_path(@lead) if can_draft) %>
+  <% end %>
+</section>

@@ -3,7 +3,7 @@
 # 19a moves leads through the pipeline, asks a reason for Lost and archives
 # them; each of those goes on the activity timeline. Feature 19b assigns a lead
 # to one staff member, which goes on the timeline too. Feature 20 adds
-# follow-ups.
+# follow-ups, and feature 21b drafts proposals for a lead.
 #
 # The enums are prefixed: an unprefixed `stage` would define a `Lead.new`
 # scope, and an unprefixed `source` would redefine the `email?` attribute query.
@@ -24,6 +24,7 @@ class Lead < ApplicationRecord
   belongs_to :assigned_to, class_name: "User", optional: true
   has_many :lead_activities
   has_many :follow_ups
+  has_many :proposals
 
   enum :stage, STAGES.index_by(&:itself), prefix: true, validate: true
   enum :source, SOURCES.index_by(&:itself), prefix: true, validate: true

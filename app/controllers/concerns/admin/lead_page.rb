@@ -15,6 +15,8 @@ module Admin::LeadPage
       @done_follow_ups = follow_ups.done.recently_done_first.load
       @follow_up_assignees = lead.follow_up_assignees.pluck(:name, :id) if policy([ :admin, FollowUp ]).choose_assignee?
       @follow_up = follow_up || FollowUp.new(assigned_to_id: default_follow_up_assignee_id(lead))
+      # Only for people who can work on proposals; the page hides the section from everyone else.
+      @proposals = policy_scope([ :admin, Proposal ]).where(lead: lead).newest_first.load if policy([ :admin, Proposal ]).index?
     end
 
     # The lead's assignee when they can be chosen, otherwise the signed-in user.

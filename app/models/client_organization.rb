@@ -3,6 +3,8 @@ class ClientOrganization < ApplicationRecord
 
   # Records are archived, never deleted, so there is no `dependent:` option.
   has_many :organization_memberships
+  # Drafted from the overview's Proposals tab (feature 21b).
+  has_many :proposals
 
   enum :status, { active: "active", inactive: "inactive", archived: "archived" }, validate: true
 

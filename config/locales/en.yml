@@ -42,3 +42,16 @@ en:
         due_at: "Due"
         note: "Follow-up note"
         assigned_to_id: "Assignee"
+      proposal:
+        recipient_name: "Recipient name"
+        recipient_email: "Recipient email"
+        billing_model: "Billing model"
+        tax_rate_percent: "Tax rate (%)"
+        tax_label: "Tax label"
+        expires_on: "Expiry date"
+        payment_terms: "Payment terms"
+        terms_and_conditions: "Terms and conditions"
+        total_cents: "Total"
+      proposal_item:
+        unit_amount: "Unit amount"
+        amount_cents: "Amount"

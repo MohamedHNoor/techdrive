@@ -1,0 +1,27 @@
+<%# One line in the proposal builder, in a fieldset titled "Line N". A line removed in a form that failed to
+    save stays here, hidden, with _destroy set, so the removal is kept. The amount is a preview; the
+    line-items controller updates it and the server works out the real one on save. %>
+<%# locals: (form:, number:, currency:) -%>
+<% item = form.object %>
+<% removed = item.marked_for_destruction? %>
+<%= tag.fieldset class: "grid gap-3 rounded-box border border-base-content/10 p-4 md:grid-cols-[minmax(0,1fr)_8rem_10rem_10rem] md:items-start",
+                 hidden: removed, data: { line_items_target: "line" } do %>
+  <legend class="px-1 text-sm font-semibold" data-line-items-target="legend">Line <%= number %></legend>
+  <%= form.hidden_field :id if item.persisted? %>
+  <%= form.hidden_field :_destroy, value: removed ? "1" : "0", data: { line_field: "destroy" } %>
+  <%= form.text_field :description, maxlength: ProposalItem::DESCRIPTION_LENGTH, autocomplete: "off" %>
+  <%= form.text_field :quantity, inputmode: "decimal", autocomplete: "off", hint: "Hours, for hourly proposals.",
+                      data: { line_field: "quantity", action: "line-items#refresh" } %>
+  <%= form.text_field :unit_amount, inputmode: "decimal", autocomplete: "off",
+                      data: { line_field: "unit_amount", action: "line-items#refresh" } %>
+  <div class="grid gap-1">
+    <span class="text-sm">Amount</span>
+    <span class="font-mono tabular-nums md:min-h-10 md:content-center" data-line-field="amount">
+      <%= currency && item.amount_cents ? money(item.amount_cents, currency) : "—" %>
+    </span>
+  </div>
+  <div class="md:col-span-4">
+    <%= render "components/button", label: "Remove line", variant: "ghost", size: "sm", hidden: true,
+                                    data: { line_items_target: "removeButton", action: "line-items#remove" } %>
+  </div>
+<% end %>

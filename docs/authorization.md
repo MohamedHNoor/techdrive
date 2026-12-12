@@ -100,7 +100,7 @@ contact, `Ap` = approver. Blank means no access.
 | My follow-ups (`Admin::FollowUpPolicy`, `/admin/follow-ups`, 20) | own | own |
 | Leads: assign (`Admin::LeadPolicy#assign?`, `/admin/leads/:id/assignment`, 19b) | yes | `can_manage_leads` |
 | Lead conversion | yes | `can_manage_leads` |
-| Proposals: create, edit draft, issue | yes | `can_manage_leads` |
+| Proposals: list, view, draft and edit drafts (`Admin::ProposalPolicy`; the list `/admin/proposals`, a preview at `/admin/proposals/:id`, edit at `/admin/proposals/:id/edit`; drafting from a lead at `/admin/leads/:id/proposals/new` and from an organisation's Proposals tab at `/admin/clients/:id/proposals`, 21b); issue (22) | yes | `can_manage_leads` |
 | Client organisations: list/show (`Admin::ClientOrganizationPolicy`, `/admin/clients`, with its Profile and Contacts tabs) | all | all with `can_manage_leads`; organisations of their projects once projects exist (24) |
 | Client organisations: create/edit, archive/restore | yes | `can_manage_leads` |
 | Client contacts (`Admin::OrganizationMembershipPolicy`, `/admin/clients/:id/contacts`): invite (`Clients::Invite`), change role and flags, resend a pending invitation, deactivate and reactivate (17b) | yes | `can_manage_leads` |

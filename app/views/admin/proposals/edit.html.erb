@@ -1,0 +1,14 @@
+<% content_for :title, "Edit #{@proposal.title_was} · Proposals · TechDrive" %>
+<% content_for :page_title, "Proposals" %>
+
+<%# The saved title heads the page, so a changed one shows only in its field until it is saved. %>
+<div class="grid w-full max-w-4xl gap-6">
+  <div>
+    <%= render "components/breadcrumbs", items: [ [ "Proposals", admin_proposals_path ], [ @proposal.title_was, admin_proposal_path(@proposal) ], [ "Edit", nil ] ] %>
+    <h1 class="break-words font-heading text-3xl font-semibold">Edit draft proposal</h1>
+    <p class="mt-2 text-sm text-base-content/70">For <%= proposal_party(@proposal) %></p>
+  </div>
+
+  <%= render "admin/proposals/form", proposal: @proposal, method: :patch, url: admin_proposal_path(@proposal),
+             cancel_path: admin_proposal_path(@proposal) %>
+</div>

@@ -680,6 +680,52 @@ RSpec.describe "Admin leads", type: :request do
           expect(html.at("main textarea")).to be_present
         end
 
+        it "lists the lead's proposals newest first, with a Draft proposal button" do
+          lead = create(:lead)
+          create(:proposal, lead: lead, title: "First draft", updated_at: 2.days.ago)
+          create(:proposal, lead: lead, title: "Second draft", currency: "USD",
+                            items: [ { description: "Design", quantity: "1", unit_amount: "980" } ], updated_at: 1.day.ago)
+          create(:proposal, title: "Another lead's")
+
+          get admin_lead_path(lead)
+
+          section = html.at("main section[aria-labelledby=proposals]")
+          expect(section.css("table tbody tr th").map { it.text.squish }).to eq([ "Second draft", "First draft" ])
+          expect(section.at("table tbody tr td").text.squish).to eq("USD 980.00")
+          expect(section.at("a[href='#{new_admin_lead_proposal_path(lead)}']").text.squish).to eq("Draft proposal")
+        end
+
+        it "shows an empty state for a lead with no proposals, and no Draft button once archived" do
+          lead = create(:lead)
+
+          get admin_lead_path(lead)
+          section = html.at("main section[aria-labelledby=proposals]")
+          expect(section.at("h3").text).to eq("No proposals yet")
+          expect(section.at("a[href='#{new_admin_lead_proposal_path(lead)}']")).to be_present
+
+          lead.archive!(by: world.admin)
+          get admin_lead_path(lead)
+          expect(html.at("main section[aria-labelledby=proposals] a[href='#{new_admin_lead_proposal_path(lead)}']")).to be_nil
+        end
+
+        it "runs the same number of queries however many proposals the lead has" do
+          lead = create(:lead)
+          count_queries = -> do
+            queries = 0
+            counter = ->(*, payload) { queries += 1 unless payload[:name].in?(%w[ SCHEMA TRANSACTION ]) || payload[:cached] }
+            ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { get admin_lead_path(lead) }
+            queries
+          end
+          create(:proposal, lead: lead)
+          baseline = count_queries.call
+
+          create(:proposal, lead: lead)
+          create(:proposal, lead: lead)
+
+          expect(count_queries.call).to eq(baseline)
+          expect(html.css("main section[aria-labelledby=proposals] table tbody tr").size).to eq(3)
+        end
+
         it "answers 404 for a lead that does not exist" do
           get admin_lead_path(SecureRandom.uuid)
 
@@ -701,6 +747,8 @@ RSpec.describe "Admin leads", type: :request do
         expect(html.at("main").text.squish).to include("Assigned to #{user.name}")
         expect(html.at("main form[action='#{admin_lead_stage_path(lead)}']")).to be_present
         expect(html.css("main form[action='#{admin_lead_assignment_path(lead)}'], main select#lead_assigned_to_id")).to be_empty
+
+        expect(html.at("main section[aria-labelledby=proposals]")).to be_nil
 
         get admin_lead_path(create(:lead))
         expect(response).to have_http_status(:not_found)

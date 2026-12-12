@@ -1,0 +1,9 @@
+<%# Proposals as a responsive table: on the proposal list (with who each is for), a lead's page and an
+    organisation's Proposals tab. Each total shows its own currency; totals are never added up. %>
+<%# locals: (proposals:, caption:, party: false) -%>
+<%= render "components/table", caption: caption, rows: proposals,
+           columns: [ { label: "Title", primary: true, cell: ->(proposal) { link_to proposal.title, admin_proposal_path(proposal), class: "link link-hover" } },
+                      ({ label: "For", cell: ->(proposal) { proposal_party(proposal) } } if party),
+                      { label: "Total", cell: ->(proposal) { render "components/amount", cents: proposal.total_cents, currency: proposal.currency } },
+                      { label: "Status", cell: ->(proposal) { status_badge proposal.status } },
+                      { label: "Updated", cell: ->(proposal) { tag.time l(proposal.updated_at, format: :long), datetime: proposal.updated_at.iso8601 } } ].compact %>

@@ -1,0 +1,105 @@
+<% content_for :title, "#{@proposal.title} · Proposals · TechDrive" %>
+<% content_for :page_title, "Proposals" %>
+
+<%# The proposal's preview: every field as escaped text; long text keeps its line breaks through CSS, never
+    HTML. Amounts always carry their currency code. Everything shown was loaded by the controller. %>
+<% not_given = "Not given" %>
+<div class="grid w-full max-w-4xl gap-6">
+  <div>
+    <%= render "components/breadcrumbs", items: [ [ "Proposals", admin_proposals_path ], [ @proposal.title, nil ] ] %>
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div class="flex min-w-0 flex-wrap items-center gap-3">
+        <h1 class="break-words font-heading text-3xl font-semibold"><%= @proposal.title %></h1>
+        <span><span class="sr-only">Status: </span><%= status_badge @proposal.status %></span>
+      </div>
+      <% if policy([ :admin, @proposal ]).update? %>
+        <% if @proposal.party_archived? %>
+          <p class="text-sm text-base-content/70">Restore the <%= @proposal.lead ? "lead" : "client" %> to edit this draft.</p>
+        <% else %>
+          <%= render "components/button", label: "Edit", href: edit_admin_proposal_path(@proposal), variant: "outline" %>
+        <% end %>
+      <% end %>
+    </div>
+    <p class="mt-2 text-sm text-base-content/70">For <%= proposal_party(@proposal) %></p>
+  </div>
+
+  <%= render "components/card", title: "Recipient" do %>
+    <dl class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <dt class="text-sm text-base-content/70">Name</dt>
+        <dd class="break-words"><%= @proposal.recipient_name %></dd>
+      </div>
+      <div>
+        <dt class="text-sm text-base-content/70">Email</dt>
+        <dd class="break-all"><%= mail_to @proposal.recipient_email, @proposal.recipient_email, class: "link" %></dd>
+      </div>
+    </dl>
+  <% end %>
+
+  <%= render "components/card", title: "Project" do %>
+    <dl class="grid gap-4">
+      <% { "Scope" => @proposal.scope, "Deliverables" => @proposal.deliverables, "Timeline" => @proposal.timeline }.each do |label, text| %>
+        <div>
+          <dt class="text-sm text-base-content/70"><%= label %></dt>
+          <dd class="whitespace-pre-line break-words"><%= text || not_given %></dd>
+        </div>
+      <% end %>
+    </dl>
+  <% end %>
+
+  <%= render "components/card", title: "Commercial terms" do %>
+    <dl class="grid gap-4 sm:grid-cols-3">
+      <div>
+        <dt class="text-sm text-base-content/70">Billing model</dt>
+        <dd><%= @proposal.billing_model.humanize %></dd>
+      </div>
+      <div>
+        <dt class="text-sm text-base-content/70">Currency</dt>
+        <dd><%= @proposal.currency %></dd>
+      </div>
+      <div>
+        <dt class="text-sm text-base-content/70">Expiry date</dt>
+        <dd><%= @proposal.expires_on ? tag.time(l(@proposal.expires_on, format: :long), datetime: @proposal.expires_on.iso8601) : not_given %></dd>
+      </div>
+      <div class="sm:col-span-3">
+        <dt class="text-sm text-base-content/70">Payment terms</dt>
+        <dd class="whitespace-pre-line break-words"><%= @proposal.payment_terms || not_given %></dd>
+      </div>
+    </dl>
+  <% end %>
+
+  <section class="grid gap-4" aria-labelledby="line-items">
+    <h2 id="line-items" class="font-heading text-xl font-semibold">Line items</h2>
+    <% if @proposal.proposal_items.any? %>
+      <%= render "components/table", caption: "Line items", rows: @proposal.proposal_items,
+                 columns: [ { label: "Description", primary: true, cell: ->(item) { item.description } },
+                            { label: "Quantity", cell: ->(item) { proposal_quantity(item) } },
+                            { label: "Unit amount", cell: ->(item) { render "components/amount", cents: item.unit_amount_cents, currency: @proposal.currency } },
+                            { label: "Amount", cell: ->(item) { render "components/amount", cents: item.amount_cents, currency: @proposal.currency } } ] %>
+    <% else %>
+      <%= render "components/empty_state", icon: "briefcase", title: "No lines yet", heading_tag: :h3,
+                 message: "Add priced lines when you edit this draft." %>
+    <% end %>
+
+    <%= render "components/card", title: "Totals" do %>
+      <dl class="grid gap-2">
+        <div class="flex justify-between gap-4">
+          <dt>Subtotal</dt>
+          <dd><%= render "components/amount", cents: @proposal.subtotal_cents, currency: @proposal.currency %></dd>
+        </div>
+        <div class="flex justify-between gap-4">
+          <dt class="break-words"><%= proposal_tax_label(@proposal) %></dt>
+          <dd><%= render "components/amount", cents: @proposal.tax_cents, currency: @proposal.currency %></dd>
+        </div>
+        <div class="flex justify-between gap-4 border-t border-base-content/10 pt-2 font-semibold">
+          <dt>Total</dt>
+          <dd><%= render "components/amount", cents: @proposal.total_cents, currency: @proposal.currency %></dd>
+        </div>
+      </dl>
+    <% end %>
+  </section>
+
+  <%= render "components/card", title: "Terms and conditions" do %>
+    <p class="whitespace-pre-line break-words"><%= @proposal.terms_and_conditions || not_given %></p>
+  <% end %>
+</div>

@@ -1,0 +1,111 @@
+<%# The proposal builder (feature 21b): every PRD §7 field but milestones (21c). The line-items controller adds
+    and removes lines and previews the totals; the server works out the real ones on save. Without JavaScript
+    the form still saves, with one blank line to fill in each time. Amounts are shown only in a known
+    currency, so a crafted currency never reaches money(). %>
+<%# locals: (proposal:, url:, method:, cancel_path:) -%>
+<% currency = proposal.currency.presence_in(Currency::CODES) %>
+<% legend_class = "font-heading text-lg font-semibold" %>
+<%= form_with model: proposal, scope: :proposal, url: url, method: method, class: "grid gap-6", data: { controller: "line-items" } do |form| %>
+  <% errors = proposal_error_items(proposal) %>
+  <%= render "components/error_summary", items: errors if errors.any? %>
+
+  <%= render "components/card" do %>
+    <fieldset class="grid gap-4">
+      <legend class="<%= legend_class %>">Recipient</legend>
+      <p class="text-sm text-base-content/70">The person who will review this proposal.</p>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <%= form.text_field :recipient_name, required: true, maxlength: Proposal::RECIPIENT_NAME_LENGTH, autocomplete: "off" %>
+        <%= form.email_field :recipient_email, required: true, maxlength: Proposal::EMAIL_LENGTH, autocomplete: "off" %>
+      </div>
+    </fieldset>
+  <% end %>
+
+  <%= render "components/card" do %>
+    <fieldset class="grid gap-4">
+      <legend class="<%= legend_class %>">Project</legend>
+      <%= form.text_field :title, required: true, maxlength: Proposal::TITLE_LENGTH, hint: "For example, Clinic booking system." %>
+      <%= form.text_area :scope, rows: 4, maxlength: Proposal::TEXT_LENGTH %>
+      <%= form.text_area :deliverables, rows: 4, maxlength: Proposal::TEXT_LENGTH %>
+      <%= form.text_area :timeline, rows: 3, maxlength: Proposal::TEXT_LENGTH %>
+    </fieldset>
+  <% end %>
+
+  <%= render "components/card" do %>
+    <fieldset class="grid gap-4">
+      <legend class="<%= legend_class %>">Commercial terms</legend>
+      <div class="grid gap-4 sm:grid-cols-3">
+        <%= form.select :billing_model, Proposal::BILLING_MODELS.map { [ it.humanize, it ] },
+                        { prompt: "Choose a billing model" }, { required: true } %>
+        <%= form.select :currency, Currency::CODES, {}, { required: true, data: { line_items_target: "currency", action: "line-items#refresh" } } %>
+        <%= form.date_field :expires_on, hint: "Needed before the proposal is sent.", min: "0001-01-01", max: "9999-12-31" %>
+      </div>
+      <%= form.text_area :payment_terms, rows: 3, maxlength: Proposal::TEXT_LENGTH, hint: "For example, 50% deposit, balance on launch." %>
+    </fieldset>
+  <% end %>
+
+  <%= render "components/card" do %>
+    <fieldset class="grid gap-4">
+      <legend class="<%= legend_class %>">Line items</legend>
+      <p class="text-sm text-base-content/70">A line left completely blank is ignored.</p>
+      <div class="grid gap-4" data-line-items-target="list">
+        <% number = 0 %>
+        <%= form.fields_for :proposal_items, include_id: false do |item_form| %>
+          <% number += 1 unless item_form.object.marked_for_destruction? %>
+          <%= render "admin/proposals/item_fields", form: item_form, number: number, currency: currency %>
+        <% end %>
+      </div>
+      <template data-line-items-target="template">
+        <%= form.fields_for :proposal_items, ProposalItem.new, child_index: "NEW_LINE", include_id: false do |item_form| %>
+          <%= render "admin/proposals/item_fields", form: item_form, number: 0, currency: currency %>
+        <% end %>
+      </template>
+      <div>
+        <%= render "components/button", label: "Add line", variant: "outline", hidden: true,
+                                        data: { line_items_target: "addButton", action: "line-items#add" } %>
+      </div>
+    </fieldset>
+  <% end %>
+
+  <%= render "components/card" do %>
+    <fieldset class="grid gap-4">
+      <legend class="<%= legend_class %>">Tax</legend>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <%= form.text_field :tax_rate_percent, inputmode: "decimal", autocomplete: "off",
+                            hint: "Leave blank for no tax. For example, 15 for GST.",
+                            data: { line_items_target: "taxRate", action: "line-items#refresh" } %>
+        <%= form.text_field :tax_label, maxlength: Proposal::TAX_LABEL_LENGTH, hint: "For example, GST.",
+                            data: { line_items_target: "taxLabel", action: "line-items#refresh" } %>
+      </div>
+    </fieldset>
+  <% end %>
+
+  <%= render "components/card", title: "Totals" do %>
+    <p class="text-sm text-base-content/70">Preview: recalculated when you save.</p>
+    <dl class="grid gap-2">
+      <div class="flex justify-between gap-4">
+        <dt>Subtotal</dt>
+        <dd class="font-mono tabular-nums" data-line-items-target="subtotal"><%= currency ? money(proposal.subtotal_cents, currency) : "—" %></dd>
+      </div>
+      <div class="flex justify-between gap-4">
+        <dt class="break-words" data-line-items-target="taxName"><%= proposal_tax_label(proposal) %></dt>
+        <dd class="font-mono tabular-nums" data-line-items-target="tax"><%= currency ? money(proposal.tax_cents, currency) : "—" %></dd>
+      </div>
+      <div class="flex justify-between gap-4 border-t border-base-content/10 pt-2 font-semibold">
+        <dt>Total</dt>
+        <dd class="font-mono tabular-nums" data-line-items-target="total"><%= currency ? money(proposal.total_cents, currency) : "—" %></dd>
+      </div>
+    </dl>
+  <% end %>
+
+  <%= render "components/card" do %>
+    <fieldset class="grid gap-4">
+      <legend class="<%= legend_class %>">Terms</legend>
+      <%= form.text_area :terms_and_conditions, rows: 8, maxlength: Proposal::TERMS_LENGTH %>
+    </fieldset>
+  <% end %>
+
+  <div class="flex flex-wrap gap-3">
+    <%= render "components/button", label: "Save draft", type: "submit" %>
+    <%= render "components/button", label: "Cancel", href: cancel_path, variant: "ghost" %>
+  </div>
+<% end %>

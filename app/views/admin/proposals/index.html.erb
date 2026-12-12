@@ -1,0 +1,14 @@
+<% content_for :title, "Proposals · TechDrive" %>
+<% content_for :page_title, "Proposals" %>
+
+<div class="grid max-w-5xl gap-6">
+  <h1 class="font-heading text-3xl font-semibold">Proposals</h1>
+
+  <% if @proposals.any? %>
+    <%= render "admin/proposals/list", proposals: @proposals, caption: "Proposals", party: true %>
+    <%= render "components/pagination", pagy: @pagy, label: "Proposal pages" %>
+  <% else %>
+    <%= render "components/empty_state", icon: "briefcase", title: "No proposals yet",
+               message: "Draft a proposal from a lead's page or a client's Proposals tab." %>
+  <% end %>
+</div>

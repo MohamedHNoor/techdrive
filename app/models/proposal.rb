@@ -1,0 +1,155 @@
+# A proposal to a lead or a client organisation (docs/database-schema.md §4,
+# A-08). Feature 21b drafts them: every PRD §7 field but milestones, and
+# priced lines. Before every save the model works out each line's amount, the
+# subtotal, the tax and the total from the lines it keeps, so no amount is
+# ever taken from a form. Tax is one rate and label per proposal, applied to
+# each line and rounded half up per line (docs/architecture.md, rounding
+# drift). Feature 22 numbers and issues proposals.
+class Proposal < ApplicationRecord
+  # A storage guard, not a business limit: one trillion in cents, so oversized
+  # input is a validation error rather than a bigint overflow.
+  MAX_AMOUNT_CENTS = 100_000_000_000_000
+  BILLING_MODELS = %w[ fixed_price milestone hourly ].freeze
+  TITLE_LENGTH = 150
+  RECIPIENT_NAME_LENGTH = 100
+  EMAIL_LENGTH = 255
+  TEXT_LENGTH = 10_000
+  TERMS_LENGTH = 20_000
+  TAX_LABEL_LENGTH = 50
+  TAX_RATE_FORMAT = /\A\d{1,3}(\.\d{1,2})?\z/
+  RESTORE_LEAD = "Restore this lead before drafting or editing its proposals.".freeze
+  RESTORE_CLIENT = "Restore this client before drafting or editing its proposals.".freeze
+
+  belongs_to :lead, optional: true
+  belongs_to :client_organization, optional: true
+  belongs_to :created_by, class_name: "User"
+  # The scope stops Rails finding the inverse itself, so it is named.
+  has_many :proposal_items, -> { order(:position) }, inverse_of: :proposal
+  # A line left completely blank is ignored. Rails finds a line's id only
+  # among this proposal's lines, so another proposal's id is RecordNotFound.
+  accepts_nested_attributes_for :proposal_items, allow_destroy: true, reject_if: :all_blank
+
+  enum :billing_model, BILLING_MODELS.index_by(&:itself), prefix: true, validate: { allow_nil: true }
+  # Only drafts until feature 22, which adds the other PRD statuses.
+  enum :status, { draft: "draft" }, validate: true
+
+  # NUL characters are removed because Postgres refuses them in text.
+  normalizes :title, :recipient_name, with: ->(value) { value.delete("\0").strip }
+  normalizes :recipient_email, with: ->(value) { value.delete("\0").strip.downcase }
+  normalizes :scope, :deliverables, :timeline, :payment_terms, :terms_and_conditions, :tax_label,
+             with: ->(value) { value.delete("\0").strip.presence }
+
+  before_validation :calculate_totals
+
+  validates :title, presence: true, length: { maximum: TITLE_LENGTH }
+  validates :recipient_name, presence: true, length: { maximum: RECIPIENT_NAME_LENGTH }
+  validates :recipient_email, presence: true, length: { maximum: EMAIL_LENGTH }
+  validates :recipient_email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_blank: true
+  validates :scope, :deliverables, :timeline, :payment_terms, length: { maximum: TEXT_LENGTH }
+  validates :terms_and_conditions, length: { maximum: TERMS_LENGTH }
+  validates :billing_model, presence: true
+  validates :currency, inclusion: { in: Currency::CODES, message: "must be NZD or USD" }
+  validate :tax_rate_valid
+  validates :tax_label, length: { maximum: TAX_LABEL_LENGTH }
+  validates :tax_label, presence: { message: "is needed with a tax rate" }, if: :tax_rate_bps
+  validates :tax_label, absence: { message: "needs a tax rate" }, if: -> { tax_rate_bps.nil? && @tax_rate_percent.blank? }
+  # Years 1 to 9999 only, as the form's min and max also say, so a crafted
+  # year never reaches Postgres (the lesson of F-42).
+  validates :expires_on, comparison: { greater_than_or_equal_to: Date.new(1), less_than_or_equal_to: Date.new(9999, 12, 31),
+                                       message: "must be a real date" }, allow_nil: true
+  validates :total_cents, numericality: { less_than_or_equal_to: MAX_AMOUNT_CENTS, message: "is too large" }
+  validate :party_present
+  validate :party_current
+
+  scope :newest_first, -> { order(updated_at: :desc, id: :desc) }
+
+  # An unsaved draft for a lead or a client organisation. A lead's draft is
+  # addressed to the lead's contact; an organisation's starts with no
+  # recipient. The currency follows A-03, and staff can change it.
+  def self.draft_for(party, created_by:)
+    case party
+    when Lead
+      new(lead: party, recipient_name: party.contact_name, recipient_email: party.email,
+          currency: Currency.default_for(party.country), created_by: created_by)
+    when ClientOrganization
+      new(client_organization: party, currency: party.default_currency, created_by: created_by)
+    else
+      raise ArgumentError, "a proposal is for a lead or a client organisation, not #{party.class}"
+    end
+  end
+
+  # Exact basis points for a percentage such as "12.5", or nil when it isn't
+  # one from 0 to 100 with at most two decimals.
+  def self.parse_basis_points(text)
+    return unless text.match?(TAX_RATE_FORMAT)
+
+    whole, fraction = text.split(".")
+    basis_points = Integer(whole, 10) * 100 + Integer(fraction.to_s.ljust(2, "0"), 10)
+    basis_points if basis_points <= 10_000
+  end
+
+  # Saves the form's changes under a row lock, so two saves of one draft run
+  # one after the other and the stored totals always match the stored lines.
+  def update_draft(attributes)
+    with_lock do
+      # The lock reloads the proposal, so its attributes are only set from here on.
+      assign_attributes(attributes)
+      save
+    end
+  end
+
+  def party = lead || client_organization
+  def party_archived? = lead ? lead.archived? : client_organization&.archived?
+
+  # The lines that will be saved: not removed in the form.
+  def kept_items = proposal_items.reject(&:marked_for_destruction?)
+
+  # The tax rate as the form shows it: the text typed, or the saved rate as a
+  # percentage ("15", "12.5", "15.25").
+  def tax_rate_percent
+    return @tax_rate_percent if defined?(@tax_rate_percent)
+    return unless tax_rate_bps
+
+    whole, hundredths = tax_rate_bps.divmod(100)
+    hundredths.zero? ? whole.to_s : format("%d.%02d", whole, hundredths).delete_suffix("0")
+  end
+
+  def tax_rate_percent=(value)
+    @tax_rate_percent = value.to_s.strip
+    self.tax_rate_bps = @tax_rate_percent.empty? ? nil : self.class.parse_basis_points(@tax_rate_percent)
+  end
+
+  private
+    # Lines are numbered in the order they are shown. A line whose quantity or
+    # unit amount is invalid has no amount and fails validation, so it is left
+    # out of the totals here.
+    def calculate_totals
+      lines = kept_items
+      lines.each.with_index(1) do |item, position|
+        item.position = position
+        item.calculate_amount
+      end
+      amounts = lines.filter_map(&:amount_cents)
+      self.subtotal_cents = amounts.sum
+      self.tax_cents = tax_rate_bps ? amounts.sum { Rounding.half_up(Rational(it * tax_rate_bps, 10_000)) } : 0
+      self.total_cents = subtotal_cents + tax_cents
+    end
+
+    def tax_rate_valid
+      return if @tax_rate_percent.blank? || tax_rate_bps
+
+      errors.add(:tax_rate_percent, "must be a percentage from 0 to 100, with at most 2 decimal places")
+    end
+
+    def party_present
+      errors.add(:base, "A proposal needs a lead or a client.") unless lead || client_organization
+    end
+
+    def party_current
+      if lead&.archived?
+        errors.add(:base, RESTORE_LEAD)
+      elsif client_organization&.archived?
+        errors.add(:base, RESTORE_CLIENT)
+      end
+    end
+end

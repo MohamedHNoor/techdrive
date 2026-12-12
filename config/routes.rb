@@ -68,6 +68,7 @@ Rails.application.routes.draw do
         resource :loss, only: %i[ new create ]
         resource :archive, only: %i[ create destroy ]
         resource :assignment, only: :update
+        resources :proposals, only: %i[ new create ]
         resources :follow_ups, path: "follow-ups", only: :create do
           scope module: :follow_ups do
             resource :completion, only: :create
@@ -76,6 +77,7 @@ Rails.application.routes.draw do
       end
     end
     resources :follow_ups, path: "follow-ups", only: :index
+    resources :proposals, only: %i[ index show edit update ]
     resources :email_deliveries, path: "email-deliveries", only: :index
     resources :notifications, only: :index do
       member { patch :read }
@@ -85,6 +87,7 @@ Rails.application.routes.draw do
     resources :client_organizations, path: "clients", only: %i[ index new create show edit update ] do
       scope module: :client_organizations do
         resource :archive, only: %i[ create destroy ]
+        resources :proposals, only: %i[ index new create ]
         resources :contacts, only: %i[ index new create edit update ] do
           scope module: :contacts do
             resource :invitation, only: :create

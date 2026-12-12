@@ -428,6 +428,11 @@ with `SELECT ... FOR UPDATE` (ADR-014), and on the year's first number it
 creates the row with `INSERT ... ON CONFLICT DO NOTHING` and then locks it.
 
 ### proposals
+Feature 21b creates the draft columns (everything below except `revision_of_id`,
+`number`, the decision timestamps, `snapshot` and `snapshot_digest`), with
+`proposals_status_check` allowing only `draft`. Feature 22 adds those columns,
+widens the status check to every status and adds the issued-document check.
+
 | Column | Type | Rules |
 |---|---|---|
 | lead_id | uuid | FK |

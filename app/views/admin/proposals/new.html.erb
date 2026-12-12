@@ -1,0 +1,23 @@
+<% content_for :title, "New proposal · TechDrive" %>
+<% content_for :page_title, "Proposals" %>
+
+<%# Drafting from a lead (Admin::Leads::ProposalsController) or an organisation's Proposals tab. %>
+<% lead = @proposal.lead %>
+<% organization = @proposal.client_organization %>
+<div class="grid w-full max-w-4xl gap-6">
+  <div>
+    <% if lead %>
+      <%= render "components/breadcrumbs", items: [ [ "Leads", admin_leads_path ], [ lead.contact_name, admin_lead_path(lead) ], [ "New proposal", nil ] ] %>
+    <% else %>
+      <%= render "components/breadcrumbs", items: [ [ "Clients", admin_client_organizations_path ],
+                                                    [ organization.name, admin_client_organization_proposals_path(organization) ],
+                                                    [ "New proposal", nil ] ] %>
+    <% end %>
+    <h1 class="break-words font-heading text-3xl font-semibold">New proposal</h1>
+    <p class="mt-2 text-sm text-base-content/70">For <%= lead ? lead.contact_name : organization.name %>. It's saved as a draft.</p>
+  </div>
+
+  <%= render "admin/proposals/form", proposal: @proposal, method: :post,
+             url: lead ? admin_lead_proposals_path(lead) : admin_client_organization_proposals_path(organization),
+             cancel_path: lead ? admin_lead_path(lead) : admin_client_organization_proposals_path(organization) %>
+</div>
