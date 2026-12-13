@@ -90,7 +90,7 @@ end
 gem "pundit", "~> 2.5"
 
 # Email delivery through Resend, as the production Action Mailer delivery method (ADR-018) [https://github.com/resend/resend-ruby]
-gem "resend", "~> 1.22"
+gem "resend", "~> 1.23"
 
 # Pagination for admin lists (ADR-020) [https://github.com/ddnexus/pagy]
 gem "pagy", "~> 43.8"
