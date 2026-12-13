@@ -479,6 +479,21 @@ RSpec.describe "Admin leads", type: :request do
           expect(html.at("main h1").text).to eq("<b>Bold</b> Name")
         end
 
+        it "shows an issued proposal on the timeline, after which the lead is at Proposal sent" do
+          lead = create(:lead, stage: "contacted")
+          proposal = create(:proposal, lead:, title: "Clinic booking system", expires_on: Date.current + 30, items: [ {} ])
+          Crm::ProposalIssuance.new(proposal, actor: world.admin).call
+
+          get admin_lead_path(lead)
+
+          entries = html.css("main ol[aria-label='Activity'] > li").map { it.text.squish }
+          issued = entries.index { it.start_with?("Issued proposal #{proposal.reload.number} Avery Admin") }
+          moved = entries.index { it.start_with?("Moved from Contacted to Proposal sent Avery Admin") }
+          expect(entries[issued]).to end_with("Clinic booking system")
+          expect(moved).to be < issued
+          expect(html.at("main").text.squish).to include("Stage: Proposal sent")
+        end
+
         it "shows the activity timeline newest first, naming who added each entry" do
           lead = create(:lead)
           travel_to(Time.zone.local(2026, 12, 7, 9, 0)) do

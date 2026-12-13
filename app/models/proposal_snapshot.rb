@@ -1,9 +1,24 @@
 # The commercial details a proposal PDF renders from (ADR-013): a hash with
 # string keys and only JSON values, so it survives a JSON round trip unchanged.
-# Feature 22 stores it at issue, and ProposalPdf can then regenerate the same
-# document from the stored copy. Built from the saved proposal only.
+# Feature 22a stores it at issue, with its digest, and ProposalPdf can then
+# regenerate the same document from the stored copy. Built from the saved
+# proposal only.
 class ProposalSnapshot
   def self.build(proposal) = new(proposal).to_h
+
+  # The SHA-256 of the snapshot as canonical JSON, with hash keys sorted at
+  # every level. Postgres reorders a jsonb value's keys, so the stored copy
+  # gives the same digest as the one built at issue.
+  def self.digest(snapshot) = Digest::SHA256.hexdigest(JSON.generate(canonical(snapshot)))
+
+  def self.canonical(value)
+    case value
+    when Hash then value.sort_by { |key, _| key.to_s }.to_h { |key, item| [ key.to_s, canonical(item) ] }
+    when Array then value.map { canonical(it) }
+    else value
+    end
+  end
+  private_class_method :canonical
 
   def initialize(proposal)
     @proposal = proposal
@@ -13,7 +28,7 @@ class ProposalSnapshot
     milestones = milestone_rows
 
     {
-      "number" => nil,
+      "number" => proposal.number,
       "title" => proposal.title,
       "agency" => agency,
       "recipient" => { "name" => proposal.recipient_name, "email" => proposal.recipient_email },

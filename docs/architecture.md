@@ -219,8 +219,18 @@ Full columns, constraints and indexes are in `database-schema.md`.
 
 ### 6.3 Proposal issue and acceptance (P3)
 
-See OD-06 in `decisions.md`. `Crm::ProposalIssuance` assigns the number,
-writes the snapshot and enqueues the email and PDF. `Crm::ProposalAcceptance`
+See OD-06 in `decisions.md`. `Crm::ProposalIssuance` (22a) locks the draft,
+then its lead and client, and checks the issuing rules: an expiry date of
+today or later, at least one line item, and a lead or client that isn't
+archived. In one transaction it
+takes the next `PRO-` number from `Documents::NumberAllocator`, sets
+`issued_at` and status `sent`, stores the snapshot and its SHA-256 digest,
+and writes the `proposal.issued` audit entry. For a lead's proposal it also
+adds a `proposal` timeline entry, and a lead at New, Contacted or Qualified
+moves to Proposal sent; a lead at a later stage keeps its stage. After the
+commit it enqueues `GenerateDocumentPdfJob`, which stores the PDF and then
+emails it to the recipient. From then on the proposal, its lines and its
+milestones are read-only. `Crm::ProposalAcceptance`
 locks the proposal, checks status `sent`/`viewed` and expiry, verifies the
 snapshot digest matches, records `proposal_acceptances`, sets `accepted`, and
 notifies staff.

@@ -1,0 +1,64 @@
+<% content_for :title, "Issue #{@proposal.title} · Proposals · TechDrive" %>
+<% content_for :page_title, "Proposals" %>
+
+<%# What issuing does, and anything to fix first. Names and titles are escaped text. %>
+<% lead = @proposal.lead %>
+<div class="grid w-full max-w-2xl gap-6">
+  <div>
+    <%= render "components/breadcrumbs", items: [ [ "Proposals", admin_proposals_path ], [ @proposal.title, admin_proposal_path(@proposal) ],
+                                                  [ "Issue", nil ] ] %>
+    <h1 class="break-words font-heading text-3xl font-semibold">Issue <%= @proposal.title %></h1>
+  </div>
+
+  <% if @proposal.errors.any? %>
+    <div role="alert" class="alert alert-soft alert-error items-start">
+      <%= icon "error", css_class: "size-5 mt-0.5" %>
+      <div>
+        <p class="font-semibold">Fix this draft before issuing it</p>
+        <ul class="mt-1 list-disc pl-5">
+          <% @proposal.errors.full_messages.each do |message| %>
+            <li><%= message %></li>
+          <% end %>
+        </ul>
+        <% unless @proposal.party_archived? %>
+          <p class="mt-2"><%= link_to "Edit draft", edit_admin_proposal_path(@proposal), class: "link" %></p>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <%= render "components/card" do %>
+    <div class="grid gap-4">
+      <p>
+        Issuing gives this proposal the next number, freezes its details and emails it as a PDF to
+        <strong><%= @proposal.recipient_name %></strong> (<span class="break-all"><%= @proposal.recipient_email %></span>).
+        You can't edit it afterwards.
+      </p>
+      <% if lead && Crm::ProposalIssuance::EARLY_STAGES.include?(lead.stage) %>
+        <p>The lead moves to Proposal sent.</p>
+      <% end %>
+
+      <dl class="grid gap-4 sm:grid-cols-3">
+        <div>
+          <dt class="text-sm text-base-content/70">Total</dt>
+          <dd><%= render "components/amount", cents: @proposal.total_cents, currency: @proposal.currency %></dd>
+        </div>
+        <div>
+          <dt class="text-sm text-base-content/70">Expiry date</dt>
+          <dd><%= @proposal.expires_on ? tag.time(l(@proposal.expires_on, format: :long), datetime: @proposal.expires_on.iso8601) : "Not given" %></dd>
+        </div>
+        <div>
+          <dt class="text-sm text-base-content/70">Line items</dt>
+          <dd><%= @proposal.proposal_items.size %></dd>
+        </div>
+      </dl>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <% if @proposal.errors.none? %>
+          <%= button_to "Issue and email", admin_proposal_issue_path(@proposal), class: "btn btn-primary" %>
+        <% end %>
+        <%= link_to "Cancel", admin_proposal_path(@proposal), class: "link" %>
+      </div>
+    </div>
+  <% end %>
+</div>

@@ -126,6 +126,27 @@ RSpec.describe "Admin proposals", type: :request do
           expect(fields).to include("No tax" => "NZD 0.00", "Total" => "NZD 0.00")
         end
 
+        it "offers Edit and Issue proposal on a draft" do
+          proposal = create(:proposal)
+
+          get admin_proposal_path(proposal)
+
+          expect(html.at("main a[href='#{new_admin_proposal_issue_path(proposal)}']").text.squish).to eq("Issue proposal")
+          expect(html.at("main a[href='#{edit_admin_proposal_path(proposal)}']")).to be_present
+          expect(html.text).not_to include("Issued")
+        end
+
+        it "shows an issued proposal's number and issue date, with neither Edit nor Issue" do
+          proposal = travel_to(Time.zone.local(2026, 12, 14, 9)) { create(:proposal, :issued) }
+
+          get admin_proposal_path(proposal)
+
+          expect(html.at("main").text.squish).to include("#{proposal.number} · Issued 14 December 2026")
+          expect(html.at("main span.status-badge, main .badge")&.text&.squish).to eq("Sent")
+          expect(html.at("main a[href='#{edit_admin_proposal_path(proposal)}']")).to be_nil
+          expect(html.at("main a[href='#{new_admin_proposal_issue_path(proposal)}']")).to be_nil
+        end
+
         it "offers the PDF as a download the browser follows, also while the lead is archived" do
           proposal = create(:proposal)
 
@@ -445,12 +466,45 @@ RSpec.describe "Admin proposals", type: :request do
 
           get admin_proposal_path(proposal)
           expect(html.at("main a[href='#{edit_admin_proposal_path(proposal)}']")).to be_nil
+          expect(html.at("main a[href='#{new_admin_proposal_issue_path(proposal)}']")).to be_nil
           expect(html.text).to include("Restore the lead to edit this draft.")
 
           save(proposal, title: "Changed")
           expect(response).to have_http_status(:unprocessable_content)
           expect(html.css("[role=alert] li").map { it.text.squish }).to include(Proposal::RESTORE_LEAD)
           expect(proposal.reload.title).not_to eq("Changed")
+        end
+
+        it "sends an issued proposal's edit page and saves back to its preview, changing nothing" do
+          proposal = create(:proposal, :issued, title: "Kept")
+
+          get edit_admin_proposal_path(proposal)
+          expect(response).to redirect_to(admin_proposal_path(proposal))
+          expect(flash[:alert]).to eq("Issued proposals can't be edited.")
+
+          save(proposal, title: "Changed")
+          expect(response).to redirect_to(admin_proposal_path(proposal))
+          expect(response).to have_http_status(:see_other)
+          expect(flash[:alert]).to eq("Issued proposals can't be edited.")
+          expect(proposal.reload.title).to eq("Kept")
+        end
+
+        it "refuses a save that finds the proposal issued under its lock" do
+          proposal = create(:proposal, title: "Kept")
+          issue_meanwhile = lambda do
+            Proposal.where(id: proposal.id).update_all(status: "sent", number: "PRO-2026-9999", issued_at: Time.current, snapshot: {},
+                                                       snapshot_digest: "a" * 64)
+          end
+          allow_any_instance_of(Proposal).to receive(:with_lock).and_wrap_original do |original, *args, &block|
+            issue_meanwhile.call
+            original.call(*args, &block)
+          end
+
+          save(proposal, title: "Changed")
+
+          expect(response).to redirect_to(admin_proposal_path(proposal))
+          expect(flash[:alert]).to eq("Issued proposals can't be edited.")
+          expect(proposal.reload.title).to eq("Kept")
         end
 
         it "answers 404 for an unknown proposal" do

@@ -109,4 +109,35 @@ RSpec.describe ProposalSnapshot do
       expect(JSON.parse(JSON.generate(snapshot))).to eq(snapshot)
     end
   end
+  it "carries the number of an issued proposal" do
+    proposal = create(:proposal, :issued)
+
+    expect(proposal.snapshot["number"]).to eq(proposal.number).and start_with("PRO-")
+    expect(snapshot_of(proposal)["number"]).to eq(proposal.number)
+  end
+
+  describe ".digest" do
+    it "is the SHA-256 of the snapshot as JSON with sorted keys" do
+      expect(described_class.digest({ "b" => 1, "a" => { "d" => [ { "f" => nil, "e" => "x" } ], "c" => "Kōwhai" } }))
+        .to eq(Digest::SHA256.hexdigest('{"a":{"c":"Kōwhai","d":[{"e":"x","f":null}]},"b":1}'))
+    end
+
+    it "gives the same digest for the stored jsonb copy, which Postgres reorders" do
+      proposal = create(:proposal, :issued, title: "Website rebuild", tax_rate_percent: "15", tax_label: "GST",
+                                            items: [ { description: "Design", quantity: "1.5", unit_amount: "1000.00" } ],
+                                            milestones: [ { title: "Deposit", percentage: "30", due_on: Date.new(2027, 1, 31) },
+                                                          { title: "Launch", percentage: "70" } ])
+      stored = Proposal.find(proposal.id).snapshot
+
+      expect(stored.keys).not_to eq(proposal.snapshot.keys)
+      expect(described_class.digest(stored)).to eq(proposal.snapshot_digest)
+      expect(proposal.snapshot_digest).to match(/\A\h{64}\z/)
+    end
+
+    it "changes when any value changes" do
+      snapshot = create(:proposal, :issued).snapshot
+
+      expect(described_class.digest(snapshot.merge("total_cents" => snapshot["total_cents"] + 1))).not_to eq(described_class.digest(snapshot))
+    end
+  end
 end

@@ -1,0 +1,18 @@
+<%# Every value comes from the snapshot, the terms as issued, and is escaped text. Amounts carry their currency code. %>
+<% agency = @snapshot["agency"] %>
+<% contacts = [ agency["email"], agency["phone"] ].compact %>
+<p>Hello <%= @snapshot["recipient"]["name"] %>,</p>
+
+<p>
+  <%= agency["name"] %> has sent you proposal <strong><%= @snapshot["number"] %></strong>: <%= @snapshot["title"] %>.
+</p>
+
+<p style="margin: 0 0 24px;">
+  Total: <strong><%= money(@snapshot["total_cents"], @snapshot["currency"]) %></strong><br>
+  Expiry date: <%= l(Date.iso8601(@snapshot["expires_on"]), format: :long) %>
+</p>
+
+<p>The proposal is attached as a PDF.</p>
+<% if contacts.any? %>
+  <p>Questions? Contact <%= agency["name"] %> at <%= contacts.join(" or ") %>.</p>
+<% end %>

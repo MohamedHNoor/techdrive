@@ -53,6 +53,43 @@ RSpec.describe "Admin proposal PDFs", type: :request do
         expect_draft_pdf(filename: "proposal-draft.pdf", title: "Draft proposal")
       end
 
+      it "redirects an issued proposal to its stored PDF through a URL that expires after five minutes" do
+        proposal = create(:proposal, :issued)
+        proposal.pdf.attach(io: StringIO.new("%PDF-stored copy"), filename: "#{proposal.number}.pdf", content_type: "application/pdf",
+                            identify: false)
+
+        get admin_proposal_pdf_path(proposal)
+
+        expect(response).to have_http_status(:found)
+        location = response.location
+        expect(location).to start_with("http://www.example.com/rails/active_storage/disk/")
+
+        get location
+        expect(response).to have_http_status(:ok)
+        expect(response.media_type).to eq("application/pdf")
+        expect(response.headers["Content-Disposition"]).to start_with("attachment;").and include(%(filename="#{proposal.number}.pdf"))
+        expect(response.body).to eq("%PDF-stored copy")
+
+        travel 6.minutes do
+          get location
+          expect(response).to have_http_status(:not_found)
+        end
+      end
+
+      it "renders an issued proposal from its snapshot until the PDF is stored" do
+        proposal = create(:proposal, :issued, title: "Clinic booking system")
+
+        get admin_proposal_pdf_path(proposal)
+
+        expect(response).to have_http_status(:ok)
+        expect(response.media_type).to eq("application/pdf")
+        expect(response.headers["Content-Disposition"]).to start_with("attachment;").and include(%(filename="#{proposal.number}.pdf"))
+        text = pdf_text(response.body).squish
+        expect(text).to include(proposal.number, "Clinic booking system")
+        expect(text).not_to include("Draft")
+        expect(proposal.reload.pdf).not_to be_attached
+      end
+
       it "answers 404 for an unknown proposal" do
         get admin_proposal_pdf_path(SecureRandom.uuid)
 
@@ -66,6 +103,9 @@ RSpec.describe "Admin proposal PDFs", type: :request do
     sign_in_as(world.staff_sam)
 
     get admin_proposal_pdf_path(proposal)
+    expect(response).to have_http_status(:forbidden)
+
+    get admin_proposal_pdf_path(create(:proposal, :issued, lead: create(:lead, assigned_to: world.staff_sam)))
     expect(response).to have_http_status(:forbidden)
 
     get admin_proposal_pdf_path(SecureRandom.uuid)
@@ -83,7 +123,9 @@ RSpec.describe "Admin proposal PDFs", type: :request do
 
   it "sends signed-out visitors to sign in" do
     get admin_proposal_pdf_path(create(:proposal))
+    expect(response).to redirect_to(login_path)
 
+    get admin_proposal_pdf_path(create(:proposal, :issued))
     expect(response).to redirect_to(login_path)
   end
 end

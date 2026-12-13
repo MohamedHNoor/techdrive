@@ -30,11 +30,12 @@ RSpec.describe EmailDelivery do
     expect(delivery.error_message.length).to eq(1_000)
   end
 
-  it "names the enquiry emails and follow-up reminders, and falls back to the mailer and action" do
+  it "names the enquiry emails, follow-up reminders and issued proposals, and falls back to the mailer and action" do
     expect(build(:email_delivery, action: "acknowledgement").display_name).to eq("Enquiry acknowledgement")
     expect(build(:email_delivery, action: "new_lead_notification").display_name).to eq("New enquiry notification")
     expect(build(:email_delivery, mailer: "CrmMailer", action: "follow_up_reminder").display_name).to eq("Follow-up reminder")
-    expect(build(:email_delivery, mailer: "ProposalMailer", action: "issued").display_name).to eq("ProposalMailer#issued")
+    expect(build(:email_delivery, mailer: "ProposalMailer", action: "issued").display_name).to eq("Proposal issued")
+    expect(build(:email_delivery, mailer: "OtherMailer", action: "other").display_name).to eq("OtherMailer#other")
   end
 
   it "lists the newest first" do

@@ -8,6 +8,7 @@ module LeadActivitiesHelper
     when "stage_change"
       [ "arrow-right", "Moved from #{activity.metadata["from"].to_s.humanize} to #{activity.metadata["to"].to_s.humanize}" ]
     when "assignment" then [ "users", assignment_title(activity.metadata) ]
+    when "proposal" then [ "doc", "Issued proposal #{activity.metadata["number"]}" ]
     else
       [ "info", { "archived" => "Archived", "restored" => "Restored" }.fetch(activity.metadata["event"], activity.kind.humanize) ]
     end

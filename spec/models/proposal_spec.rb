@@ -427,6 +427,104 @@ RSpec.describe Proposal do
     end
   end
 
+  describe "issuing rules" do
+    def issue_errors(**attributes)
+      proposal = create(:proposal, **attributes)
+      proposal.valid?(:issue)
+      proposal.errors[:base]
+    end
+
+    it "accepts a valid draft with an expiry date and a line" do
+      expect(issue_errors(expires_on: Date.current + 1, items: [ line("1", "10") ])).to be_empty
+    end
+
+    it "needs an expiry date" do
+      expect(issue_errors(expires_on: nil, items: [ line("1", "10") ])).to eq([ Proposal::NEEDS_EXPIRY ])
+    end
+
+    it "needs an expiry date of today or later in New Zealand time, and accepts today" do
+      # 12:00 UTC on 14 December is 01:00 on 15 December in Auckland (NZDT).
+      travel_to Time.utc(2026, 12, 14, 12) do
+        expect(issue_errors(expires_on: Date.new(2026, 12, 14), items: [ line("1", "10") ])).to eq([ Proposal::EXPIRY_PASSED ])
+        expect(issue_errors(expires_on: Date.new(2026, 12, 15), items: [ line("1", "10") ])).to be_empty
+      end
+    end
+
+    it "needs at least one line item" do
+      expect(issue_errors(expires_on: Date.current, items: [])).to eq([ Proposal::NEEDS_LINE ])
+    end
+
+    it "reports every problem at once" do
+      expect(issue_errors(expires_on: nil, items: [])).to eq([ Proposal::NEEDS_EXPIRY, Proposal::NEEDS_LINE ])
+    end
+
+    it "keeps the draft's own rules, such as an archived lead" do
+      proposal = create(:proposal, expires_on: Date.current, items: [ line("1", "10") ])
+      proposal.lead.archive!(by: world.admin)
+
+      expect(proposal.reload.valid?(:issue)).to be(false)
+      expect(proposal.errors[:base]).to eq([ Proposal::RESTORE_LEAD ])
+    end
+
+    it "is checked only when issuing" do
+      expect(build(:proposal, expires_on: nil)).to be_valid
+    end
+  end
+
+  describe "issued proposals" do
+    let(:proposal) do
+      create(:proposal, :issued, title: "Kept", items: [ line("2", "10") ], milestones: [ { percentage: "40" }, { percentage: "60" } ])
+    end
+
+    it "refuses any change to the terms, and leaves the row as it was" do
+      expect(proposal.update(title: "Changed")).to be(false)
+      expect(proposal.errors[:base]).to eq([ Proposal::ISSUED ])
+      expect(proposal.update(total_cents: 1)).to be(false)
+      expect(proposal.reload).to have_attributes(title: "Kept", total_cents: 2_000)
+    end
+
+    it "refuses update_draft" do
+      expect(proposal.update_draft(title: "Changed")).to be(false)
+      expect(proposal.errors[:base]).to eq([ Proposal::ISSUED ])
+      expect(proposal.reload.title).to eq("Kept")
+    end
+
+    it "saves when nothing changed, as attaching the PDF does" do
+      expect(proposal.save).to be(true)
+    end
+
+    it "stays valid after its lead or client is archived" do
+      proposal.lead.archive!(by: world.admin)
+      organization_proposal = create(:proposal, :for_organization, :issued)
+      organization_proposal.client_organization.archive!
+
+      expect(proposal.reload).to be_valid
+      expect(organization_proposal.reload).to be_valid
+    end
+
+    it "freezes its lines and milestones" do
+      item = proposal.proposal_items.first
+      milestone = proposal.proposal_milestones.first
+
+      expect { item.update!(description: "Changed") }.to raise_error(ActiveRecord::ReadOnlyRecord)
+      expect { item.destroy }.to raise_error(ActiveRecord::ReadOnlyRecord)
+      expect { milestone.update!(title: "Changed") }.to raise_error(ActiveRecord::ReadOnlyRecord)
+      expect { milestone.destroy }.to raise_error(ActiveRecord::ReadOnlyRecord)
+      expect { proposal.proposal_items.create!(description: "Extra", quantity: "1", unit_amount: "5", position: 2) }
+        .to raise_error(ActiveRecord::ReadOnlyRecord)
+      expect { proposal.proposal_milestones.create!(title: "Extra", percentage: "10", position: 3, amount_cents: 1) }
+        .to raise_error(ActiveRecord::ReadOnlyRecord)
+      expect(ProposalItem.find(item.id).description).to eq("Discovery workshop")
+    end
+
+    it "leaves a draft's lines and milestones editable" do
+      draft = create(:proposal, items: [ line("1", "10") ], milestones: [ { percentage: "100" } ])
+
+      expect(draft.proposal_items.first).not_to be_readonly
+      expect(draft.proposal_milestones.first).not_to be_readonly
+    end
+  end
+
   describe "database checks" do
     let!(:proposal) { create(:proposal, items: [ line("1", "10") ]) }
 
@@ -440,6 +538,25 @@ RSpec.describe Proposal do
       refused { proposal.update_columns(total_cents: -1) }
       refused { proposal.update_columns(tax_rate_bps: 10_001) }
       refused { proposal.update_columns(status: "sent") }
+      refused { proposal.update_columns(status: "won") }
+    end
+
+    it "refuses an issued row without its number, issue time, snapshot or digest" do
+      issued = { status: "sent", number: "PRO-2026-0001", issued_at: Time.current, snapshot: { "number" => "PRO-2026-0001" },
+                 snapshot_digest: "a" * 64 }
+
+      issued.except(:status).each_key do |column|
+        refused { proposal.update_columns(issued.merge(column => nil)) }
+      end
+      expect { proposal.update_columns(issued) }.not_to raise_error
+    end
+
+    it "refuses a second proposal with the same number" do
+      proposal.update_columns(status: "sent", number: "PRO-2026-0001", issued_at: Time.current, snapshot: {}, snapshot_digest: "a" * 64)
+      other = create(:proposal)
+
+      expect { other.update_columns(status: "sent", number: "PRO-2026-0001", issued_at: Time.current, snapshot: {}, snapshot_digest: "b" * 64) }
+        .to raise_error(ActiveRecord::RecordNotUnique)
     end
 
     it "refuses lines with no quantity or a negative unit amount" do

@@ -194,8 +194,9 @@ end
 ```
 
 - Tracked mail uses the `TracksDelivery` concern
-  (`app/mailers/concerns/tracks_delivery.rb`). Today only `EnquiryMailer`
-  includes it; the password reset, invitation and MFA emails are not tracked.
+  (`app/mailers/concerns/tracks_delivery.rb`). `EnquiryMailer`, `CrmMailer`
+  and `ProposalMailer` include it; the password reset, invitation and MFA
+  emails are not tracked.
 - `Mailer.deliver_tracked_later(action, to:, record:)` creates the
   `EmailDelivery` row (status `queued`) and then enqueues the mail with
   `deliver_later`, passing only the row, so job arguments and their log lines
@@ -239,7 +240,7 @@ All 13 PRD templates (PRD §14.1) with HTML and text parts:
 | `MfaMailer` | `code` (sent with `deliver_now`, ADR-010) | P1 |
 | `InvitationMailer` | `staff_invitation`, `client_invitation` | P1 (staff), P3 (client) |
 | `EnquiryMailer` | `acknowledgement`, `new_lead_notification` | P2 |
-| `ProposalMailer` | `issued`, `accepted` (to staff) | P3 |
+| `ProposalMailer` | `issued` (to the recipient, with the stored PDF attached, feature 22a), `accepted` (to staff) | P3 |
 | `CrmMailer` | `follow_up_reminder` (to the follow-up's assignee, feature 20) | P3 |
 | `ProjectMailer` | `update`, `new_message`, `milestone_approval_request`, `change_request_update` | P5 |
 | `BillingMailer` | `invoice_issued`, `payment_reminder`, `payment_receipt`, `payment_failed` | P6 |
@@ -276,6 +277,10 @@ public_s3:      { service: S3, bucket: <%= ENV["STORAGE_PUBLIC_BUCKET"] %>, publ
 - `Client::ProjectFilesController#show` and the admin equivalent load the
   record through the policy scope, authorize `download?`, then
   `redirect_to file.url(expires_in: 5.minutes, disposition: :attachment)`.
+- `Admin::Proposals::PdfsController` (22a) does the same for an issued
+  proposal's stored PDF, with `allow_other_host: true` for cloud services.
+  Controllers that build these URLs include `ActiveStorage::SetCurrent` so
+  the Disk service can.
 - Consider `config.active_storage.draw_routes = false` once the public CMS
   images use their own routes; at minimum, private blobs are never rendered
   with the default redirect routes. Decide in P4 task P4-11.
@@ -305,9 +310,18 @@ public_s3:      { service: S3, bucket: <%= ENV["STORAGE_PUBLIC_BUCKET"] %>, publ
 - A draft proposal's PDF (21d) is rendered from a fresh snapshot on each
   download at `/admin/proposals/:id/pdf`, never stored, and marked "Draft
   proposal" in its heading and "Draft, not issued" on every page.
-- `GenerateDocumentPdfJob` (22) attaches an issued document's PDF to the
-  record; downloads go through authorized controllers. Emails that attach PDFs
-  wait for the PDF job (the email job is enqueued by the PDF job on success).
+- `GenerateDocumentPdfJob` (22a) renders an issued proposal's PDF from its
+  stored snapshot only and attaches it once as the private `pdf`
+  (`PRO-<year>-<number>.pdf`). It writes the file before attaching it, so a
+  failed write or a refused attach leaves nothing attached and the next run
+  stores it again. It then queues `ProposalMailer.issued` once, unless an
+  `email_deliveries` row for that proposal and action already exists. The
+  email attaches the stored bytes, so it always waits for the PDF. A re-run
+  finds both done and adds neither; a draft is ignored and a deleted proposal
+  discarded.
+- Downloads go through authorized controllers. Until the job has stored an
+  issued proposal's PDF, `/admin/proposals/:id/pdf` renders it from the
+  snapshot on request, under the same `PRO-<year>-<number>.pdf` name.
 - Brand fonts embedded: static TTF files of Geist (Regular, Bold) and
   Bricolage Grotesque (Bold) in `vendor/fonts/`, with their SIL Open Font
   License texts. Prawn's built-in fonts cover only Windows-1252, so names with

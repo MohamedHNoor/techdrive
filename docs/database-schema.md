@@ -429,9 +429,15 @@ creates the row with `INSERT ... ON CONFLICT DO NOTHING` and then locks it.
 
 ### proposals
 Feature 21b creates the draft columns (everything below except `revision_of_id`,
-`number`, the decision timestamps, `snapshot` and `snapshot_digest`), with
-`proposals_status_check` allowing only `draft`. Feature 22 adds those columns,
-widens the status check to every status and adds the issued-document check.
+`number`, `issued_at`, the decision timestamps, `snapshot` and
+`snapshot_digest`), with `proposals_status_check` allowing only `draft`.
+Feature 22a (`add_issue_columns_to_proposals`) adds `number` with its unique
+index where not null, `issued_at`, `snapshot` and `snapshot_digest`, widens
+`proposals_status_check` to the six statuses below and adds
+`proposals_issued_check`. The model's status enum has `draft` and `sent` until
+22b to 22d use the rest; those features add the decision timestamps
+(`first_viewed_at`, `accepted_at`, `rejected_at`, `expired_at`) and
+`revision_of_id`.
 
 | Column | Type | Rules |
 |---|---|---|
@@ -454,12 +460,16 @@ widens the status check to every status and adds the issued-document check.
 | status | string ! | `draft`, `sent`, `viewed`, `accepted`, `rejected`, `expired` |
 | issued_at, first_viewed_at, accepted_at, rejected_at, expired_at | timestamptz | |
 | snapshot | jsonb | set at issue (ADR-013) |
-| snapshot_digest | string | SHA-256 of the snapshot |
+| snapshot_digest | string | SHA-256 hex of the snapshot as JSON with keys sorted (`ProposalSnapshot.digest`), so the stored jsonb copy gives the same digest |
 | created_by_id | uuid ! | FK -> users |
 
 Checks: `lead_id IS NOT NULL OR client_organization_id IS NOT NULL` (A-08);
-`status = 'draft' OR (number IS NOT NULL AND snapshot IS NOT NULL)`.
-`has_one_attached :pdf` (private; feature 22, rendered from the stored snapshot).
+`proposals_issued_check`: `status = 'draft' OR (number IS NOT NULL AND
+issued_at IS NOT NULL AND snapshot IS NOT NULL AND snapshot_digest IS NOT
+NULL)` (22a). Once issued, the model refuses any change but `status` and
+`updated_at`, and the proposal's lines and milestones are read-only.
+`has_one_attached :pdf` (private; stored by `GenerateDocumentPdfJob` from the
+issued snapshot, 22a).
 
 ### proposal_items
 | Column | Type | Rules |
@@ -1032,7 +1042,7 @@ Each phase's migrations must run cleanly up and down (`db:migrate`,
 | 13 | P3 | `complete_client_organizations`, `complete_organization_memberships` |
 | 14 | P3 | `extend_leads_for_crm`, `create_lead_activities`, `create_follow_ups`; feature 19a added `add_pipeline_fields_to_leads` (`lost_reason`, `archived_at` and the lost-reason check); feature 20 added `create_follow_ups` (with the completion check) |
 | 15 | P3 | `create_document_sequences` |
-| 16 | P3 | `create_proposals`, `create_proposal_items`, `create_proposal_milestones`, `create_proposal_acceptances` |
+| 16 | P3 | `create_proposals`, `create_proposal_items`, `create_proposal_milestones`, `create_proposal_acceptances`; feature 22a added `add_issue_columns_to_proposals` (`number`, `issued_at`, `snapshot`, `snapshot_digest`, the widened status check and the issued check) |
 | 17 | P3 | `create_notifications`; feature 19b added it with `add_assigned_to_to_leads` (`leads.assigned_to_id` and its `(assigned_to_id, stage)` index) |
 | 18 | P4 | `create_projects` (+ unique `(id, currency)`), `create_project_memberships`, `add_project_to_leads`, `add_project_to_audit_logs` |
 | 19 | P4 | `create_project_phases`, `create_milestones`, `create_tasks`, `create_task_comments` |

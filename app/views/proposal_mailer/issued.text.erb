@@ -1,0 +1,14 @@
+<% agency = @snapshot["agency"] -%>
+<% contacts = [ agency["email"], agency["phone"] ].compact -%>
+Hello <%= @snapshot["recipient"]["name"] %>,
+
+<%= agency["name"] %> has sent you proposal <%= @snapshot["number"] %>: <%= @snapshot["title"] %>.
+
+Total: <%= money(@snapshot["total_cents"], @snapshot["currency"]) %>
+Expiry date: <%= l(Date.iso8601(@snapshot["expires_on"]), format: :long) %>
+
+The proposal is attached as a PDF.
+<% if contacts.any? -%>
+
+Questions? Contact <%= agency["name"] %> at <%= contacts.join(" or ") %>.
+<% end -%>

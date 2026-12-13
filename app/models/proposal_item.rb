@@ -14,6 +14,10 @@ class ProposalItem < ApplicationRecord
   # Touching keeps the proposal's "Updated" time right when only a line changes.
   belongs_to :proposal, inverse_of: :proposal_items, touch: true
 
+  # An issued proposal's lines and schedule are frozen with it (ADR-013), so
+  # adding, saving or deleting one raises ActiveRecord::ReadOnlyRecord.
+  def readonly? = super || (proposal.present? && !proposal.draft_in_database?)
+
   # NUL characters are removed because Postgres refuses them in text.
   normalizes :description, with: ->(value) { value.delete("\0").strip }
 

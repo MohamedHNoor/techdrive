@@ -32,5 +32,22 @@ FactoryBot.define do
       lead { nil }
       client_organization
     end
+
+    # Issued the way Crm::ProposalIssuance does it, without the audit row,
+    # timeline entry or job: a number (from a test-only year, so it never meets
+    # one the allocator hands out), the issue time, and the snapshot with its digest.
+    trait :issued do
+      expires_on { Date.current + 30 }
+      items { [ {} ] }
+
+      after(:create) do |proposal|
+        proposal.assign_attributes(number: FactoryBot.generate(:proposal_number), status: "sent", issued_at: Time.current)
+        proposal.snapshot = ProposalSnapshot.build(proposal)
+        proposal.snapshot_digest = ProposalSnapshot.digest(proposal.snapshot)
+        proposal.save!
+      end
+    end
   end
+
+  sequence(:proposal_number) { |n| format("PRO-2000-%04d", n) }
 end

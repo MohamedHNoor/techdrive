@@ -21,13 +21,13 @@ RSpec.describe "Admin email log", type: :request do
         create(:email_delivery, record: lead, recipient: "jordan@example.test", status: "sent", attempts: 1,
                                 sent_at: Time.zone.local(2026, 12, 7, 14, 31))
       end
-      create(:email_delivery, record: nil, mailer: "ProposalMailer", action: "issued", created_at: 1.year.ago)
+      create(:email_delivery, record: nil, mailer: "OtherMailer", action: "other", created_at: 1.year.ago)
 
       get admin_email_deliveries_path
 
       expect(response).to have_http_status(:ok)
-      expect(html.at("main h1 + p").text).to eq("Emails about enquiries and follow-ups, newest first.")
-      expect(cards.map { it.at("h2").text }).to eq([ "Enquiry acknowledgement", "New enquiry notification", "ProposalMailer#issued" ])
+      expect(html.at("main h1 + p").text).to eq("Emails about enquiries, follow-ups and proposals, newest first.")
+      expect(cards.map { it.at("h2").text }).to eq([ "Enquiry acknowledgement", "New enquiry notification", "OtherMailer#other" ])
 
       sent, failed, other = cards.to_a
       expect(sent.at(".badge").text).to eq("Sent")
@@ -58,6 +58,17 @@ RSpec.describe "Admin email log", type: :request do
       expect(cards.sole.at("a[href]")).to be_nil
     end
 
+    it "names an issued proposal's email, without a link to its proposal" do
+      proposal = create(:proposal, :issued)
+      create(:email_delivery, record: proposal, mailer: "ProposalMailer", action: "issued", recipient: "aroha@example.test")
+
+      get admin_email_deliveries_path
+
+      expect(cards.sole.at("h2").text).to eq("Proposal issued")
+      expect(fields(cards.sole)).to include("To" => "aroha@example.test")
+      expect(cards.sole.at("a[href]")).to be_nil
+    end
+
     it "shows the last error of an email that is still being retried" do
       create(:email_delivery, attempts: 2, error_class: "Resend::Error::InternalServerError", error_message: "Internal error")
 
@@ -82,7 +93,7 @@ RSpec.describe "Admin email log", type: :request do
 
       expect(cards).to be_empty
       expect(html.css("main h2").map(&:text)).to eq([ "No emails yet" ])
-      expect(html.at("main").text.squish).to include("Emails about enquiries and follow-ups appear here once they are queued.")
+      expect(html.at("main").text.squish).to include("Emails about enquiries, follow-ups and proposals appear here once they are queued.")
     end
   end
 

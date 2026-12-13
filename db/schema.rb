@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -348,13 +348,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_090000) do
     t.uuid "created_by_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "number"
+    t.datetime "issued_at"
+    t.jsonb "snapshot"
+    t.string "snapshot_digest"
     t.index ["client_organization_id"], name: "index_proposals_on_client_organization_id"
     t.index ["created_by_id"], name: "index_proposals_on_created_by_id"
     t.index ["lead_id"], name: "index_proposals_on_lead_id"
+    t.index ["number"], name: "index_proposals_on_number", unique: true, where: "(number IS NOT NULL)"
     t.check_constraint "billing_model::text = ANY (ARRAY['fixed_price'::character varying, 'milestone'::character varying, 'hourly'::character varying]::text[])", name: "proposals_billing_model_check"
     t.check_constraint "currency::text = ANY (ARRAY['NZD'::character varying, 'USD'::character varying]::text[])", name: "proposals_currency_check"
     t.check_constraint "lead_id IS NOT NULL OR client_organization_id IS NOT NULL", name: "proposals_party_check"
-    t.check_constraint "status::text = 'draft'::text", name: "proposals_status_check"
+    t.check_constraint "status::text = 'draft'::text OR number IS NOT NULL AND issued_at IS NOT NULL AND snapshot IS NOT NULL AND snapshot_digest IS NOT NULL", name: "proposals_issued_check"
+    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'sent'::character varying, 'viewed'::character varying, 'accepted'::character varying, 'rejected'::character varying, 'expired'::character varying]::text[])", name: "proposals_status_check"
     t.check_constraint "subtotal_cents >= 0 AND tax_cents >= 0 AND total_cents >= 0", name: "proposals_totals_check"
     t.check_constraint "tax_rate_bps >= 0 AND tax_rate_bps <= 10000", name: "proposals_tax_rate_bps_check"
   end

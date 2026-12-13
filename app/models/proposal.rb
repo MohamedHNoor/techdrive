@@ -6,8 +6,9 @@
 # form. Tax is one rate and label per proposal, applied to each line and
 # rounded half up per line (docs/architecture.md, rounding drift). The
 # schedule splits the total, tax included, by percentage or by fixed amount,
-# and must add up to it exactly (ADR-031). Feature 22 numbers and issues
-# proposals.
+# and must add up to it exactly (ADR-031). Feature 22a issues them:
+# Crm::ProposalIssuance numbers the proposal and stores the snapshot of its
+# terms, after which nothing about it can change (ADR-013).
 class Proposal < ApplicationRecord
   # A storage guard, not a business limit: one trillion in cents, so oversized
   # input is a validation error rather than a bigint overflow.
@@ -24,6 +25,13 @@ class Proposal < ApplicationRecord
   RESTORE_CLIENT = "Restore this client before drafting or editing its proposals.".freeze
   MILESTONE_SPLITS = %w[ percentage amount ].freeze
   FULL_SCHEDULE_BPS = 10_000
+  NEEDS_EXPIRY = "Add an expiry date before issuing.".freeze
+  EXPIRY_PASSED = "Change the expiry date to today or later before issuing.".freeze
+  NEEDS_LINE = "Add at least one line item before issuing.".freeze
+  ISSUED = "An issued proposal can't be changed.".freeze
+  # What an issued proposal may still change: later sub-features add the
+  # columns of their own status changes.
+  CHANGEABLE_AFTER_ISSUE = %w[ status updated_at ].freeze
 
   belongs_to :lead, optional: true
   belongs_to :client_organization, optional: true
@@ -36,10 +44,14 @@ class Proposal < ApplicationRecord
   has_many :proposal_milestones, -> { order(:position) }, inverse_of: :proposal
   # The same for milestones: blank ones are ignored, and ids resolve only here.
   accepts_nested_attributes_for :proposal_milestones, allow_destroy: true, reject_if: :all_blank
+  # The issued PDF, rendered from the snapshot by GenerateDocumentPdfJob and
+  # served only through the authorized download (ADR-017). Private storage.
+  has_one_attached :pdf
 
   enum :billing_model, BILLING_MODELS.index_by(&:itself), prefix: true, validate: { allow_nil: true }
-  # Only drafts until feature 22, which adds the other PRD statuses.
-  enum :status, { draft: "draft" }, validate: true
+  # The database allows every PRD status; each joins the enum with the
+  # sub-feature that reaches it (22b viewed, 22c accepted and rejected, 22d expired).
+  enum :status, { draft: "draft", sent: "sent" }, validate: true
 
   # NUL characters are removed because Postgres refuses them in text.
   normalizes :title, :recipient_name, with: ->(value) { value.delete("\0").strip }
@@ -68,9 +80,12 @@ class Proposal < ApplicationRecord
                                        message: "must be a real date" }, allow_nil: true
   validates :total_cents, numericality: { less_than_or_equal_to: MAX_AMOUNT_CENTS, message: "is too large" }
   validate :party_present
-  validate :party_current
+  # Only drafts: archiving a lead or client later never makes an issued proposal invalid.
+  validate :party_current, if: :draft_in_database?
   validates :milestone_split, inclusion: { in: MILESTONE_SPLITS, message: "must be Percentage or Fixed amount" }
   validate :schedule_valid
+  validate :issued_terms_unchanged
+  validate :issuable, on: :issue
 
   scope :newest_first, -> { order(updated_at: :desc, id: :desc) }
 
@@ -107,13 +122,22 @@ class Proposal < ApplicationRecord
 
   # Saves the form's changes under a row lock, so two saves of one draft run
   # one after the other and the stored totals always match the stored lines.
+  # A proposal issued in the meantime is refused, unchanged.
   def update_draft(attributes)
     with_lock do
       # The lock reloads the proposal, so its attributes are only set from here on.
+      unless draft?
+        errors.add(:base, ISSUED)
+        next false
+      end
       assign_attributes(attributes)
       save
     end
   end
+
+  # Whether the stored row is still a draft, whatever has been assigned since.
+  # The issuing save itself counts as a draft, so it may set the issue columns.
+  def draft_in_database? = status_in_database == "draft"
 
   def party = lead || client_organization
   def party_archived? = lead ? lead.archived? : client_organization&.archived?
@@ -212,6 +236,26 @@ class Proposal < ApplicationRecord
           errors.add(:milestone_percentages, "can't split a total this small. Use fewer milestones.")
         end
       end
+    end
+
+    # Once issued, the terms are frozen (ADR-013). Only the status and the
+    # time stamp may change, and a save with no column changes, such as the PDF
+    # job attaching the file, goes through.
+    def issued_terms_unchanged
+      return if draft_in_database?
+
+      errors.add(:base, ISSUED) if (changed - CHANGEABLE_AFTER_ISSUE).any?
+    end
+
+    # What issuing needs beyond a valid draft (feature 22a, owner decision
+    # 2026-12-14). Today is the app time zone's, Pacific/Auckland.
+    def issuable
+      if expires_on.nil?
+        errors.add(:base, NEEDS_EXPIRY)
+      elsif expires_on < Date.current
+        errors.add(:base, EXPIRY_PASSED)
+      end
+      errors.add(:base, NEEDS_LINE) if kept_items.empty?
     end
 
     def tax_rate_valid

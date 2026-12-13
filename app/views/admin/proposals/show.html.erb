@@ -16,16 +16,26 @@
         <%# Turbo would fetch the PDF as a page; the browser must follow the link to download it. %>
         <%= render "components/button", label: "Download PDF", href: admin_proposal_pdf_path(@proposal), variant: "outline",
                    icon: "doc", data: { turbo: false } %>
-        <% if policy([ :admin, @proposal ]).update? %>
+        <%# An issued proposal's terms are frozen, so only a draft offers Edit and Issue. %>
+        <% if @proposal.draft? && policy([ :admin, @proposal ]).update? %>
           <% if @proposal.party_archived? %>
             <p class="text-sm text-base-content/70">Restore the <%= @proposal.lead ? "lead" : "client" %> to edit this draft.</p>
           <% else %>
             <%= render "components/button", label: "Edit", href: edit_admin_proposal_path(@proposal), variant: "outline" %>
+            <% if policy([ :admin, @proposal ]).issue? %>
+              <%= render "components/button", label: "Issue proposal", href: new_admin_proposal_issue_path(@proposal) %>
+            <% end %>
           <% end %>
         <% end %>
       </div>
     </div>
     <p class="mt-2 text-sm text-base-content/70">For <%= proposal_party(@proposal) %></p>
+    <% if @proposal.number %>
+      <p class="mt-1 text-sm text-base-content/70">
+        <span class="font-mono"><%= @proposal.number %></span> · Issued
+        <%= tag.time l(@proposal.issued_at.to_date, format: :long), datetime: @proposal.issued_at.iso8601 %>
+      </p>
+    <% end %>
   </div>
 
   <%= render "components/card", title: "Recipient" do %>
