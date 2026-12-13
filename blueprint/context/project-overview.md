@@ -1,6 +1,6 @@
 # TechDrive - Project Overview
 
-<!-- blueprint:source-hash 1d16ac73e169aa13865e38103b47ff0f076a5979f27c8fdfc124838de8e89a55 -->
+<!-- blueprint:source-hash cd787245e92e44ab8e28b81c5cd201d0220d8a13e4e4966bc6330200f4819e46 -->
 
 > One Rails 8.1 app that runs the TechDrive agency (techdrive.dev) end to end: public site, CRM and proposals, project delivery, client portal, billing and reports. Detailed references live in `docs/` (PRD, architecture, schema, authorization, design system, integrations, testing, deployment, decisions).
 

@@ -12,13 +12,18 @@
         <h1 class="break-words font-heading text-3xl font-semibold"><%= @proposal.title %></h1>
         <span><span class="sr-only">Status: </span><%= status_badge @proposal.status %></span>
       </div>
-      <% if policy([ :admin, @proposal ]).update? %>
-        <% if @proposal.party_archived? %>
-          <p class="text-sm text-base-content/70">Restore the <%= @proposal.lead ? "lead" : "client" %> to edit this draft.</p>
-        <% else %>
-          <%= render "components/button", label: "Edit", href: edit_admin_proposal_path(@proposal), variant: "outline" %>
+      <div class="flex flex-wrap items-center gap-3">
+        <%# Turbo would fetch the PDF as a page; the browser must follow the link to download it. %>
+        <%= render "components/button", label: "Download PDF", href: admin_proposal_pdf_path(@proposal), variant: "outline",
+                   icon: "doc", data: { turbo: false } %>
+        <% if policy([ :admin, @proposal ]).update? %>
+          <% if @proposal.party_archived? %>
+            <p class="text-sm text-base-content/70">Restore the <%= @proposal.lead ? "lead" : "client" %> to edit this draft.</p>
+          <% else %>
+            <%= render "components/button", label: "Edit", href: edit_admin_proposal_path(@proposal), variant: "outline" %>
+          <% end %>
         <% end %>
-      <% end %>
+      </div>
     </div>
     <p class="mt-2 text-sm text-base-content/70">For <%= proposal_party(@proposal) %></p>
   </div>

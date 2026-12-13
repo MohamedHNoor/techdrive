@@ -126,6 +126,19 @@ RSpec.describe "Admin proposals", type: :request do
           expect(fields).to include("No tax" => "NZD 0.00", "Total" => "NZD 0.00")
         end
 
+        it "offers the PDF as a download the browser follows, also while the lead is archived" do
+          proposal = create(:proposal)
+
+          get admin_proposal_path(proposal)
+          link = html.at("main a[href='#{admin_proposal_pdf_path(proposal)}']")
+          expect(link.text.squish).to eq("Download PDF")
+          expect(link["data-turbo"]).to eq("false")
+
+          proposal.lead.archive!(by: world.admin)
+          get admin_proposal_path(proposal)
+          expect(html.at("main a[href='#{admin_proposal_pdf_path(proposal)}']")).to be_present
+        end
+
         it "shows user text as text" do
           proposal = create(:proposal, title: "<script>alert(1)</script>", scope: "<img src=x onerror=alert(1)>",
                             items: [ line("1", "10", "<i>line</i>") ])

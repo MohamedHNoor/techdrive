@@ -73,6 +73,9 @@ group :test do
 
   # WCAG checks in system specs [https://github.com/dequelabs/axe-core-gems]
   gem "axe-core-rspec"
+
+  # Reads generated PDFs back as text in specs [https://github.com/yob/pdf-reader]
+  gem "pdf-reader"
 end
 
 group :development do
@@ -91,3 +94,7 @@ gem "resend", "~> 1.22"
 
 # Pagination for admin lists (ADR-020) [https://github.com/ddnexus/pagy]
 gem "pagy", "~> 43.8"
+
+# PDFs rendered from document snapshots (ADR-016) [https://github.com/prawnpdf/prawn]
+gem "prawn", "~> 2.5"
+gem "prawn-table", "~> 0.2"

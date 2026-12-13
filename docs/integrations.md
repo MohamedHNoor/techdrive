@@ -295,14 +295,25 @@ public_s3:      { service: S3, bucket: <%= ENV["STORAGE_PUBLIC_BUCKET"] %>, publ
 
 ## 5. PDF generation (P3, P6)
 
-- Prawn plus `prawn-table` (ADR-016 / OD-05).
+- Prawn plus `prawn-table` (ADR-016 / OD-05, confirmed 2026-12-14).
 - One class per document in `app/pdfs/` (`ProposalPdf`, `InvoicePdf`,
   `ReceiptPdf`, `CreditNotePdf`) that renders **only from the document
-  snapshot**, so a re-generated PDF is identical to the issued one.
-- `GenerateDocumentPdfJob` attaches the PDF to the record; downloads go
-  through authorized controllers. Emails that attach PDFs wait for the PDF job
-  (the email job is enqueued by the PDF job on success).
-- Brand fonts embedded (TTF versions of Inter and Space Grotesk).
+  snapshot**, so a re-generated PDF is identical to the issued one. A
+  proposal's snapshot comes from `ProposalSnapshot.build` (21d): string keys
+  and plain JSON values, so the copy stored at issue renders the same.
+  Snapshot text is drawn literally; never pass `inline_format: true`.
+- A draft proposal's PDF (21d) is rendered from a fresh snapshot on each
+  download at `/admin/proposals/:id/pdf`, never stored, and marked "Draft
+  proposal" in its heading and "Draft, not issued" on every page.
+- `GenerateDocumentPdfJob` (22) attaches an issued document's PDF to the
+  record; downloads go through authorized controllers. Emails that attach PDFs
+  wait for the PDF job (the email job is enqueued by the PDF job on success).
+- Brand fonts embedded: static TTF files of Geist (Regular, Bold) and
+  Bricolage Grotesque (Bold) in `vendor/fonts/`, with their SIL Open Font
+  License texts. Prawn's built-in fonts cover only Windows-1252, so names with
+  macrons need the embedded fonts. Tagged (PDF/UA) output is out of reach for
+  Prawn; the HTML preview is the accessible version of a document.
+- `prawn` 2.5 depends on `ttfunk` 1.8, which pins `bigdecimal` to 3.x.
 
 ## 6. Background jobs (Solid Queue)
 

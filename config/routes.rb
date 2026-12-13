@@ -77,7 +77,11 @@ Rails.application.routes.draw do
       end
     end
     resources :follow_ups, path: "follow-ups", only: :index
-    resources :proposals, only: %i[ index show edit update ]
+    resources :proposals, only: %i[ index show edit update ] do
+      scope module: :proposals do
+        resource :pdf, only: :show
+      end
+    end
     resources :email_deliveries, path: "email-deliveries", only: :index
     resources :notifications, only: :index do
       member { patch :read }

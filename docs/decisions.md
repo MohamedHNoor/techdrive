@@ -172,12 +172,14 @@ background job. Proposals inside this decision (confirm before P6):
   paying at once) is recorded as an **unallocated payment** and raised to an
   administrator for refund or credit; it is never silently dropped.
 
-### ADR-016 PDF generation with Prawn - Proposed (resolves PRD OD-5, confirm before P3)
+### ADR-016 PDF generation with Prawn - Accepted (resolves PRD OD-5; confirmed 2026-12-14, feature 21d)
 Prawn (plus `prawn-table`) is pure Ruby, needs no headless browser in the
 Docker image, and produces deterministic documents. HTML-to-PDF libraries need
 Chrome or wkhtmltopdf in production, which adds image size and an attack
-surface. PDFs are generated in background jobs and stored as Active Storage
-attachments on the document record.
+surface. Issued documents' PDFs are generated in background jobs and stored as
+Active Storage attachments on the document record (proposals from feature 22).
+Draft proposal PDFs are the exception: rendered on request, marked as drafts
+and never stored (feature 21d).
 
 ### ADR-017 Private files served through authorized controllers - Accepted
 Source: PRD §10.4, §21. Active Storage's default blob routes use signed but
@@ -393,7 +395,7 @@ be invented during implementation.
 | OD-02 | Final agency domain | §27.2 | P2 (SEO canonical URLs) | **Resolved 2026-12-07:** techdrive.dev. It still reaches the app only through the `APP_HOST` env var; no hardcoded domain. |
 | OD-03 | Production email sending domain | §27.3 | P2 (real sends) | Development and test never send real email. |
 | OD-04 | File storage provider (S3, Cloudflare R2, other) | §27.4 | P4 (private files in production) | Disk service locally; storage config by env. |
-| OD-05 | PDF library | §27.5 | P3 | Proposed: Prawn (ADR-016). |
+| OD-05 | PDF library | §27.5 | P3 | Resolved 2026-12-14: Prawn and prawn-table (ADR-016). |
 | OD-06 | Proposal acceptance workflow | §27.6 | P3 | **Resolved 2026-10-25:** signed link, click-to-accept (flow below). |
 | OD-07 | GST and international tax treatment | §27.7 | P6 issue-ready invoices | Tax is configurable per line; defaults must be confirmed with an accountant before production. |
 | OD-08 | Backup retention policy | §27.8 | P8 | Provider defaults in staging only. |

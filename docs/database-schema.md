@@ -459,7 +459,7 @@ widens the status check to every status and adds the issued-document check.
 
 Checks: `lead_id IS NOT NULL OR client_organization_id IS NOT NULL` (A-08);
 `status = 'draft' OR (number IS NOT NULL AND snapshot IS NOT NULL)`.
-`has_one_attached :pdf` (private).
+`has_one_attached :pdf` (private; feature 22, rendered from the stored snapshot).
 
 ### proposal_items
 | Column | Type | Rules |
