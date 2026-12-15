@@ -1,0 +1,129 @@
+<%# Every value comes from the snapshot, the terms as issued, as escaped text; long text keeps its line breaks
+    through CSS, never HTML. Parts the snapshot leaves empty are left out, as the PDF leaves them out. %>
+<% agency = @snapshot["agency"] %>
+<% client = @snapshot["client"] %>
+<% currency = @snapshot["currency"] %>
+<% project = { "Scope" => @snapshot["scope"], "Deliverables" => @snapshot["deliverables"], "Timeline" => @snapshot["timeline"] }.compact %>
+<% client_lines = [ client["name"], *client["address_lines"], client["country"] ].compact_blank %>
+<% milestones = @snapshot["milestones"] %>
+<% contacts = [ (mail_to(agency["email"], agency["email"], class: "link") if agency["email"]), agency["phone"] ].compact %>
+<% label = "text-sm text-base-content/70" %>
+<% heading = "font-heading text-xl font-semibold" %>
+<% content_for :title, "Proposal #{@snapshot["number"]} | #{agency["name"]}" %>
+<% content_for :wide_card, "true" %>
+<% content_for :head do %>
+  <meta name="robots" content="noindex, nofollow">
+<% end %>
+
+<div class="grid gap-2">
+  <p class="<%= label %>">Proposal <span class="font-mono"><%= @snapshot["number"] %></span> from <%= agency["name"] %></p>
+  <h1 class="auth-title break-words"><%= @snapshot["title"] %></h1>
+  <% if @snapshot["expires_on"] %>
+    <p class="<%= label %>">Valid until <%= snapshot_date(@snapshot["expires_on"]) %></p>
+  <% end %>
+</div>
+
+<section class="grid gap-3" aria-labelledby="prepared-for">
+  <h2 id="prepared-for" class="<%= heading %>">Prepared for</h2>
+  <dl class="grid gap-4 sm:grid-cols-2">
+    <div>
+      <dt class="<%= label %>">Recipient</dt>
+      <dd class="break-words"><%= @snapshot["recipient"]["name"] %></dd>
+      <dd class="break-all"><%= @snapshot["recipient"]["email"] %></dd>
+    </div>
+    <% if client_lines.any? %>
+      <div>
+        <dt class="<%= label %>">Client</dt>
+        <% client_lines.each do |line| %>
+          <dd class="break-words"><%= line %></dd>
+        <% end %>
+      </div>
+    <% end %>
+  </dl>
+</section>
+
+<% if project.any? %>
+  <section class="grid gap-3" aria-labelledby="project">
+    <h2 id="project" class="<%= heading %>">Project</h2>
+    <dl class="grid gap-4">
+      <% project.each do |name, text| %>
+        <div>
+          <dt class="<%= label %>"><%= name %></dt>
+          <dd class="whitespace-pre-line break-words"><%= text %></dd>
+        </div>
+      <% end %>
+    </dl>
+  </section>
+<% end %>
+
+<section class="grid gap-3" aria-labelledby="commercial-terms">
+  <h2 id="commercial-terms" class="<%= heading %>">Commercial terms</h2>
+  <dl class="grid gap-4 sm:grid-cols-3">
+    <div>
+      <dt class="<%= label %>">Billing model</dt>
+      <dd><%= @snapshot["billing_model"].humanize %></dd>
+    </div>
+    <div>
+      <dt class="<%= label %>">Currency</dt>
+      <dd><%= currency %></dd>
+    </div>
+    <% if @snapshot["expires_on"] %>
+      <div>
+        <dt class="<%= label %>">Expiry date</dt>
+        <dd><%= snapshot_date(@snapshot["expires_on"]) %></dd>
+      </div>
+    <% end %>
+    <% if @snapshot["payment_terms"] %>
+      <div class="sm:col-span-3">
+        <dt class="<%= label %>">Payment terms</dt>
+        <dd class="whitespace-pre-line break-words"><%= @snapshot["payment_terms"] %></dd>
+      </div>
+    <% end %>
+  </dl>
+</section>
+
+<section class="grid gap-3" aria-labelledby="line-items">
+  <h2 id="line-items" class="<%= heading %>">Line items</h2>
+  <%= render "components/table", caption: "Line items", rows: @snapshot["items"],
+             columns: [ { label: "Description", primary: true, cell: ->(item) { item["description"] } },
+                        { label: "Quantity", cell: ->(item) { snapshot_quantity(item["quantity"]) } },
+                        { label: "Unit amount", cell: ->(item) { render "components/amount", cents: item["unit_amount_cents"], currency: } },
+                        { label: "Amount", cell: ->(item) { render "components/amount", cents: item["amount_cents"], currency: } } ] %>
+
+  <dl class="grid gap-2 rounded-box border border-base-content/10 p-4">
+    <div class="flex justify-between gap-4">
+      <dt>Subtotal</dt>
+      <dd><%= render "components/amount", cents: @snapshot["subtotal_cents"], currency: %></dd>
+    </div>
+    <div class="flex justify-between gap-4">
+      <dt class="break-words"><%= snapshot_tax_label(@snapshot) %></dt>
+      <dd><%= render "components/amount", cents: @snapshot["tax_cents"], currency: %></dd>
+    </div>
+    <div class="flex justify-between gap-4 border-t border-base-content/10 pt-2 font-semibold">
+      <dt>Total</dt>
+      <dd><%= render "components/amount", cents: @snapshot["total_cents"], currency: %></dd>
+    </div>
+  </dl>
+</section>
+
+<% if milestones.any? %>
+  <section class="grid gap-3" aria-labelledby="milestones">
+    <h2 id="milestones" class="<%= heading %>">Milestones</h2>
+    <%= render "components/table", caption: "Milestones", rows: milestones,
+               columns: [ { label: "Milestone", primary: true, cell: ->(milestone) { snapshot_milestone_title(milestone) } },
+                          { label: "Due date", cell: ->(milestone) { snapshot_date(milestone["due_on"]) } },
+                          ({ label: "Percentage", cell: ->(milestone) { "#{Proposal.format_basis_points(milestone["percentage_bps"])}%" } } if @snapshot["milestone_split"] == "percentage"),
+                          { label: "Amount", cell: ->(milestone) { render "components/amount", cents: milestone["amount_cents"], currency: } } ].compact %>
+  </section>
+<% end %>
+
+<% if @snapshot["terms_and_conditions"] %>
+  <section class="grid gap-3" aria-labelledby="terms">
+    <h2 id="terms" class="<%= heading %>">Terms and conditions</h2>
+    <p class="whitespace-pre-line break-words"><%= @snapshot["terms_and_conditions"] %></p>
+  </section>
+<% end %>
+
+<% if contacts.any? %>
+  <p class="<%= label %>">Questions? Contact <%= agency["name"] %> at <%= safe_join(contacts, " or ") %>.</p>
+<% end %>

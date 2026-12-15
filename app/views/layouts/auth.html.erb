@@ -10,7 +10,8 @@
     <%= render "layouts/shared/flash" %>
     <%= render "components/confirm" %>
 
-    <%# An ink page: a top bar back to the website, then the card over a faint grid. %>
+    <%# An ink page: a top bar back to the website, then the card over a faint grid. A page that sets
+        content_for :wide_card, such as the proposal review, gets a card wide enough for tables. %>
     <div class="relative z-10 flex min-h-screen flex-col">
       <header class="flex h-18 items-center justify-between gap-4 px-5 sm:px-8">
         <%= link_to root_path, class: "inline-flex min-h-11 items-center", aria: { label: "TechDrive home" } do %>
@@ -20,7 +21,8 @@
       </header>
 
       <div class="flex flex-1 flex-col items-center justify-center gap-5 px-5 pb-12 pt-6">
-        <main id="main" tabindex="-1" class="auth-card card w-full max-w-[26.25rem] border focus:outline-none" style="background: var(--app-surface)">
+        <main id="main" tabindex="-1" class="auth-card card w-full <%= content_for?(:wide_card) ? "max-w-4xl" : "max-w-[26.25rem]" %> border focus:outline-none"
+              style="background: var(--app-surface)">
           <div class="card-body gap-6 p-6 sm:p-8">
             <%= yield %>
           </div>

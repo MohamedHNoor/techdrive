@@ -34,6 +34,7 @@ Authentication and MFA decisions: ADR-009, ADR-010, ADR-024. Pundit: ADR-011.
 | Staff | Active `staff_memberships` row with any other role: `staff`, `developer`, `customer_support` or `bookkeeper`. These roles are job labels only; access comes from the flags in §2.1 |
 | Client user | One or more active `organization_memberships` rows |
 | System | Jobs, webhooks; acts without a user and is logged as `actor_label` `system`/`stripe`/`resend` |
+| Proposal recipient | Holder of a valid proposal review link (OD-06, 22b); no session and no user record; logged as `actor_label` `recipient` |
 
 A deactivated user (`users.deactivated_at`) or membership (`deactivated_at`)
 grants nothing. A user is never both staff and a client contact (ADR-024).
@@ -312,6 +313,7 @@ store the requested path (validated as internal before redirecting back).
 | Sign-in | Email and password, `rate_limit to: 10, within: 3.minutes` on `SessionsController#create` (generator default) |
 | No public sign-up | Staff created by administrators; clients by invitation (ADR-009) |
 | Invitation | Signed, purpose-scoped token valid 7 days, single use (invalidated by `invitation_accepted_at`), replaced on resend or when a pending client user is invited to another organisation, and killed when a pending invitee is reactivated (resend to send a new one). Refused while the invitee has no active staff or organisation membership. A client user who has already accepted gets an access notice linking to `/portal` instead of a link. Tokens are filtered from the "Started" request log line |
+| Proposal review | Signed, purpose-scoped `:review` token (22b) emailed in the issued proposal email and stored nowhere. Valid 30 days or until the proposal's expiry date (inclusive, Pacific/Auckland), whichever is sooner, and only while the proposal is `sent` or `viewed`: the token embeds that, so a decision or expiry invalidates every link. Every failure gets the same 404 page. `/proposal_reviews/:token` needs no sign-in, is marked noindex, and its token is filtered from the "Started" request log line. The first use moves `sent` to `viewed` under the row lock and writes `proposal.viewed` once |
 | Password reset | Generator flow with generic responses; resets destroy all other sessions |
 | MFA | Emailed 6-digit code required for administrators on every new session before any authenticated page loads (ADR-010): HMAC digest bound to the session, 10-minute expiry, 5 attempts, a new code replaces the old one, resend at most 1 per minute and 5 per hour. Routes: `GET`/`PATCH /mfa/challenge`, `POST /mfa/code` |
 | Session expiry | 14 days of inactivity for staff and clients, 12 hours for administrators; absolute maximum 30 days (confirmed 2026-10-25) |

@@ -47,6 +47,13 @@ FactoryBot.define do
         proposal.save!
       end
     end
+
+    # Opened by the recipient through the review link, without the audit row.
+    trait :viewed do
+      issued
+
+      after(:create) { |proposal| proposal.update!(status: "viewed", first_viewed_at: Time.current) }
+    end
   end
 
   sequence(:proposal_number) { |n| format("PRO-2000-%04d", n) }

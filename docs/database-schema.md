@@ -141,7 +141,7 @@ Index: U `(user_id, client_organization_id)`; `(client_organization_id, role)`; 
 | Column | Type | Rules |
 |---|---|---|
 | actor_id | uuid | FK -> users; null for system/webhook actions |
-| actor_label | string ! | `user`, `system`, `stripe`, `resend` |
+| actor_label | string ! | `user`, `system`, `stripe`, `resend`, `recipient` (a proposal recipient acting through the signed review link, 22b) |
 | action | string ! | dotted name, for example `invoice.issued`, `session.created`, `staff.permissions_changed` |
 | auditable_type | string | polymorphic |
 | auditable_id | uuid | polymorphic |
@@ -434,10 +434,11 @@ Feature 21b creates the draft columns (everything below except `revision_of_id`,
 Feature 22a (`add_issue_columns_to_proposals`) adds `number` with its unique
 index where not null, `issued_at`, `snapshot` and `snapshot_digest`, widens
 `proposals_status_check` to the six statuses below and adds
-`proposals_issued_check`. The model's status enum has `draft` and `sent` until
-22b to 22d use the rest; those features add the decision timestamps
-(`first_viewed_at`, `accepted_at`, `rejected_at`, `expired_at`) and
-`revision_of_id`.
+`proposals_issued_check`. Feature 22b (`add_first_viewed_at_to_proposals`)
+adds `first_viewed_at`, set by the recipient's first use of the review link,
+and `proposals_viewed_check`; the model's status enum gains `viewed`. 22c and
+22d add the other statuses to the enum, the decision timestamps (`accepted_at`,
+`rejected_at`, `expired_at`) and `revision_of_id`.
 
 | Column | Type | Rules |
 |---|---|---|
@@ -466,8 +467,13 @@ index where not null, `issued_at`, `snapshot` and `snapshot_digest`, widens
 Checks: `lead_id IS NOT NULL OR client_organization_id IS NOT NULL` (A-08);
 `proposals_issued_check`: `status = 'draft' OR (number IS NOT NULL AND
 issued_at IS NOT NULL AND snapshot IS NOT NULL AND snapshot_digest IS NOT
-NULL)` (22a). Once issued, the model refuses any change but `status` and
-`updated_at`, and the proposal's lines and milestones are read-only.
+NULL)` (22a); `proposals_viewed_check`: `status <> 'viewed' OR first_viewed_at
+IS NOT NULL` (22b). Once issued, the model refuses any change but `status`,
+`first_viewed_at` and `updated_at`, and the proposal's lines and milestones
+are read-only. Token purpose (22b): `generates_token_for :review` (expires 30
+days, embeds whether the proposal is `sent` or `viewed`, so a later status
+invalidates every link; `Proposal.find_for_review` also refuses it after
+`expires_on`).
 `has_one_attached :pdf` (private; stored by `GenerateDocumentPdfJob` from the
 issued snapshot, 22a).
 

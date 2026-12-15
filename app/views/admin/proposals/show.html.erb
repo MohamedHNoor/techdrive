@@ -34,6 +34,9 @@
       <p class="mt-1 text-sm text-base-content/70">
         <span class="font-mono"><%= @proposal.number %></span> · Issued
         <%= tag.time l(@proposal.issued_at.to_date, format: :long), datetime: @proposal.issued_at.iso8601 %>
+        <% if @proposal.first_viewed_at %>
+          · First viewed <%= tag.time l(@proposal.first_viewed_at, format: :long), datetime: @proposal.first_viewed_at.iso8601 %>
+        <% end %>
       </p>
     <% end %>
   </div>

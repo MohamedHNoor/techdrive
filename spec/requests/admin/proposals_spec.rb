@@ -147,6 +147,35 @@ RSpec.describe "Admin proposals", type: :request do
           expect(html.at("main a[href='#{new_admin_proposal_issue_path(proposal)}']")).to be_nil
         end
 
+        it "shows when the recipient first viewed it, and only once they have" do
+          viewed = travel_to(Time.zone.local(2026, 12, 14, 9)) { create(:proposal, :issued) }
+          sent = create(:proposal, :issued)
+          viewed.update!(status: "viewed", first_viewed_at: Time.zone.local(2026, 12, 15, 14, 5))
+
+          get admin_proposal_path(viewed)
+
+          expect(html.at("main").text.squish).to include("#{viewed.number} · Issued 14 December 2026 · First viewed 15 December 2026, 2:05 PM")
+          expect(html.at("main time[datetime='#{viewed.first_viewed_at.iso8601}']")).to be_present
+          expect(html.at("main span.status-badge, main .badge")&.text&.squish).to eq("Viewed")
+
+          get admin_proposal_path(sent)
+
+          expect(html.at("main").text).not_to include("First viewed")
+        end
+
+        it "shows a viewed proposal's status in the list, on the lead page and on the organisation's Proposals tab" do
+          for_lead = create(:proposal, :viewed, title: "Lead proposal")
+          for_organization = create(:proposal, :for_organization, :viewed, title: "Organisation proposal")
+
+          [ admin_proposals_path, admin_lead_path(for_lead.lead),
+            admin_client_organization_proposals_path(for_organization.client_organization) ].each do |path|
+            get path
+
+            expect(response).to have_http_status(:ok)
+            expect(html.at("main").text).to include("Viewed")
+          end
+        end
+
         it "offers the PDF as a download the browser follows, also while the lead is archived" do
           proposal = create(:proposal)
 

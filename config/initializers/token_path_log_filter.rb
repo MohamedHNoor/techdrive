@@ -1,7 +1,7 @@
-# Keeps signed invitation and password-reset tokens out of the "Started GET ..."
+# Keeps signed invitation, password-reset and proposal review tokens out of the "Started GET ..."
 # log line. filter_parameters covers parameters, not path segments.
 class TokenPathFilteringLogger < Rails::Rack::Logger
-  TOKEN_PATH = %r{("/(?:invitations|reset-password)/)[^/"?]+}
+  TOKEN_PATH = %r{("/(?:invitations|reset-password|proposal_reviews)/)[^/"?]+}
 
   private
     def started_request_message(request)

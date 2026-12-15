@@ -525,6 +525,123 @@ RSpec.describe Proposal do
     end
   end
 
+  describe "review link" do
+    before { travel_to Time.zone.local(2026, 12, 15, 10) }
+
+    let(:proposal) { create(:proposal, :issued, expires_on: Date.new(2027, 1, 31)) }
+    let(:token) { proposal.generate_token_for(:review) }
+
+    it "opens a sent or viewed proposal" do
+      expect(Proposal.find_for_review(token)).to eq(proposal)
+
+      proposal.update!(status: "viewed", first_viewed_at: Time.current)
+      expect(Proposal.find_for_review(token)).to eq(proposal)
+    end
+
+    it "keeps working after the first view, for a link made while the proposal was sent" do
+      token
+      proposal.record_first_view
+
+      expect(Proposal.find_for_review(token)).to eq(proposal)
+    end
+
+    it "works for 30 days, and not after" do
+      token
+      travel 30.days - 1.minute
+      expect(Proposal.find_for_review(token)).to eq(proposal)
+
+      travel 2.minutes
+      expect(Proposal.find_for_review(token)).to be_nil
+    end
+
+    it "works up to the end of the expiry date in New Zealand time, when that comes first" do
+      soon = create(:proposal, :issued, expires_on: Date.new(2026, 12, 20))
+      soon_token = soon.generate_token_for(:review)
+
+      travel_to Time.zone.local(2026, 12, 20, 23, 59)
+      expect(Proposal.find_for_review(soon_token)).to eq(soon)
+
+      travel_to Time.zone.local(2026, 12, 21, 0, 0)
+      expect(Proposal.find_for_review(soon_token)).to be_nil
+    end
+
+    it "refuses a draft, a tampered token, another purpose's token and garbage" do
+      draft = create(:proposal)
+
+      expect(Proposal.find_for_review(draft.generate_token_for(:review))).to be_nil
+      expect(Proposal.find_for_review("#{token}x")).to be_nil
+      expect(Proposal.find_for_review(token.reverse)).to be_nil
+      expect(Proposal.find_for_review(create(:user).generate_token_for(:invitation))).to be_nil
+      expect(Proposal.find_for_review("not-a-token")).to be_nil
+      expect(Proposal.find_for_review("")).to be_nil
+    end
+
+    it "refuses a link once the proposal leaves sent and viewed" do
+      token
+      proposal.update_columns(status: "accepted")
+
+      expect(Proposal.find_for_review(token)).to be_nil
+    end
+  end
+
+  describe "#record_first_view" do
+    let(:proposal) { create(:proposal, :issued) }
+
+    it "marks a sent proposal viewed once, with the time and one audit entry from the request" do
+      freeze_time
+
+      Current.set(ip_address: "203.0.113.7", user_agent: "Browser/1.0", request_id: "req-1") do
+        expect { proposal.record_first_view }.to change(AuditLog, :count).by(1)
+      end
+
+      expect(proposal.reload).to have_attributes(status: "viewed", first_viewed_at: Time.current)
+      expect(AuditLog.last).to have_attributes(action: "proposal.viewed", actor: nil, actor_label: "recipient", auditable: proposal,
+                                               client_organization: nil, metadata: { "number" => proposal.number },
+                                               user_agent: "Browser/1.0", request_id: "req-1")
+      expect(AuditLog.last.ip_address.to_s).to eq("203.0.113.7")
+    end
+
+    it "records the client organisation for an organisation's proposal" do
+      organization_proposal = create(:proposal, :for_organization, :issued)
+
+      organization_proposal.record_first_view
+
+      expect(AuditLog.last.client_organization).to eq(organization_proposal.client_organization)
+    end
+
+    it "changes nothing on a later view" do
+      proposal.record_first_view
+      first_viewed_at = proposal.reload.first_viewed_at
+      travel 1.hour
+
+      expect { proposal.record_first_view }.not_to change(AuditLog, :count)
+      expect(proposal.reload.first_viewed_at).to eq(first_viewed_at)
+    end
+
+    it "re-checks under the lock, so a stale copy another view already moved changes nothing" do
+      stale = Proposal.find(proposal.id)
+      proposal.record_first_view
+
+      expect { stale.record_first_view }.not_to change(AuditLog, :count)
+      expect(stale.reload.status).to eq("viewed")
+    end
+
+    it "leaves a draft alone" do
+      draft = create(:proposal)
+
+      expect { draft.record_first_view }.not_to change(AuditLog, :count)
+      expect(draft.reload).to have_attributes(status: "draft", first_viewed_at: nil)
+    end
+
+    it "keeps a viewed proposal's terms frozen" do
+      viewed = create(:proposal, :viewed, title: "Kept")
+
+      expect(viewed.update(title: "Changed")).to be(false)
+      expect(viewed.errors[:base]).to eq([ Proposal::ISSUED ])
+      expect(viewed.reload.title).to eq("Kept")
+    end
+  end
+
   describe "database checks" do
     let!(:proposal) { create(:proposal, items: [ line("1", "10") ]) }
 
@@ -549,6 +666,13 @@ RSpec.describe Proposal do
         refused { proposal.update_columns(issued.merge(column => nil)) }
       end
       expect { proposal.update_columns(issued) }.not_to raise_error
+    end
+
+    it "refuses a viewed row without its first-view time" do
+      issued = create(:proposal, :issued)
+
+      refused { issued.update_columns(status: "viewed") }
+      expect { issued.update_columns(status: "viewed", first_viewed_at: Time.current) }.not_to raise_error
     end
 
     it "refuses a second proposal with the same number" do

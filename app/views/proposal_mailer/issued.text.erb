@@ -7,6 +7,10 @@ Hello <%= @snapshot["recipient"]["name"] %>,
 Total: <%= money(@snapshot["total_cents"], @snapshot["currency"]) %>
 Expiry date: <%= l(Date.iso8601(@snapshot["expires_on"]), format: :long) %>
 
+Review the proposal online: <%= @review_url %>
+
+The link works for <%= pluralize(Proposal::REVIEW_LINK_LIFETIME.in_days.to_i, "day") %>, or until the expiry date if that is sooner.
+
 The proposal is attached as a PDF.
 <% if contacts.any? -%>
 

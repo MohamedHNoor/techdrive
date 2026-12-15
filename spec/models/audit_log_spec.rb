@@ -34,6 +34,13 @@ RSpec.describe AuditLog do
     end
   end
 
+  it "labels a proposal recipient acting through a signed link, in the model and the database" do
+    log = AuditLog.record!(action: "proposal.viewed", actor_label: "recipient")
+
+    expect(log.reload.actor_label).to eq("recipient")
+    expect { AuditLog.where(id: log.id).update_all(actor_label: "recipient") }.not_to raise_error
+  end
+
   it "rejects an unknown actor label" do
     expect { AuditLog.record!(action: "x.y", actor_label: "robot") }.to raise_error(ActiveRecord::RecordInvalid)
   end

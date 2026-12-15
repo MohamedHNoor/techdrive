@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -69,7 +69,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_090000) do
     t.index ["actor_id", "created_at"], name: "index_audit_logs_on_actor_id_and_created_at"
     t.index ["auditable_type", "auditable_id", "created_at"], name: "idx_on_auditable_type_auditable_id_created_at_32105c5b9d"
     t.index ["client_organization_id", "created_at"], name: "index_audit_logs_on_client_organization_id_and_created_at"
-    t.check_constraint "actor_label::text = ANY (ARRAY['user'::character varying, 'system'::character varying, 'stripe'::character varying, 'resend'::character varying]::text[])", name: "audit_logs_actor_label_check"
+    t.check_constraint "actor_label::text = ANY (ARRAY['user'::character varying, 'system'::character varying, 'stripe'::character varying, 'resend'::character varying, 'recipient'::character varying]::text[])", name: "audit_logs_actor_label_check"
     t.check_constraint "visibility::text = ANY (ARRAY['internal'::character varying, 'client'::character varying]::text[])", name: "audit_logs_visibility_check"
   end
 
@@ -352,6 +352,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_090000) do
     t.datetime "issued_at"
     t.jsonb "snapshot"
     t.string "snapshot_digest"
+    t.datetime "first_viewed_at"
     t.index ["client_organization_id"], name: "index_proposals_on_client_organization_id"
     t.index ["created_by_id"], name: "index_proposals_on_created_by_id"
     t.index ["lead_id"], name: "index_proposals_on_lead_id"
@@ -359,6 +360,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_090000) do
     t.check_constraint "billing_model::text = ANY (ARRAY['fixed_price'::character varying, 'milestone'::character varying, 'hourly'::character varying]::text[])", name: "proposals_billing_model_check"
     t.check_constraint "currency::text = ANY (ARRAY['NZD'::character varying, 'USD'::character varying]::text[])", name: "proposals_currency_check"
     t.check_constraint "lead_id IS NOT NULL OR client_organization_id IS NOT NULL", name: "proposals_party_check"
+    t.check_constraint "status::text <> 'viewed'::text OR first_viewed_at IS NOT NULL", name: "proposals_viewed_check"
     t.check_constraint "status::text = 'draft'::text OR number IS NOT NULL AND issued_at IS NOT NULL AND snapshot IS NOT NULL AND snapshot_digest IS NOT NULL", name: "proposals_issued_check"
     t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'sent'::character varying, 'viewed'::character varying, 'accepted'::character varying, 'rejected'::character varying, 'expired'::character varying]::text[])", name: "proposals_status_check"
     t.check_constraint "subtotal_cents >= 0 AND tax_cents >= 0 AND total_cents >= 0", name: "proposals_totals_check"

@@ -372,7 +372,7 @@ they are.
 | Status group | Badge | Examples |
 |---|---|---|
 | Neutral / not started | `badge-ghost` | draft, pending, todo, new, deactivated (staff accounts), queued (emails), inactive and archived (client organisations) |
-| In progress | `badge-info` | in_progress, contacted, qualified, proposal_sent and negotiation (leads), sent (also emails handed to Resend), under_review, planning, invited (staff accounts) |
+| In progress | `badge-info` | in_progress, contacted, qualified, proposal_sent and negotiation (leads), sent (also emails handed to Resend), viewed (proposals), under_review, planning, invited (staff accounts) |
 | Needs attention | `badge-warning` | submitted, awaiting_client, awaiting_approval, changes_requested, overdue, blocked, on_hold, quoted |
 | Positive / done | `badge-success` | approved, completed, paid, accepted, won, active, delivered (emails) |
 | Negative | `badge-error` | rejected, lost, failed, voided, cancelled, bounced and complained (emails) |

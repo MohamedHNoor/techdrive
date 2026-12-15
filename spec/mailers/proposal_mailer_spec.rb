@@ -56,6 +56,18 @@ RSpec.describe ProposalMailer do
       end
     end
 
+    it "links to the review page with a token that opens this proposal, and says how long the link works" do
+      [ mail.text_part, mail.html_part ].each do |part|
+        token = part.body.to_s[%r{/proposal_reviews/([^"\s<]+)}, 1]
+
+        expect(token).to be_present
+        expect(Proposal.find_for_review(CGI.unescape(token))).to eq(proposal)
+        expect(part.body.to_s).to include("The link works for 30 days, or until the expiry date if that is sooner.")
+      end
+      expect(mail.html_part.body.to_s).to include(">Review the proposal online</a>")
+      expect(mail.text_part.body.to_s).to include("Review the proposal online: http")
+    end
+
     it "offers the agency's email and phone for questions when the snapshot has them" do
       SiteSetting.current.update!(contact_email: "hello@techdrive.test", phone: "+64 9 555 0100")
       issued = create(:proposal, :issued, expires_on: Date.new(2027, 1, 14))

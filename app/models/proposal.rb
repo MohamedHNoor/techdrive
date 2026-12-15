@@ -8,7 +8,8 @@
 # schedule splits the total, tax included, by percentage or by fixed amount,
 # and must add up to it exactly (ADR-031). Feature 22a issues them:
 # Crm::ProposalIssuance numbers the proposal and stores the snapshot of its
-# terms, after which nothing about it can change (ADR-013).
+# terms, after which nothing about it can change (ADR-013). Feature 22b emails
+# the recipient a signed review link (OD-06); its first use marks the proposal viewed.
 class Proposal < ApplicationRecord
   # A storage guard, not a business limit: one trillion in cents, so oversized
   # input is a validation error rather than a bigint overflow.
@@ -31,7 +32,9 @@ class Proposal < ApplicationRecord
   ISSUED = "An issued proposal can't be changed.".freeze
   # What an issued proposal may still change: later sub-features add the
   # columns of their own status changes.
-  CHANGEABLE_AFTER_ISSUE = %w[ status updated_at ].freeze
+  CHANGEABLE_AFTER_ISSUE = %w[ status first_viewed_at updated_at ].freeze
+  # OD-06: the review link works for this long, or until the expiry date if that is sooner.
+  REVIEW_LINK_LIFETIME = 30.days
 
   belongs_to :lead, optional: true
   belongs_to :client_organization, optional: true
@@ -50,8 +53,15 @@ class Proposal < ApplicationRecord
 
   enum :billing_model, BILLING_MODELS.index_by(&:itself), prefix: true, validate: { allow_nil: true }
   # The database allows every PRD status; each joins the enum with the
-  # sub-feature that reaches it (22b viewed, 22c accepted and rejected, 22d expired).
-  enum :status, { draft: "draft", sent: "sent" }, validate: true
+  # sub-feature that reaches it (22c accepted and rejected, 22d expired).
+  enum :status, { draft: "draft", sent: "sent", viewed: "viewed" }, validate: true
+
+  # The recipient's signed review link. The embedded value stays true from
+  # sent to viewed and turns false once a later status closes the review, which
+  # kills every outstanding link (docs/architecture.md, token leakage).
+  generates_token_for :review, expires_in: REVIEW_LINK_LIFETIME do
+    sent? || viewed?
+  end
 
   # NUL characters are removed because Postgres refuses them in text.
   normalizes :title, :recipient_name, with: ->(value) { value.delete("\0").strip }
@@ -118,6 +128,28 @@ class Proposal < ApplicationRecord
   def self.format_basis_points(basis_points)
     whole, hundredths = basis_points.divmod(100)
     hundredths.zero? ? whole.to_s : format("%d.%02d", whole, hundredths).delete_suffix("0")
+  end
+
+  # The proposal a review link opens, or nil when the token is bad or expired,
+  # or the proposal is no longer open for review.
+  def self.find_for_review(token)
+    find_by_token_for(:review, token)&.then { it if it.open_for_review? }
+  end
+
+  # Sent or viewed, up to and including its expiry date in the app time zone,
+  # as issuing accepts an expiry of today.
+  def open_for_review? = (sent? || viewed?) && expires_on >= Date.current
+
+  # The recipient's first view (OD-06 step 3). The lock reloads the row, so
+  # of two views at once only the first moves the proposal and is audited.
+  def record_first_view
+    with_lock do
+      next unless sent?
+
+      update!(status: "viewed", first_viewed_at: Time.current)
+      AuditLog.record!(action: "proposal.viewed", actor_label: "recipient", auditable: self, client_organization:,
+                       metadata: { "number" => number })
+    end
   end
 
   # Saves the form's changes under a row lock, so two saves of one draft run
@@ -238,9 +270,9 @@ class Proposal < ApplicationRecord
       end
     end
 
-    # Once issued, the terms are frozen (ADR-013). Only the status and the
-    # time stamp may change, and a save with no column changes, such as the PDF
-    # job attaching the file, goes through.
+    # Once issued, the terms are frozen (ADR-013). Only CHANGEABLE_AFTER_ISSUE
+    # may change, and a save with no column changes, such as the PDF job
+    # attaching the file, goes through.
     def issued_terms_unchanged
       return if draft_in_database?
 

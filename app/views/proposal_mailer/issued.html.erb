@@ -12,6 +12,10 @@
   Expiry date: <%= l(Date.iso8601(@snapshot["expires_on"]), format: :long) %>
 </p>
 
+<p><%= link_to "Review the proposal online", @review_url %></p>
+
+<p>The link works for <%= pluralize(Proposal::REVIEW_LINK_LIFETIME.in_days.to_i, "day") %>, or until the expiry date if that is sooner.</p>
+
 <p>The proposal is attached as a PDF.</p>
 <% if contacts.any? %>
   <p>Questions? Contact <%= agency["name"] %> at <%= contacts.join(" or ") %>.</p>

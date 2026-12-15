@@ -5,7 +5,7 @@ class AuditLog < ApplicationRecord
   belongs_to :auditable, polymorphic: true, optional: true
   belongs_to :client_organization, optional: true
 
-  enum :actor_label, { user: "user", system: "system", stripe: "stripe", resend: "resend" }, validate: true, prefix: :actor
+  enum :actor_label, { user: "user", system: "system", stripe: "stripe", resend: "resend", recipient: "recipient" }, validate: true, prefix: :actor
   enum :visibility, { internal: "internal", client: "client" }, validate: true
 
   validates :action, presence: true
