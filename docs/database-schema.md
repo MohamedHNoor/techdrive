@@ -436,9 +436,11 @@ index where not null, `issued_at`, `snapshot` and `snapshot_digest`, widens
 `proposals_status_check` to the six statuses below and adds
 `proposals_issued_check`. Feature 22b (`add_first_viewed_at_to_proposals`)
 adds `first_viewed_at`, set by the recipient's first use of the review link,
-and `proposals_viewed_check`; the model's status enum gains `viewed`. 22c and
-22d add the other statuses to the enum, the decision timestamps (`accepted_at`,
-`rejected_at`, `expired_at`) and `revision_of_id`.
+and `proposals_viewed_check`; the model's status enum gains `viewed`. Feature
+22c (`create_proposal_acceptances`) adds `accepted_at` and `rejected_at`, each
+set to the recipient's decision time, with `proposals_accepted_check` and
+`proposals_rejected_check`; the enum gains `accepted` and `rejected`. 22d adds
+`expired` to the enum, `expired_at` and `revision_of_id`.
 
 | Column | Type | Rules |
 |---|---|---|
@@ -468,9 +470,11 @@ Checks: `lead_id IS NOT NULL OR client_organization_id IS NOT NULL` (A-08);
 `proposals_issued_check`: `status = 'draft' OR (number IS NOT NULL AND
 issued_at IS NOT NULL AND snapshot IS NOT NULL AND snapshot_digest IS NOT
 NULL)` (22a); `proposals_viewed_check`: `status <> 'viewed' OR first_viewed_at
-IS NOT NULL` (22b). Once issued, the model refuses any change but `status`,
-`first_viewed_at` and `updated_at`, and the proposal's lines and milestones
-are read-only. Token purpose (22b): `generates_token_for :review` (expires 30
+IS NOT NULL` (22b); `proposals_accepted_check`: `status <> 'accepted' OR
+accepted_at IS NOT NULL`, and `proposals_rejected_check` the same for
+`rejected_at` (22c). Once issued, the model refuses any change but `status`,
+`first_viewed_at`, `accepted_at`, `rejected_at` and `updated_at`, and the
+proposal's lines and milestones are read-only. Token purpose (22b): `generates_token_for :review` (expires 30
 days, embeds whether the proposal is `sent` or `viewed`, so a later status
 invalidates every link; `Proposal.find_for_review` also refuses it after
 `expires_on`).
@@ -506,18 +510,29 @@ on an Hourly proposal; these rules depend on the parent's total, so they are
 not database constraints.
 
 ### proposal_acceptances
+Built in feature 22c: the recipient's one decision on an issued proposal
+(OD-06), written by `Crm::ProposalAcceptance` under the proposal's row lock. A
+click-to-accept record, not an electronic signature. The model treats a saved
+row as read-only, so it has `created_at` and no `updated_at`. `user_id` is
+not built yet: the portal feature that lets a signed-in client decide adds it.
+
 | Column | Type | Rules |
 |---|---|---|
-| proposal_id | uuid ! | FK, U |
+| proposal_id | uuid ! | FK, U: one decision per proposal |
 | decision | string ! | `accepted`, `rejected` |
-| signer_name | string ! | |
-| signer_email | string ! | |
-| user_id | uuid | FK -> users when decided from the portal |
-| reason | text | for rejections |
-| snapshot_digest | string ! | must equal `proposals.snapshot_digest` |
-| ip_address | inet | |
-| user_agent | string | |
+| signer_name | string ! | as typed, trimmed; at most 100 characters |
+| signer_email | string ! | as typed, trimmed and lowercased; at most 255 characters |
+| user_id | uuid | FK -> users when decided from the portal (not built yet) |
+| reason | text | rejections only, optional; at most 10,000 characters |
+| snapshot_digest | string ! | the digest of the terms the recipient was shown; equals `proposals.snapshot_digest` when written |
+| ip_address | inet | the request's |
+| user_agent | string | the request's |
 | decided_at | timestamptz ! | |
+| created_at | timestamptz ! | |
+
+Checks: `proposal_acceptances_decision_check` keeps `decision` to the two
+values; `proposal_acceptances_reason_check`: `decision = 'rejected' OR reason
+IS NULL`. The proposal foreign key has no cascade.
 
 ### notifications (P3, 19b)
 In-app notifications for staff, created by `Notifications::Notifier` from
@@ -1048,7 +1063,7 @@ Each phase's migrations must run cleanly up and down (`db:migrate`,
 | 13 | P3 | `complete_client_organizations`, `complete_organization_memberships` |
 | 14 | P3 | `extend_leads_for_crm`, `create_lead_activities`, `create_follow_ups`; feature 19a added `add_pipeline_fields_to_leads` (`lost_reason`, `archived_at` and the lost-reason check); feature 20 added `create_follow_ups` (with the completion check) |
 | 15 | P3 | `create_document_sequences` |
-| 16 | P3 | `create_proposals`, `create_proposal_items`, `create_proposal_milestones`, `create_proposal_acceptances`; feature 22a added `add_issue_columns_to_proposals` (`number`, `issued_at`, `snapshot`, `snapshot_digest`, the widened status check and the issued check) |
+| 16 | P3 | `create_proposals`, `create_proposal_items`, `create_proposal_milestones`, `create_proposal_acceptances`; feature 22a added `add_issue_columns_to_proposals` (`number`, `issued_at`, `snapshot`, `snapshot_digest`, the widened status check and the issued check); feature 22c's `create_proposal_acceptances` also adds `accepted_at`, `rejected_at` and their checks to `proposals` |
 | 17 | P3 | `create_notifications`; feature 19b added it with `add_assigned_to_to_leads` (`leads.assigned_to_id` and its `(assigned_to_id, stage)` index) |
 | 18 | P4 | `create_projects` (+ unique `(id, currency)`), `create_project_memberships`, `add_project_to_leads`, `add_project_to_audit_logs` |
 | 19 | P4 | `create_project_phases`, `create_milestones`, `create_tasks`, `create_task_comments` |

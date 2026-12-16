@@ -10,6 +10,8 @@
 # Crm::ProposalIssuance numbers the proposal and stores the snapshot of its
 # terms, after which nothing about it can change (ADR-013). Feature 22b emails
 # the recipient a signed review link (OD-06); its first use marks the proposal viewed.
+# Feature 22c lets the recipient accept or reject it there, once
+# (Crm::ProposalAcceptance), which closes the link; the terms stay as issued.
 class Proposal < ApplicationRecord
   # A storage guard, not a business limit: one trillion in cents, so oversized
   # input is a validation error rather than a bigint overflow.
@@ -32,7 +34,7 @@ class Proposal < ApplicationRecord
   ISSUED = "An issued proposal can't be changed.".freeze
   # What an issued proposal may still change: later sub-features add the
   # columns of their own status changes.
-  CHANGEABLE_AFTER_ISSUE = %w[ status first_viewed_at updated_at ].freeze
+  CHANGEABLE_AFTER_ISSUE = %w[ status first_viewed_at accepted_at rejected_at updated_at ].freeze
   # OD-06: the review link works for this long, or until the expiry date if that is sooner.
   REVIEW_LINK_LIFETIME = 30.days
 
@@ -50,11 +52,13 @@ class Proposal < ApplicationRecord
   # The issued PDF, rendered from the snapshot by GenerateDocumentPdfJob and
   # served only through the authorized download (ADR-017). Private storage.
   has_one_attached :pdf
+  # The recipient's decision, once made (feature 22c).
+  has_one :proposal_acceptance
 
   enum :billing_model, BILLING_MODELS.index_by(&:itself), prefix: true, validate: { allow_nil: true }
   # The database allows every PRD status; each joins the enum with the
-  # sub-feature that reaches it (22c accepted and rejected, 22d expired).
-  enum :status, { draft: "draft", sent: "sent", viewed: "viewed" }, validate: true
+  # sub-feature that reaches it (22d adds expired).
+  enum :status, { draft: "draft", sent: "sent", viewed: "viewed", accepted: "accepted", rejected: "rejected" }, validate: true
 
   # The recipient's signed review link. The embedded value stays true from
   # sent to viewed and turns false once a later status closes the review, which

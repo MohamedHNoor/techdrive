@@ -12,13 +12,13 @@ if ENV["MAIL_FROM"].blank? && ENV["SECRET_KEY_BASE_DUMMY"].blank?
   raise "MAIL_FROM must be set in production (an address on the verified sending domain)"
 end
 
-# Resend delivers every email, and new enquiries notify the agency inbox
-# (docs/integrations.md §1 and §3).
+# Resend delivers every email, and new enquiries and proposal decisions
+# notify the agency inbox (docs/integrations.md §1 and §3).
 if ENV["RESEND_API_KEY"].blank? && ENV["SECRET_KEY_BASE_DUMMY"].blank?
   raise "RESEND_API_KEY must be set in production (the Resend API key for sending email)"
 end
 if ENV["ADMIN_NOTIFICATION_EMAIL"].blank? && ENV["SECRET_KEY_BASE_DUMMY"].blank?
-  raise "ADMIN_NOTIFICATION_EMAIL must be set in production (the agency inbox for new enquiries)"
+  raise "ADMIN_NOTIFICATION_EMAIL must be set in production (the agency inbox for new enquiries and proposal decisions)"
 end
 
 Rails.application.configure do

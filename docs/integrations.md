@@ -10,7 +10,7 @@ Decisions: ADR-015 (Stripe), ADR-016 (PDF), ADR-017 (private files), ADR-018
 |---|---|---|---|
 | `APP_HOST` | URLs in emails, Stripe redirects, canonical URLs | `localhost:3000` | final domain (OD-02) |
 | `MAIL_FROM` | default sender | `TechDrive <hello@example.test>` | address on the verified domain (OD-03) |
-| `ADMIN_NOTIFICATION_EMAIL` | new enquiry notifications | any | agency inbox |
+| `ADMIN_NOTIFICATION_EMAIL` | new enquiry and proposal decision notifications | any | agency inbox |
 | `RESEND_API_KEY` | Resend | unset (no real sends) | set |
 | `RESEND_WEBHOOK_SECRET` | delivery events (optional, P8) | unset | set if enabled |
 | `STRIPE_SECRET_KEY` | Stripe API | `sk_test_...` only | `sk_live_...` |
@@ -240,7 +240,7 @@ All 13 PRD templates (PRD §14.1) with HTML and text parts:
 | `MfaMailer` | `code` (sent with `deliver_now`, ADR-010) | P1 |
 | `InvitationMailer` | `staff_invitation`, `client_invitation` | P1 (staff), P3 (client) |
 | `EnquiryMailer` | `acknowledgement`, `new_lead_notification` | P2 |
-| `ProposalMailer` | `issued` (to the recipient, with the stored PDF attached, feature 22a), `accepted` (to staff) | P3 |
+| `ProposalMailer` | `issued` (to the recipient, with the stored PDF attached, feature 22a), `accepted` and `rejected` (to the agency inbox, `ADMIN_NOTIFICATION_EMAIL`, once the recipient's decision is committed, feature 22c) | P3 |
 | `CrmMailer` | `follow_up_reminder` (to the follow-up's assignee, feature 20) | P3 |
 | `ProjectMailer` | `update`, `new_message`, `milestone_approval_request`, `change_request_update` | P5 |
 | `BillingMailer` | `invoice_issued`, `payment_reminder`, `payment_receipt`, `payment_failed` | P6 |

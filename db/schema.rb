@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_16_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -296,6 +296,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_090000) do
     t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'published'::character varying]::text[])", name: "pages_status_check"
   end
 
+  create_table "proposal_acceptances", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "proposal_id", null: false
+    t.string "decision", null: false
+    t.string "signer_name", null: false
+    t.string "signer_email", null: false
+    t.text "reason"
+    t.string "snapshot_digest", null: false
+    t.inet "ip_address"
+    t.string "user_agent"
+    t.datetime "decided_at", null: false
+    t.datetime "created_at", null: false
+    t.index ["proposal_id"], name: "index_proposal_acceptances_on_proposal_id", unique: true
+    t.check_constraint "decision::text = 'rejected'::text OR reason IS NULL", name: "proposal_acceptances_reason_check"
+    t.check_constraint "decision::text = ANY (ARRAY['accepted'::character varying, 'rejected'::character varying]::text[])", name: "proposal_acceptances_decision_check"
+  end
+
   create_table "proposal_items", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "proposal_id", null: false
     t.integer "position", null: false
@@ -353,6 +369,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_090000) do
     t.jsonb "snapshot"
     t.string "snapshot_digest"
     t.datetime "first_viewed_at"
+    t.datetime "accepted_at"
+    t.datetime "rejected_at"
     t.index ["client_organization_id"], name: "index_proposals_on_client_organization_id"
     t.index ["created_by_id"], name: "index_proposals_on_created_by_id"
     t.index ["lead_id"], name: "index_proposals_on_lead_id"
@@ -360,6 +378,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_090000) do
     t.check_constraint "billing_model::text = ANY (ARRAY['fixed_price'::character varying, 'milestone'::character varying, 'hourly'::character varying]::text[])", name: "proposals_billing_model_check"
     t.check_constraint "currency::text = ANY (ARRAY['NZD'::character varying, 'USD'::character varying]::text[])", name: "proposals_currency_check"
     t.check_constraint "lead_id IS NOT NULL OR client_organization_id IS NOT NULL", name: "proposals_party_check"
+    t.check_constraint "status::text <> 'accepted'::text OR accepted_at IS NOT NULL", name: "proposals_accepted_check"
+    t.check_constraint "status::text <> 'rejected'::text OR rejected_at IS NOT NULL", name: "proposals_rejected_check"
     t.check_constraint "status::text <> 'viewed'::text OR first_viewed_at IS NOT NULL", name: "proposals_viewed_check"
     t.check_constraint "status::text = 'draft'::text OR number IS NOT NULL AND issued_at IS NOT NULL AND snapshot IS NOT NULL AND snapshot_digest IS NOT NULL", name: "proposals_issued_check"
     t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'sent'::character varying, 'viewed'::character varying, 'accepted'::character varying, 'rejected'::character varying, 'expired'::character varying]::text[])", name: "proposals_status_check"
@@ -468,6 +488,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_090000) do
   add_foreign_key "organization_memberships", "users", column: "invited_by_id"
   add_foreign_key "page_sections", "media_assets", on_delete: :restrict
   add_foreign_key "page_sections", "pages", on_delete: :cascade
+  add_foreign_key "proposal_acceptances", "proposals"
   add_foreign_key "proposal_items", "proposals", on_delete: :cascade
   add_foreign_key "proposal_milestones", "proposals", on_delete: :cascade
   add_foreign_key "proposals", "client_organizations"

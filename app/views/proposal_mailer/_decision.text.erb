@@ -1,0 +1,11 @@
+<%= @acceptance.signer_name %> (<%= @acceptance.signer_email %>) <%= @acceptance.decision %> proposal <%= @snapshot["number"] %>: <%= @snapshot["title"] %>.
+
+For: <%= proposal_party_name(@proposal) %>
+Total: <%= money(@snapshot["total_cents"], @snapshot["currency"]) %>
+Decided: <%= l(@acceptance.decided_at, format: :long) %>
+<% if @acceptance.rejected? -%>
+
+Reason: <%= @acceptance.reason || "No reason given" %>
+<% end -%>
+
+Open the proposal: <%= admin_proposal_url(@proposal) %>

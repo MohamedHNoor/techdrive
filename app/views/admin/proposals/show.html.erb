@@ -37,9 +37,43 @@
         <% if @proposal.first_viewed_at %>
           · First viewed <%= tag.time l(@proposal.first_viewed_at, format: :long), datetime: @proposal.first_viewed_at.iso8601 %>
         <% end %>
+        <% if (decision = @proposal.proposal_acceptance) %>
+          · <%= decision.decision.capitalize %>
+          <%= tag.time l(decision.decided_at.to_date, format: :long), datetime: decision.decided_at.iso8601 %>
+        <% end %>
       </p>
     <% end %>
   </div>
+
+  <%# The recipient's decision (feature 22c): what they typed, as escaped text. %>
+  <% if (decision = @proposal.proposal_acceptance) %>
+    <%= render "components/card", title: "Recipient's decision" do %>
+      <dl class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <dt class="text-sm text-base-content/70">Decision</dt>
+          <dd><%= decision.decision.capitalize %></dd>
+        </div>
+        <div>
+          <dt class="text-sm text-base-content/70">Decided</dt>
+          <dd><%= tag.time l(decision.decided_at, format: :long), datetime: decision.decided_at.iso8601 %></dd>
+        </div>
+        <div>
+          <dt class="text-sm text-base-content/70">Name</dt>
+          <dd class="break-words"><%= decision.signer_name %></dd>
+        </div>
+        <div>
+          <dt class="text-sm text-base-content/70">Email</dt>
+          <dd class="break-all"><%= decision.signer_email %></dd>
+        </div>
+        <% if decision.rejected? %>
+          <div class="sm:col-span-2">
+            <dt class="text-sm text-base-content/70">Reason</dt>
+            <dd class="whitespace-pre-line break-words"><%= decision.reason || "No reason given" %></dd>
+          </div>
+        <% end %>
+      </dl>
+    <% end %>
+  <% end %>
 
   <%= render "components/card", title: "Recipient" do %>
     <dl class="grid gap-4 sm:grid-cols-2">

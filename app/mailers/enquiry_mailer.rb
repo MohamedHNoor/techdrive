@@ -8,9 +8,6 @@ class EnquiryMailer < ApplicationMailer
     deliver_tracked_later(:new_lead_notification, to: admin_notification_email, record: lead)
   end
 
-  # Production refuses to boot without it (config/environments/production.rb).
-  def self.admin_notification_email = ENV["ADMIN_NOTIFICATION_EMAIL"].presence || "admin@example.test"
-
   # Anyone can type any address into the public form, so this email carries no
   # text the sender wrote, only answers picked from lists. Otherwise it could
   # relay spam from the agency's domain.

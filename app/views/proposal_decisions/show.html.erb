@@ -1,0 +1,21 @@
+<%# The confirmation after a decision, shown once from the flash: the link it came from no longer works.
+    The flash holds only the decision, the number and the agency's name, shown as escaped text. %>
+<% accepted = @decision["decision"] == "accepted" %>
+<% agency = @decision["agency"] %>
+<% content_for :title, "Proposal #{accepted ? "accepted" : "rejected"} | #{agency}" %>
+<% content_for :head do %>
+  <meta name="robots" content="noindex, nofollow">
+<% end %>
+
+<h1 class="auth-title">Proposal <%= accepted ? "accepted" : "rejected" %></h1>
+<p>
+  <% if accepted %>
+    You accepted proposal <span class="font-mono"><%= @decision["number"] %></span> from <%= agency %>.
+    <%= agency %> has been told and will be in touch about the next steps.
+  <% else %>
+    You rejected proposal <span class="font-mono"><%= @decision["number"] %></span> from <%= agency %>. <%= agency %> has been told.
+  <% end %>
+</p>
+<p class="text-sm text-base-content/70">
+  The link in your email no longer works. Keep the PDF attached to that email for your records.
+</p>

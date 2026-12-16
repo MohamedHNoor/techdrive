@@ -578,7 +578,14 @@ RSpec.describe Proposal do
 
     it "refuses a link once the proposal leaves sent and viewed" do
       token
-      proposal.update_columns(status: "accepted")
+      proposal.update_columns(status: "accepted", accepted_at: Time.current)
+
+      expect(Proposal.find_for_review(token)).to be_nil
+    end
+
+    it "refuses a link made before the proposal was rejected" do
+      token
+      proposal.update_columns(status: "rejected", rejected_at: Time.current)
 
       expect(Proposal.find_for_review(token)).to be_nil
     end
@@ -642,6 +649,20 @@ RSpec.describe Proposal do
     end
   end
 
+  describe "a decided proposal" do
+    it "keeps its terms, snapshot and digest as issued, whichever way it was decided" do
+      %i[ accepted rejected ].each do |decision|
+        decided = create(:proposal, decision, title: "Kept")
+        snapshot, digest = decided.snapshot, decided.snapshot_digest
+
+        expect(decided.update(title: "Changed")).to be(false)
+        expect(decided.errors[:base]).to eq([ Proposal::ISSUED ])
+        expect(decided.reload).to have_attributes(title: "Kept", status: decision.to_s, snapshot:, snapshot_digest: digest)
+        expect(decided.proposal_acceptance.decision).to eq(decision.to_s)
+      end
+    end
+  end
+
   describe "database checks" do
     let!(:proposal) { create(:proposal, items: [ line("1", "10") ]) }
 
@@ -673,6 +694,15 @@ RSpec.describe Proposal do
 
       refused { issued.update_columns(status: "viewed") }
       expect { issued.update_columns(status: "viewed", first_viewed_at: Time.current) }.not_to raise_error
+    end
+
+    it "refuses an accepted or rejected row without its decision time" do
+      issued = create(:proposal, :issued)
+
+      refused { issued.update_columns(status: "accepted") }
+      refused { issued.update_columns(status: "rejected") }
+      expect { issued.update_columns(status: "accepted", accepted_at: Time.current) }.not_to raise_error
+      expect { issued.update_columns(status: "rejected", rejected_at: Time.current) }.not_to raise_error
     end
 
     it "refuses a second proposal with the same number" do

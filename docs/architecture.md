@@ -230,10 +230,14 @@ adds a `proposal` timeline entry, and a lead at New, Contacted or Qualified
 moves to Proposal sent; a lead at a later stage keeps its stage. After the
 commit it enqueues `GenerateDocumentPdfJob`, which stores the PDF and then
 emails it to the recipient. From then on the proposal, its lines and its
-milestones are read-only. `Crm::ProposalAcceptance`
-locks the proposal, checks status `sent`/`viewed` and expiry, verifies the
-snapshot digest matches, records `proposal_acceptances`, sets `accepted`, and
-notifies staff.
+milestones are read-only. `Crm::ProposalAcceptance` (22c) takes the
+recipient's accept or reject from the review page. It locks the proposal,
+checks status `sent`/`viewed` and expiry, and checks that the form's digest is
+the issued terms' and that the stored snapshot still hashes to it. It then
+records the one `proposal_acceptances` row, sets `accepted` or `rejected` with
+its time, and writes the audit entry. After the commit it emails the agency
+inbox (`ProposalMailer.accepted` or `.rejected`). It changes no lead stage:
+conversion stays an explicit staff action (OD-06 step 6, feature 23).
 
 ### 6.4 Milestone approval (P5)
 

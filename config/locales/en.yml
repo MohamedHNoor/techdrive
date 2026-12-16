@@ -53,6 +53,10 @@ en:
         terms_and_conditions: "Terms and conditions"
         total_cents: "Total"
         milestone_split: "Split by"
+      proposal_acceptance:
+        signer_name: "Full name"
+        signer_email: "Email address"
+        terms_accepted: "The terms box"
       proposal_item:
         unit_amount: "Unit amount"
         amount_cents: "Amount"

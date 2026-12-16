@@ -54,6 +54,25 @@ FactoryBot.define do
 
       after(:create) { |proposal| proposal.update!(status: "viewed", first_viewed_at: Time.current) }
     end
+
+    # Decided by the recipient, with the decision row, without the audit row or email.
+    trait :accepted do
+      viewed
+
+      after(:create) do |proposal|
+        create(:proposal_acceptance, proposal:)
+        proposal.update!(status: "accepted", accepted_at: Time.current)
+      end
+    end
+
+    trait :rejected do
+      viewed
+
+      after(:create) do |proposal|
+        create(:proposal_acceptance, :rejected, proposal:)
+        proposal.update!(status: "rejected", rejected_at: Time.current)
+      end
+    end
   end
 
   sequence(:proposal_number) { |n| format("PRO-2000-%04d", n) }

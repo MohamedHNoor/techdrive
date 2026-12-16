@@ -1,0 +1,49 @@
+<%# locals: (agency:, heading:, label:) -%>
+<%# The recipient's decision (OD-06 steps 4 and 5, feature 22c). Each form carries the digest of the terms shown
+    above, so a decision is recorded only against those terms. Required fields are marked with aria-required and
+    checked by the server, as on the enquiry form. The reject form sits in a native <details>, open when it has errors. %>
+<section class="grid gap-4" aria-labelledby="decision">
+  <div class="grid gap-1">
+    <h2 id="decision" class="<%= heading %>">Accept or reject this proposal</h2>
+    <p class="<%= label %>">
+      Your decision records your name, email address, the time, your IP address and browser, and the exact version of the
+      terms shown above. It is a click-to-accept record, not an electronic signature.
+    </p>
+  </div>
+
+  <%= form_with model: @accept, url: proposal_review_decision_path(@token), method: :post, namespace: "accept", class: "grid gap-3" do |form| %>
+    <%= form.error_summary %>
+    <%= form.hidden_field :decision %>
+    <%= form.hidden_field :snapshot_digest, value: @proposal.snapshot_digest %>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <%= form.text_field :signer_name, maxlength: Proposal::RECIPIENT_NAME_LENGTH, autocomplete: "name", aria: { required: true } %>
+      <%= form.email_field :signer_email, maxlength: Proposal::EMAIL_LENGTH, autocomplete: "email", spellcheck: false,
+                                          aria: { required: true } %>
+    </div>
+    <%= form.check_box :terms_accepted, label: "I have read this proposal and accept its terms as shown above.",
+                                        aria: { required: true } %>
+    <div>
+      <%= render "components/button", label: "Accept proposal", type: "submit" %>
+    </div>
+  <% end %>
+
+  <%= tag.details class: "rounded-box border border-base-content/10 p-4", open: @reject.errors.any? do %>
+    <summary class="cursor-pointer font-medium">Reject this proposal instead</summary>
+    <%= form_with model: @reject, url: proposal_review_decision_path(@token), method: :post, namespace: "reject",
+                  class: "mt-4 grid gap-3" do |form| %>
+      <%= form.error_summary %>
+      <%= form.hidden_field :decision %>
+      <%= form.hidden_field :snapshot_digest, value: @proposal.snapshot_digest %>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <%= form.text_field :signer_name, maxlength: Proposal::RECIPIENT_NAME_LENGTH, autocomplete: "name", aria: { required: true } %>
+        <%= form.email_field :signer_email, maxlength: Proposal::EMAIL_LENGTH, autocomplete: "email", spellcheck: false,
+                                            aria: { required: true } %>
+      </div>
+      <%= form.text_area :reason, label: "Reason (optional)", hint: "Tell #{agency["name"]} why, if you'd like to.", rows: 4,
+                                  maxlength: Proposal::TEXT_LENGTH %>
+      <div>
+        <%= render "components/button", label: "Reject proposal", type: "submit", variant: "outline" %>
+      </div>
+    <% end %>
+  <% end %>
+</section>

@@ -1,0 +1,18 @@
+<%# Staff-only. The signer's name, email and reason are what the recipient typed, and every value is escaped text.
+    The proposal's own text comes from the snapshot, the terms as issued. %>
+<p>
+  <strong><%= @acceptance.signer_name %></strong> (<%= @acceptance.signer_email %>) <%= @acceptance.decision %> proposal
+  <strong><%= @snapshot["number"] %></strong>: <%= @snapshot["title"] %>.
+</p>
+
+<p style="margin: 0 0 24px;">
+  For: <%= proposal_party_name(@proposal) %><br>
+  Total: <strong><%= money(@snapshot["total_cents"], @snapshot["currency"]) %></strong><br>
+  Decided: <%= l(@acceptance.decided_at, format: :long) %>
+</p>
+
+<% if @acceptance.rejected? %>
+  <p style="margin: 0 0 24px; white-space: pre-line;"><strong>Reason:</strong> <%= @acceptance.reason || "No reason given" %></p>
+<% end %>
+
+<p><%= link_to "Open the proposal", admin_proposal_url(@proposal) %></p>

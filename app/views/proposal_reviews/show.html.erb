@@ -1,5 +1,7 @@
 <%# Every value comes from the snapshot, the terms as issued, as escaped text; long text keeps its line breaks
-    through CSS, never HTML. Parts the snapshot leaves empty are left out, as the PDF leaves them out. %>
+    through CSS, never HTML. Parts the snapshot leaves empty are left out, as the PDF leaves them out. The
+    decision forms follow the terms (feature 22c); the decisions controller renders this page again for a form
+    sent back with errors. %>
 <% agency = @snapshot["agency"] %>
 <% client = @snapshot["client"] %>
 <% currency = @snapshot["currency"] %>
@@ -123,6 +125,8 @@
     <p class="whitespace-pre-line break-words"><%= @snapshot["terms_and_conditions"] %></p>
   </section>
 <% end %>
+
+<%= render "proposal_reviews/decision", agency:, heading:, label: %>
 
 <% if contacts.any? %>
   <p class="<%= label %>">Questions? Contact <%= agency["name"] %> at <%= safe_join(contacts, " or ") %>.</p>

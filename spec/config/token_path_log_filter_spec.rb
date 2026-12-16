@@ -28,6 +28,11 @@ RSpec.describe TokenPathFilteringLogger do
     expect(started_line("/proposal_reviews/secret-token")).not_to include("secret-token")
   end
 
+  it "hides the token in a proposal decision's path" do
+    expect(started_line("/proposal_reviews/secret-token/decision")).to include(%("/proposal_reviews/[FILTERED]/decision"))
+    expect(started_line("/proposal_reviews/secret-token/decision")).not_to include("secret-token")
+  end
+
   it "leaves other paths alone" do
     expect(started_line("/admin/staff/123/edit")).to include(%("/admin/staff/123/edit"))
   end

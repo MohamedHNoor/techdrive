@@ -45,16 +45,20 @@ module ProposalsHelper
     end
   end
 
-  # Who a proposal is for, linked to their record: a lead's contact, with the
-  # company in brackets when there is one, or an organisation's name.
-  def proposal_party(proposal)
+  # Who a proposal is for, as plain text: a lead's contact, with the company
+  # in brackets when there is one, or an organisation's name.
+  def proposal_party_name(proposal)
     if (lead = proposal.lead)
-      name = lead.company_name ? "#{lead.contact_name} (#{lead.company_name})" : lead.contact_name
-      link_to name, admin_lead_path(lead), class: "link link-hover"
+      lead.company_name ? "#{lead.contact_name} (#{lead.company_name})" : lead.contact_name
     else
-      organization = proposal.client_organization
-      link_to organization.name, admin_client_organization_path(organization), class: "link link-hover"
+      proposal.client_organization.name
     end
+  end
+
+  # The same, linked to their record.
+  def proposal_party(proposal)
+    path = proposal.lead ? admin_lead_path(proposal.lead) : admin_client_organization_path(proposal.client_organization)
+    link_to proposal_party_name(proposal), path, class: "link link-hover"
   end
 
   # The tax line's label: "GST (15%)", or "No tax" without a rate.

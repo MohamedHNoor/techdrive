@@ -176,6 +176,61 @@ RSpec.describe "Admin proposals", type: :request do
           end
         end
 
+        it "shows the recipient's acceptance: when, by whom, as text" do
+          accepted = travel_to(Time.zone.local(2026, 12, 14, 9)) { create(:proposal, :viewed) }
+          create(:proposal_acceptance, proposal: accepted, signer_name: "<b>Aroha</b> Ngata", signer_email: "aroha@example.test",
+                                       decided_at: Time.zone.local(2026, 12, 16, 11, 20))
+          accepted.update!(status: "accepted", accepted_at: Time.zone.local(2026, 12, 16, 11, 20))
+
+          get admin_proposal_path(accepted)
+
+          main = html.at("main")
+          expect(main.text.squish)
+            .to include("#{accepted.number} · Issued 14 December 2026 · First viewed 14 December 2026, 9:00 AM · Accepted 16 December 2026")
+          expect(main.at("time[datetime='#{accepted.proposal_acceptance.decided_at.iso8601}']")).to be_present
+          expect(main.at("span.status-badge, .badge")&.text&.squish).to eq("Accepted")
+          card = main.css("section, div").find { it.at("h2")&.text&.squish == "Recipient's decision" }
+          expect(card.text.squish).to include("Decision Accepted", "Decided 16 December 2026, 11:20 AM", "Name <b>Aroha</b> Ngata",
+                                              "Email aroha@example.test")
+          expect(card.text).not_to include("Reason")
+          expect(response.body).not_to include("<b>Aroha</b>")
+        end
+
+        it "shows the recipient's rejection with its reason, or says none was given" do
+          rejected = create(:proposal, :rejected)
+          ProposalAcceptance.where(proposal: rejected).update_all(reason: "Budget moved.\nNext year, maybe.")
+
+          get admin_proposal_path(rejected)
+
+          expect(html.at("main").text.squish).to include("· Rejected", "Decision Rejected", "Reason Budget moved.")
+          expect(html.at("main span.status-badge, main .badge")&.text&.squish).to eq("Rejected")
+
+          ProposalAcceptance.where(proposal: rejected).update_all(reason: nil)
+          get admin_proposal_path(rejected)
+
+          expect(html.at("main").text.squish).to include("Reason No reason given")
+        end
+
+        it "shows no decision before there is one" do
+          get admin_proposal_path(create(:proposal, :viewed))
+
+          expect(html.at("main").text).not_to include("Recipient's decision")
+        end
+
+        it "shows an accepted or rejected proposal's status in the list, on the lead page and on the organisation's Proposals tab" do
+          accepted = create(:proposal, :accepted, title: "Lead proposal")
+          rejected = create(:proposal, :for_organization, :rejected, title: "Organisation proposal")
+
+          get admin_proposals_path
+          expect(html.at("main").text).to include("Accepted", "Rejected")
+
+          get admin_lead_path(accepted.lead)
+          expect(html.at("main").text).to include("Accepted")
+
+          get admin_client_organization_proposals_path(rejected.client_organization)
+          expect(html.at("main").text).to include("Rejected")
+        end
+
         it "offers the PDF as a download the browser follows, also while the lead is archived" do
           proposal = create(:proposal)
 

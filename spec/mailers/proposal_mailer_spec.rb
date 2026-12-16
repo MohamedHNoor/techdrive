@@ -105,4 +105,98 @@ RSpec.describe ProposalMailer do
       expect(mail.message).to be_a(ActionMailer::Base::NullMail)
     end
   end
+
+  describe ".deliver_decision" do
+    before do
+      allow(ENV).to receive(:[]).and_call_original
+      allow(ENV).to receive(:[]).with("ADMIN_NOTIFICATION_EMAIL").and_return("studio@techdrive.test")
+    end
+
+    it "queues the acceptance notice to the agency inbox, with a delivery row for the decision" do
+      acceptance = create(:proposal_acceptance, proposal:)
+
+      expect { described_class.deliver_decision(acceptance) }.to have_enqueued_mail(described_class, :accepted)
+      expect(EmailDelivery.sole).to have_attributes(mailer: "ProposalMailer", action: "accepted", record: acceptance,
+                                                    recipient: "studio@techdrive.test", status: "queued")
+      expect(enqueued_jobs.map { it["arguments"] }.inspect).not_to include("Jordan", "Clinic booking")
+    end
+
+    it "queues the rejection notice the same way" do
+      acceptance = create(:proposal_acceptance, :rejected, proposal:)
+
+      expect { described_class.deliver_decision(acceptance) }.to have_enqueued_mail(described_class, :rejected)
+      expect(EmailDelivery.sole).to have_attributes(action: "rejected", record: acceptance, recipient: "studio@techdrive.test")
+    end
+  end
+
+  describe "#accepted and #rejected" do
+    def notice(acceptance)
+      delivery = create(:email_delivery, mailer: "ProposalMailer", action: acceptance.decision, record: acceptance,
+                                         recipient: "studio@techdrive.test")
+      described_class.with(delivery:).public_send(acceptance.decision)
+    end
+
+    def bodies(mail) = [ mail.text_part.body.to_s, mail.html_part.body.to_s ]
+
+    let(:accepted) do
+      create(:proposal_acceptance, proposal:, signer_name: "Aroha Ngata", signer_email: "aroha@example.test",
+                                   decided_at: Time.zone.local(2026, 12, 14, 10, 30))
+    end
+
+    it "tells the agency inbox who accepted which proposal and when, with a link to it and no review link" do
+      mail = notice(accepted)
+
+      expect(mail.to).to eq([ "studio@techdrive.test" ])
+      expect(mail.subject).to eq("Proposal #{proposal.number} accepted: Clinic booking system")
+      bodies(mail).each do |body|
+        expect(body).to include("Aroha Ngata", "(aroha@example.test) accepted proposal", proposal.number, "Clinic booking system",
+                                "Jordan Lee (Harbour &", "NZD 1,150.00", "14 December 2026, 10:30 AM",
+                                "http://example.com/admin/proposals/#{proposal.id}")
+        expect(body).not_to include("proposal_reviews", "Reason")
+      end
+      expect(mail.html_part.body.to_s).to include("Jordan Lee (Harbour &amp; Co.)", ">Open the proposal</a>")
+      expect(mail.text_part.body.to_s).to include("For: Jordan Lee (Harbour & Co.)", "Open the proposal: http://example.com/admin/proposals/")
+    end
+
+    it "gives a rejection's reason, keeping its line breaks" do
+      rejected = create(:proposal_acceptance, :rejected, proposal:, reason: "Budget moved.\nMaybe next year.")
+      mail = notice(rejected)
+
+      expect(mail.subject).to eq("Proposal #{proposal.number} rejected: Clinic booking system")
+      bodies(mail).each { expect(it).to include("rejected proposal", "Reason:", "Budget moved.\nMaybe next year.") }
+    end
+
+    it "says when a rejection gave no reason" do
+      mail = notice(create(:proposal_acceptance, :rejected, proposal:, reason: nil))
+
+      bodies(mail).each { expect(it).to include("Reason:", "No reason given") }
+    end
+
+    it "names an organisation's proposal by the organisation" do
+      organization = create(:client_organization, name: "Harbour Clinic Ltd")
+      issued = create(:proposal, :for_organization, :issued, client_organization: organization)
+
+      bodies(notice(create(:proposal_acceptance, proposal: issued))).each { expect(it).to include("For: Harbour Clinic Ltd") }
+    end
+
+    it "escapes what the recipient typed in the HTML part and keeps it out of the subject" do
+      crafted = create(:proposal_acceptance, :rejected, proposal:, signer_name: "<b>Eve</b>\r\nBcc: x@example.test",
+                                                         reason: "<script>alert(1)</script>")
+      mail = notice(crafted)
+
+      expect(mail.subject).to eq("Proposal #{proposal.number} rejected: Clinic booking system")
+      expect(mail.bcc).to be_nil
+      expect(mail.html_part.body.to_s).to include("&lt;b&gt;Eve&lt;/b&gt;", "&lt;script&gt;alert(1)&lt;/script&gt;")
+      expect(mail.html_part.body.to_s).not_to include("<b>Eve", "<script>")
+    end
+
+    it "sends through the delivery log, and builds nothing for a delivery that is no longer queued" do
+      perform_enqueued_jobs { described_class.deliver_decision(accepted) }
+
+      expect(ActionMailer::Base.deliveries.sole.subject).to eq("Proposal #{proposal.number} accepted: Clinic booking system")
+      delivery = EmailDelivery.sole
+      expect(delivery).to have_attributes(status: "sent", subject: "Proposal #{proposal.number} accepted: Clinic booking system")
+      expect(described_class.with(delivery:).accepted.message).to be_a(ActionMailer::Base::NullMail)
+    end
+  end
 end

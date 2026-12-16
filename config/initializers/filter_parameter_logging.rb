@@ -15,5 +15,8 @@ Rails.application.config.filter_parameters += [
   # of a note on a lead (feature 18), why a lead was lost (19a) and a
   # follow-up's note (20). Exact matches, so names that merely contain "q",
   # "body", "reason" or "note" are still logged.
-  /\Aq\z/, "lead_activity.body", "lead.lost_reason", "follow_up.note"
+  /\Aq\z/, "lead_activity.body", "lead.lost_reason", "follow_up.note",
+  # A proposal recipient's name and reason when deciding (22c); the email is
+  # already caught by :email.
+  "proposal_acceptance.signer_name", "proposal_acceptance.reason"
 ]

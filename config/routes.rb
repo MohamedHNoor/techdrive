@@ -32,7 +32,10 @@ Rails.application.routes.draw do
   resources :passwords, path: "reset-password", param: :token, only: %i[ edit update ]
   resources :invitations, param: :token, only: %i[ show update ]
   # A proposal recipient's signed review link (OD-06), authorized by the token, not a sign-in.
-  resources :proposal_reviews, param: :token, only: :show
+  # The recipient accepts or rejects there (22c); the decision page then confirms it once.
+  resources :proposal_reviews, param: :token, only: :show do
+    resource :decision, only: %i[ show create ], controller: "proposal_decisions"
+  end
 
   # Every signed-in user's own profile, password and sessions.
   resource :account, only: %i[ show update ]
