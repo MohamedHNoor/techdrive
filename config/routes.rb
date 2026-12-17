@@ -86,6 +86,7 @@ Rails.application.routes.draw do
       scope module: :proposals do
         resource :pdf, only: :show
         resource :issue, only: %i[ new create ]
+        resource :revision, only: :create
       end
     end
     resources :email_deliveries, path: "email-deliveries", only: :index

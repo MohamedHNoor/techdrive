@@ -37,6 +37,9 @@
       <% if lead && Crm::ProposalIssuance::EARLY_STAGES.include?(lead.stage) %>
         <p>The lead moves to Proposal sent.</p>
       <% end %>
+      <% if (original = @proposal.revision_of) && (original.sent? || original.viewed?) %>
+        <p>This revision replaces <span class="font-mono"><%= original.number %></span>, which expires, and the review link sent for it stops working.</p>
+      <% end %>
 
       <dl class="grid gap-4 sm:grid-cols-3">
         <div>

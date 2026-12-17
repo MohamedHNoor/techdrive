@@ -663,6 +663,44 @@ RSpec.describe Proposal do
     end
   end
 
+  describe "an expired proposal" do
+    it "moves from sent or viewed to expired with its time, and keeps its terms as issued" do
+      %i[ issued viewed ].each do |state|
+        issued = create(:proposal, state, title: "Kept")
+        snapshot, digest = issued.snapshot, issued.snapshot_digest
+
+        expect(issued.update(status: "expired", expired_at: Time.current)).to be(true)
+        expect(issued.update(title: "Changed")).to be(false)
+        expect(issued.errors[:base]).to eq([ Proposal::ISSUED ])
+        expect(issued.reload).to have_attributes(title: "Kept", status: "expired", snapshot:, snapshot_digest: digest)
+      end
+    end
+  end
+
+  describe "#revisable?" do
+    it "is true for an issued proposal that wasn't accepted" do
+      %i[ issued viewed rejected expired ].each do |state|
+        expect(create(:proposal, state)).to be_revisable
+      end
+    end
+
+    it "is false for a draft and an accepted proposal" do
+      expect(create(:proposal)).not_to be_revisable
+      expect(create(:proposal, :accepted)).not_to be_revisable
+    end
+  end
+
+  describe "revisions" do
+    it "links a revision and the proposal it was copied from, both ways" do
+      original = create(:proposal, :rejected)
+      revision = create(:proposal, lead: original.lead, revision_of: original)
+
+      expect(original.reload.revision).to eq(revision)
+      expect(revision.reload.revision_of).to eq(original)
+      expect(create(:proposal).revision).to be_nil
+    end
+  end
+
   describe "database checks" do
     let!(:proposal) { create(:proposal, items: [ line("1", "10") ]) }
 
@@ -703,6 +741,23 @@ RSpec.describe Proposal do
       refused { issued.update_columns(status: "rejected") }
       expect { issued.update_columns(status: "accepted", accepted_at: Time.current) }.not_to raise_error
       expect { issued.update_columns(status: "rejected", rejected_at: Time.current) }.not_to raise_error
+    end
+
+    it "refuses an expired row without its expiry time" do
+      issued = create(:proposal, :issued)
+
+      refused { issued.update_columns(status: "expired") }
+      expect { issued.update_columns(status: "expired", expired_at: Time.current) }.not_to raise_error
+    end
+
+    it "refuses a second revision of one proposal, and a proposal that is its own revision" do
+      original = create(:proposal, :rejected)
+      create(:proposal, lead: original.lead, revision_of: original)
+
+      other = create(:proposal, lead: original.lead)
+      expect { Proposal.transaction(requires_new: true) { other.update_columns(revision_of_id: original.id) } }
+        .to raise_error(ActiveRecord::RecordNotUnique)
+      refused { proposal.update_columns(revision_of_id: proposal.id) }
     end
 
     it "refuses a second proposal with the same number" do

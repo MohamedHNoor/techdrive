@@ -439,14 +439,18 @@ adds `first_viewed_at`, set by the recipient's first use of the review link,
 and `proposals_viewed_check`; the model's status enum gains `viewed`. Feature
 22c (`create_proposal_acceptances`) adds `accepted_at` and `rejected_at`, each
 set to the recipient's decision time, with `proposals_accepted_check` and
-`proposals_rejected_check`; the enum gains `accepted` and `rejected`. 22d adds
-`expired` to the enum, `expired_at` and `revision_of_id`.
+`proposals_rejected_check`; the enum gains `accepted` and `rejected`. Feature
+22d (`add_expiry_and_revision_to_proposals`) adds `expired_at`, set when
+`ProposalExpiryJob` expires the proposal or when its revision is issued, with
+`proposals_expired_check`, and `revision_of_id`, the issued proposal a draft
+was copied from (`Crm::ProposalRevision`), with a unique index (one revision
+per proposal) and `proposals_revision_of_check`; the enum gains `expired`.
 
 | Column | Type | Rules |
 |---|---|---|
 | lead_id | uuid | FK |
 | client_organization_id | uuid | FK |
-| revision_of_id | uuid | FK -> proposals |
+| revision_of_id | uuid | FK -> proposals; U; set only when the revision is created (22d) |
 | number | string | U where not null; assigned at issue |
 | title | string ! | |
 | recipient_name | string ! | |
@@ -472,8 +476,11 @@ issued_at IS NOT NULL AND snapshot IS NOT NULL AND snapshot_digest IS NOT
 NULL)` (22a); `proposals_viewed_check`: `status <> 'viewed' OR first_viewed_at
 IS NOT NULL` (22b); `proposals_accepted_check`: `status <> 'accepted' OR
 accepted_at IS NOT NULL`, and `proposals_rejected_check` the same for
-`rejected_at` (22c). Once issued, the model refuses any change but `status`,
-`first_viewed_at`, `accepted_at`, `rejected_at` and `updated_at`, and the
+`rejected_at` (22c); `proposals_expired_check`: `status <> 'expired' OR
+expired_at IS NOT NULL`, and `proposals_revision_of_check`: `revision_of_id IS
+NULL OR revision_of_id <> id` (22d). Once issued, the model refuses any change
+but `status`, `first_viewed_at`, `accepted_at`, `rejected_at`, `expired_at` and
+`updated_at`, and the
 proposal's lines and milestones are read-only. Token purpose (22b): `generates_token_for :review` (expires 30
 days, embeds whether the proposal is `sent` or `viewed`, so a later status
 invalidates every link; `Proposal.find_for_review` also refuses it after
@@ -1063,7 +1070,7 @@ Each phase's migrations must run cleanly up and down (`db:migrate`,
 | 13 | P3 | `complete_client_organizations`, `complete_organization_memberships` |
 | 14 | P3 | `extend_leads_for_crm`, `create_lead_activities`, `create_follow_ups`; feature 19a added `add_pipeline_fields_to_leads` (`lost_reason`, `archived_at` and the lost-reason check); feature 20 added `create_follow_ups` (with the completion check) |
 | 15 | P3 | `create_document_sequences` |
-| 16 | P3 | `create_proposals`, `create_proposal_items`, `create_proposal_milestones`, `create_proposal_acceptances`; feature 22a added `add_issue_columns_to_proposals` (`number`, `issued_at`, `snapshot`, `snapshot_digest`, the widened status check and the issued check); feature 22c's `create_proposal_acceptances` also adds `accepted_at`, `rejected_at` and their checks to `proposals` |
+| 16 | P3 | `create_proposals`, `create_proposal_items`, `create_proposal_milestones`, `create_proposal_acceptances`; feature 22a added `add_issue_columns_to_proposals` (`number`, `issued_at`, `snapshot`, `snapshot_digest`, the widened status check and the issued check); feature 22c's `create_proposal_acceptances` also adds `accepted_at`, `rejected_at` and their checks to `proposals`; feature 22d added `add_expiry_and_revision_to_proposals` (`expired_at`, `revision_of_id` with its unique index and foreign key, and their checks) |
 | 17 | P3 | `create_notifications`; feature 19b added it with `add_assigned_to_to_leads` (`leads.assigned_to_id` and its `(assigned_to_id, stage)` index) |
 | 18 | P4 | `create_projects` (+ unique `(id, currency)`), `create_project_memberships`, `add_project_to_leads`, `add_project_to_audit_logs` |
 | 19 | P4 | `create_project_phases`, `create_milestones`, `create_tasks`, `create_task_comments` |

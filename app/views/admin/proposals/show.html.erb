@@ -27,6 +27,16 @@
             <% end %>
           <% end %>
         <% end %>
+        <%# An issued proposal is changed through one revision: a new draft copied from it (feature 22d). %>
+        <% if (revision = @proposal.revision) %>
+          <%= render "components/button", label: "Open revision", href: admin_proposal_path(revision), variant: "outline" %>
+        <% elsif @proposal.revisable? && policy([ :admin, @proposal ]).revise? %>
+          <% if @proposal.party_archived? %>
+            <p class="text-sm text-base-content/70">Restore the <%= @proposal.lead ? "lead" : "client" %> to revise this proposal.</p>
+          <% else %>
+            <%= button_to "Revise", admin_proposal_revision_path(@proposal), class: "btn btn-outline" %>
+          <% end %>
+        <% end %>
       </div>
     </div>
     <p class="mt-2 text-sm text-base-content/70">For <%= proposal_party(@proposal) %></p>
@@ -40,6 +50,20 @@
         <% if (decision = @proposal.proposal_acceptance) %>
           · <%= decision.decision.capitalize %>
           <%= tag.time l(decision.decided_at.to_date, format: :long), datetime: decision.decided_at.iso8601 %>
+        <% end %>
+        <% if @proposal.expired_at %>
+          · Expired <%= tag.time l(@proposal.expired_at.to_date, format: :long), datetime: @proposal.expired_at.iso8601 %>
+        <% end %>
+      </p>
+    <% end %>
+    <% if @proposal.revision_of || @proposal.revision %>
+      <p class="mt-1 text-sm text-base-content/70">
+        <% if (original = @proposal.revision_of) %>
+          Revision of <%= link_to original.number, admin_proposal_path(original), class: "link font-mono" %>
+        <% end %>
+        <% if (revision = @proposal.revision) %>
+          <%= "·" if @proposal.revision_of %>
+          Revised as <%= link_to revision.number || "a draft", admin_proposal_path(revision), class: token_list("link", "font-mono": revision.number) %>
         <% end %>
       </p>
     <% end %>

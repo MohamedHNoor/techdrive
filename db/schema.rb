@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_16_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_16_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -371,14 +371,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_090000) do
     t.datetime "first_viewed_at"
     t.datetime "accepted_at"
     t.datetime "rejected_at"
+    t.datetime "expired_at"
+    t.uuid "revision_of_id"
     t.index ["client_organization_id"], name: "index_proposals_on_client_organization_id"
     t.index ["created_by_id"], name: "index_proposals_on_created_by_id"
     t.index ["lead_id"], name: "index_proposals_on_lead_id"
     t.index ["number"], name: "index_proposals_on_number", unique: true, where: "(number IS NOT NULL)"
+    t.index ["revision_of_id"], name: "index_proposals_on_revision_of_id", unique: true
     t.check_constraint "billing_model::text = ANY (ARRAY['fixed_price'::character varying, 'milestone'::character varying, 'hourly'::character varying]::text[])", name: "proposals_billing_model_check"
     t.check_constraint "currency::text = ANY (ARRAY['NZD'::character varying, 'USD'::character varying]::text[])", name: "proposals_currency_check"
     t.check_constraint "lead_id IS NOT NULL OR client_organization_id IS NOT NULL", name: "proposals_party_check"
+    t.check_constraint "revision_of_id IS NULL OR revision_of_id <> id", name: "proposals_revision_of_check"
     t.check_constraint "status::text <> 'accepted'::text OR accepted_at IS NOT NULL", name: "proposals_accepted_check"
+    t.check_constraint "status::text <> 'expired'::text OR expired_at IS NOT NULL", name: "proposals_expired_check"
     t.check_constraint "status::text <> 'rejected'::text OR rejected_at IS NOT NULL", name: "proposals_rejected_check"
     t.check_constraint "status::text <> 'viewed'::text OR first_viewed_at IS NOT NULL", name: "proposals_viewed_check"
     t.check_constraint "status::text = 'draft'::text OR number IS NOT NULL AND issued_at IS NOT NULL AND snapshot IS NOT NULL AND snapshot_digest IS NOT NULL", name: "proposals_issued_check"
@@ -493,6 +498,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_090000) do
   add_foreign_key "proposal_milestones", "proposals", on_delete: :cascade
   add_foreign_key "proposals", "client_organizations"
   add_foreign_key "proposals", "leads"
+  add_foreign_key "proposals", "proposals", column: "revision_of_id"
   add_foreign_key "proposals", "users", column: "created_by_id"
   add_foreign_key "sessions", "users", on_delete: :cascade
   add_foreign_key "staff_memberships", "users"

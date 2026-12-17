@@ -348,7 +348,7 @@ processing is never stuck behind email.
 | Job | Schedule (NZ time) | Phase |
 |---|---|---|
 | `FollowUpReminderJob` | hourly, `low` queue (feature 20) | P3 |
-| `ProposalExpiryJob` | daily 00:15 | P3 |
+| `ProposalExpiryJob` | daily 00:15 Pacific/Auckland (zone in the schedule), `low` queue (feature 22d) | P3 |
 | `InvoiceOverdueJob` | daily 00:30 | P6 |
 | `PaymentReminderJob` | daily 09:00 | P6 |
 | `StripeReconciliationJob` | daily 03:00 | P6 |

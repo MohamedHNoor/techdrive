@@ -231,6 +231,66 @@ RSpec.describe "Admin proposals", type: :request do
           expect(html.at("main").text).to include("Rejected")
         end
 
+        describe "expiry and revisions" do
+          def revise_button(proposal) = html.at("main form[action='#{admin_proposal_revision_path(proposal)}'] button")
+
+          it "offers Revise on an issued proposal that wasn't accepted, and not on a draft or an accepted one" do
+            %i[ issued viewed rejected expired ].each do |state|
+              proposal = create(:proposal, state)
+              get admin_proposal_path(proposal)
+              expect(revise_button(proposal)&.text&.squish).to eq("Revise"), "no Revise for a #{state} proposal"
+            end
+
+            [ create(:proposal), create(:proposal, :accepted) ].each do |proposal|
+              get admin_proposal_path(proposal)
+              expect(revise_button(proposal)).to be_nil
+            end
+          end
+
+          it "shows when a proposal expired, and its status in the list" do
+            proposal = travel_to(Time.zone.local(2026, 12, 1, 9)) { create(:proposal, :issued, title: "Lapsed") }
+            proposal.update!(status: "expired", expired_at: Time.zone.local(2026, 12, 16, 0, 15))
+
+            get admin_proposal_path(proposal)
+
+            expect(html.at("main").text.squish).to include("#{proposal.number} · Issued 1 December 2026 · Expired 16 December 2026")
+            expect(html.at("main time[datetime='#{proposal.expired_at.iso8601}']")).to be_present
+            expect(html.at("main span.status-badge, main .badge")&.text&.squish).to eq("Expired")
+
+            get admin_proposals_path
+            expect(html.at("main").text).to include("Expired")
+          end
+
+          it "links a revision and its original both ways, and offers Open revision instead of Revise" do
+            original = create(:proposal, :rejected)
+            revision = create(:proposal, lead: original.lead, revision_of: original)
+
+            get admin_proposal_path(original)
+
+            expect(html.at("main").text.squish).to include("Revised as a draft")
+            expect(html.css("main a[href='#{admin_proposal_path(revision)}']").map { it.text.squish }).to contain_exactly("Open revision", "a draft")
+            expect(revise_button(original)).to be_nil
+
+            get admin_proposal_path(revision)
+
+            expect(html.at("main").text.squish).to include("Revision of #{original.number}")
+            expect(html.at("main a[href='#{admin_proposal_path(original)}']").text.squish).to eq(original.number)
+
+            revision.update_columns(status: "sent", number: "PRO-2026-0099", issued_at: Time.current, snapshot: {}, snapshot_digest: "a" * 64)
+            get admin_proposal_path(original)
+            expect(html.at("main").text.squish).to include("Revised as PRO-2026-0099")
+          end
+
+          it "asks for the lead or client to be restored before revising" do
+            proposal = create(:proposal, :rejected).tap { it.lead.archive!(by: world.admin) }
+
+            get admin_proposal_path(proposal)
+
+            expect(html.at("main").text.squish).to include("Restore the lead to revise this proposal.")
+            expect(revise_button(proposal)).to be_nil
+          end
+        end
+
         it "offers the PDF as a download the browser follows, also while the lead is archived" do
           proposal = create(:proposal)
 

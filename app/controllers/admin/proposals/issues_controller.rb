@@ -15,10 +15,10 @@ class Admin::Proposals::IssuesController < Admin::BaseController
   end
 
   def create
-    case Crm::ProposalIssuance.new(@proposal, actor: Current.user).call
+    issuance = Crm::ProposalIssuance.new(@proposal, actor: Current.user)
+    case issuance.call
     when :issued
-      redirect_to admin_proposal_path(@proposal), status: :see_other,
-                                                  notice: "Issued #{@proposal.number}. The PDF will be emailed to #{@proposal.recipient_email}."
+      redirect_to admin_proposal_path(@proposal), status: :see_other, notice: issued_notice(issuance.closed_original)
     when :already_issued
       redirect_to admin_proposal_path(@proposal), alert: already_issued, status: :see_other
     else
@@ -28,7 +28,8 @@ class Admin::Proposals::IssuesController < Admin::BaseController
 
   private
     def set_proposal
-      @proposal = policy_scope([ :admin, Proposal ]).preload(:lead, :client_organization, :proposal_items).find(params[:proposal_id])
+      @proposal = policy_scope([ :admin, Proposal ]).preload(:lead, :client_organization, :proposal_items, :revision_of)
+                                                    .find(params[:proposal_id])
     end
 
     def return_unless_draft
@@ -36,4 +37,9 @@ class Admin::Proposals::IssuesController < Admin::BaseController
     end
 
     def already_issued = "This proposal has already been issued as #{@proposal.number}."
+
+    def issued_notice(closed_original)
+      notice = "Issued #{@proposal.number}. The PDF will be emailed to #{@proposal.recipient_email}."
+      closed_original ? "#{notice} #{closed_original.number} is now expired." : notice
+    end
 end

@@ -4,10 +4,15 @@ module Crm
   # issued, takes the next number in the same transaction (so a refused or
   # failed issue uses none, ADR-014), freezes the snapshot of the terms with its
   # digest (ADR-013) and records the issue. A lead at an early stage moves to
-  # Proposal sent (owner decision, 2026-12-14). Once committed, the PDF job
-  # stores the PDF and has it emailed.
+  # Proposal sent (owner decision, 2026-12-14). A revision (feature 22d) can't
+  # be issued once its original was accepted, and issuing it closes an original
+  # still open, so the recipient has one live link (owner decision,
+  # 2026-12-16). Once committed, the PDF job stores the PDF and has it emailed.
   class ProposalIssuance
     EARLY_STAGES = %w[ new contacted qualified ].freeze
+
+    # The original this issue closed, if it was a revision of one still open.
+    attr_reader :closed_original
 
     def initialize(proposal, actor:)
       @proposal = proposal
@@ -20,10 +25,12 @@ module Crm
         # The lock reloads the proposal and its lines, so everything below reads the committed row.
         next :already_issued unless proposal.draft?
 
+        original = lock_original
         lock_parties
         next :invalid unless proposal.valid?(:issue)
 
         issue
+        close(original) if original&.sent? || original&.viewed?
         :issued
       end
       enqueue_pdf if result == :issued
@@ -32,6 +39,20 @@ module Crm
 
     private
       attr_reader :proposal, :actor
+
+      # A revision's original is locked before the issuing rules read its
+      # status, so a decision on it either commits first and is seen, or waits
+      # for the issue and finds the link closed. The lock order is revision,
+      # original, lead, client; nothing locks an original before its revision.
+      def lock_original = proposal.revision_of&.lock!
+
+      def close(original)
+        original.update!(status: "expired", expired_at: proposal.issued_at)
+        AuditLog.record!(action: "proposal.expired", actor:, auditable: original, client_organization: original.client_organization,
+                         metadata: { "number" => original.number, "reason" => "revised", "revision_id" => proposal.id,
+                                     "revision_number" => proposal.number })
+        @closed_original = original
+      end
 
       def issue
         issued_at = Time.current

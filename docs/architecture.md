@@ -72,7 +72,7 @@ app/
   models/                              # Active Record models and small value objects
   policies/                            # Pundit policies, one per model, plus headless policies
   services/
-    crm/                               # LeadConversion, ProposalIssuance, ProposalAcceptance
+    crm/                               # LeadConversion, ProposalIssuance, ProposalAcceptance, ProposalRevision
     projects/                          # MilestoneApproval, ChangeRequestApproval, TimeEntryApproval
     billing/                           # InvoiceBuilder, InvoiceIssuance, PaymentRecorder,
                                        # StripeCheckout, StripeEventProcessor, ReceiptIssuance,
@@ -238,6 +238,20 @@ records the one `proposal_acceptances` row, sets `accepted` or `rejected` with
 its time, and writes the audit entry. After the commit it emails the agency
 inbox (`ProposalMailer.accepted` or `.rejected`). It changes no lead stage:
 conversion stays an explicit staff action (OD-06 step 6, feature 23).
+
+Feature 22d closes the loop. `ProposalExpiryJob` runs daily at 00:15
+Pacific/Auckland and expires each `sent` or `viewed` proposal whose expiry
+date has passed (a proposal is open through its whole expiry date). It locks
+each one and checks the rule again, then sets `expired` with `expired_at` and
+writes `proposal.expired` from `system`. `Crm::ProposalRevision` changes an
+issued proposal the only way its frozen terms allow: under the original's
+lock it copies a `sent`, `viewed`, `rejected` or `expired` proposal (never an
+accepted one) into a new draft linked by `revision_of_id`, at most once
+(unique index), and writes `proposal.revised`. Issuing that draft locks the
+revision, then its original, then the lead and client. It is refused once the
+original was accepted; otherwise an original still `sent` or `viewed` moves to
+`expired` in the same transaction, so its review link stops working and the
+recipient has one live link.
 
 ### 6.4 Milestone approval (P5)
 

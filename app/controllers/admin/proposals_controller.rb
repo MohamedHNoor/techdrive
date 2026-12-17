@@ -25,7 +25,7 @@ class Admin::ProposalsController < Admin::BaseController
 
   def show
     @proposal = policy_scope([ :admin, Proposal ]).preload(:lead, :client_organization, :proposal_items, :proposal_milestones,
-                                                           :proposal_acceptance).find(params[:id])
+                                                           :proposal_acceptance, :revision_of, :revision).find(params[:id])
   end
 
   def edit

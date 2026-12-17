@@ -150,6 +150,59 @@ RSpec.describe "Admin proposal issues", type: :request do
     end
   end
 
+  describe "a revision" do
+    before { sign_in_as(world.admin) }
+
+    def revision_of(original) = issuable(lead: original.lead, revision_of: original)
+
+    it "says the open original expires, then issues the revision and expires it" do
+      original = create(:proposal, :viewed)
+      revision_of(original)
+
+      get new_admin_proposal_issue_path(@proposal)
+
+      expect(html.at("main").text.squish)
+        .to include("This revision replaces #{original.number}, which expires, and the review link sent for it stops working.")
+      expect(issue_button).to be_present
+
+      post admin_proposal_issue_path(@proposal)
+
+      expect(response).to redirect_to(admin_proposal_path(@proposal))
+      expect(flash[:notice]).to eq("Issued #{@proposal.reload.number}. The PDF will be emailed to #{@proposal.recipient_email}. " \
+                                   "#{original.number} is now expired.")
+      expect(original.reload).to be_expired
+    end
+
+    it "says nothing about an original already rejected" do
+      original = create(:proposal, :rejected)
+      revision_of(original)
+
+      get new_admin_proposal_issue_path(@proposal)
+      expect(html.text).not_to include("This revision replaces")
+
+      post admin_proposal_issue_path(@proposal)
+      expect(flash[:notice]).not_to include("now expired")
+      expect(original.reload).to be_rejected
+    end
+
+    it "lists an accepted original as the problem, and refuses the issue" do
+      original = create(:proposal, :accepted)
+      revision_of(original)
+      message = "The original proposal #{original.number} has been accepted, so this revision can't be issued."
+
+      get new_admin_proposal_issue_path(@proposal)
+
+      expect(problems).to eq([ message ])
+      expect(issue_button).to be_nil
+
+      post admin_proposal_issue_path(@proposal)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(problems).to eq([ message ])
+      expect(@proposal.reload).to be_draft
+    end
+  end
+
   it "refuses staff who cannot manage leads with 403, even for an unknown proposal" do
     issuable(lead: create(:lead, assigned_to: world.staff_sam))
     sign_in_as(world.staff_sam)

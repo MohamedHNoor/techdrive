@@ -12,6 +12,10 @@
 # the recipient a signed review link (OD-06); its first use marks the proposal viewed.
 # Feature 22c lets the recipient accept or reject it there, once
 # (Crm::ProposalAcceptance), which closes the link; the terms stay as issued.
+# Feature 22d expires one still waiting after its expiry date
+# (ProposalExpiryJob), and staff revise one that wasn't accepted into a new
+# draft linked by revision_of (Crm::ProposalRevision); issuing that revision
+# closes an original still open, so the recipient has one live link.
 class Proposal < ApplicationRecord
   # A storage guard, not a business limit: one trillion in cents, so oversized
   # input is a validation error rather than a bigint overflow.
@@ -32,9 +36,10 @@ class Proposal < ApplicationRecord
   EXPIRY_PASSED = "Change the expiry date to today or later before issuing.".freeze
   NEEDS_LINE = "Add at least one line item before issuing.".freeze
   ISSUED = "An issued proposal can't be changed.".freeze
+  ORIGINAL_ACCEPTED = "The original proposal %s has been accepted, so this revision can't be issued.".freeze
   # What an issued proposal may still change: later sub-features add the
   # columns of their own status changes.
-  CHANGEABLE_AFTER_ISSUE = %w[ status first_viewed_at accepted_at rejected_at updated_at ].freeze
+  CHANGEABLE_AFTER_ISSUE = %w[ status first_viewed_at accepted_at rejected_at expired_at updated_at ].freeze
   # OD-06: the review link works for this long, or until the expiry date if that is sooner.
   REVIEW_LINK_LIFETIME = 30.days
 
@@ -54,11 +59,15 @@ class Proposal < ApplicationRecord
   has_one_attached :pdf
   # The recipient's decision, once made (feature 22c).
   has_one :proposal_acceptance
+  # The proposal this draft was copied from, and the one copied from this
+  # (feature 22d). A unique index allows one revision per proposal.
+  belongs_to :revision_of, class_name: "Proposal", optional: true, inverse_of: :revision
+  has_one :revision, class_name: "Proposal", foreign_key: :revision_of_id, inverse_of: :revision_of
 
   enum :billing_model, BILLING_MODELS.index_by(&:itself), prefix: true, validate: { allow_nil: true }
-  # The database allows every PRD status; each joins the enum with the
-  # sub-feature that reaches it (22d adds expired).
-  enum :status, { draft: "draft", sent: "sent", viewed: "viewed", accepted: "accepted", rejected: "rejected" }, validate: true
+  # Every PRD status. Expired is final, as accepted and rejected are.
+  enum :status, { draft: "draft", sent: "sent", viewed: "viewed", accepted: "accepted", rejected: "rejected", expired: "expired" },
+       validate: true
 
   # The recipient's signed review link. The embedded value stays true from
   # sent to viewed and turns false once a later status closes the review, which
@@ -143,6 +152,10 @@ class Proposal < ApplicationRecord
   # Sent or viewed, up to and including its expiry date in the app time zone,
   # as issuing accepts an expiry of today.
   def open_for_review? = (sent? || viewed?) && expires_on >= Date.current
+
+  # Whether staff may copy it into a new draft: issued and not accepted (owner
+  # decision, 2026-12-16). Whether it already has a revision is separate.
+  def revisable? = sent? || viewed? || rejected? || expired?
 
   # The recipient's first view (OD-06 step 3). The lock reloads the row, so
   # of two views at once only the first moves the proposal and is audited.
@@ -284,7 +297,7 @@ class Proposal < ApplicationRecord
     end
 
     # What issuing needs beyond a valid draft (feature 22a, owner decision
-    # 2026-12-14). Today is the app time zone's, Pacific/Auckland.
+    # 2026-12-14; feature 22d, 2026-12-16). Today is the app time zone's, Pacific/Auckland.
     def issuable
       if expires_on.nil?
         errors.add(:base, NEEDS_EXPIRY)
@@ -292,6 +305,8 @@ class Proposal < ApplicationRecord
         errors.add(:base, EXPIRY_PASSED)
       end
       errors.add(:base, NEEDS_LINE) if kept_items.empty?
+      # A revision replaces an original still open; one already accepted is agreed (feature 22d).
+      errors.add(:base, format(ORIGINAL_ACCEPTED, revision_of.number)) if revision_of&.accepted?
     end
 
     def tax_rate_valid

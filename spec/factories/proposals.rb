@@ -73,6 +73,13 @@ FactoryBot.define do
         proposal.update!(status: "rejected", rejected_at: Time.current)
       end
     end
+
+    # Past its expiry date with no decision, without the audit row.
+    trait :expired do
+      issued
+
+      after(:create) { |proposal| proposal.update!(status: "expired", expired_at: Time.current) }
+    end
   end
 
   sequence(:proposal_number) { |n| format("PRO-2000-%04d", n) }

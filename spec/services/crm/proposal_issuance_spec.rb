@@ -169,6 +169,81 @@ RSpec.describe Crm::ProposalIssuance do
     expect(Rails.error).to have_received(:report).with(an_instance_of(ActiveJob::EnqueueError))
   end
 
+  describe "a revision" do
+    def revision_of(original) = issuable(lead: original.lead, revision_of: original)
+    def expiries = AuditLog.where(action: "proposal.expired")
+
+    it "closes an original still open, so only the revision's link works" do
+      %i[ issued viewed ].each do |state|
+        original = create(:proposal, state)
+        token = original.generate_token_for(:review)
+        revision = revision_of(original)
+        service = described_class.new(Proposal.find(revision.id), actor: world.staff_leads)
+
+        expect(service.call).to eq(:issued)
+
+        revision.reload
+        expect(original.reload).to have_attributes(status: "expired", expired_at: revision.issued_at)
+        expect(service.closed_original).to eq(original)
+        expect(expiries.where(auditable: original).sole).to have_attributes(
+          actor: world.staff_leads, client_organization: nil,
+          metadata: { "number" => original.number, "reason" => "revised", "revision_id" => revision.id, "revision_number" => revision.number })
+        expect(Proposal.find_by_token_for(:review, token)).to be_nil
+        expect(revision.reload.generate_token_for(:review)).to be_present
+      end
+    end
+
+    it "makes a later decision on the closed original unavailable" do
+      original = create(:proposal, :viewed)
+      issue(revision_of(original))
+
+      decision = Crm::ProposalAcceptance.new(Proposal.find(original.id),
+                                             { decision: "accepted", signer_name: "Aroha Ngata", signer_email: "aroha@example.test",
+                                               terms_accepted: "1", snapshot_digest: original.snapshot_digest })
+
+      expect(decision.call).to eq(:unavailable)
+      expect(original.reload).to be_expired
+      expect(ProposalAcceptance.where(proposal: original)).to be_empty
+    end
+
+    it "leaves a rejected or expired original as it was" do
+      %i[ rejected expired ].each do |state|
+        original = create(:proposal, state)
+        before = original.reload.attributes
+        service = described_class.new(Proposal.find(revision_of(original).id), actor: world.admin)
+
+        expect(service.call).to eq(:issued)
+
+        expect(original.reload.attributes).to eq(before)
+        expect(service.closed_original).to be_nil
+      end
+      expect(expiries).to be_empty
+    end
+
+    it "refuses a revision whose original was accepted, using no number and writing nothing" do
+      original = create(:proposal, :viewed)
+      revision = revision_of(original)
+      create(:proposal_acceptance, proposal: original)
+      original.update!(status: "accepted", accepted_at: Time.current)
+      service = described_class.new(Proposal.find(revision.id), actor: world.admin)
+
+      expect { expect(service.call).to eq(:invalid) }.not_to have_enqueued_job(GenerateDocumentPdfJob)
+
+      expect(revision.reload).to have_attributes(status: "draft", number: nil)
+      expect(original.reload).to be_accepted
+      expect(DocumentSequence.count).to eq(0)
+      expect(AuditLog.where(action: %w[ proposal.issued proposal.expired ])).to be_empty
+    end
+
+    it "closes nothing when an ordinary draft is issued" do
+      service = described_class.new(Proposal.find(issuable.id), actor: world.admin)
+
+      expect(service.call).to eq(:issued)
+      expect(service.closed_original).to be_nil
+      expect(expiries).to be_empty
+    end
+  end
+
   describe "two issues of the same draft at once", concurrency: %w[ document_sequences ] do
     # Thread A issues and keeps its transaction open. Thread B must wait on the
     # proposal's row lock, then find it issued. Without the lock both would
@@ -226,6 +301,76 @@ RSpec.describe Crm::ProposalIssuance do
       expect(DocumentSequence.sole.last_value).to eq(1)
       expect(AuditLog.where(action: "proposal.issued").count).to eq(1)
       expect(proposal.reload.number).to eq("PRO-#{Time.current.year}-0001")
+    end
+  end
+
+  describe "a decision on the original while its revision is issued",
+           concurrency: %w[ proposal_acceptances email_deliveries document_sequences ] do
+    # Thread A accepts the original and keeps its transaction open. Thread B
+    # issues the revision and must wait on the original's row lock, then find it
+    # accepted and refuse. Without that lock B would read the original as still
+    # viewed and overwrite the recipient's acceptance with expired (F-54).
+    #
+    # These rows are really committed, so the ones this example made are
+    # deleted by id, children first, pass or fail. This runs before the named
+    # tables are truncated, so their rows that point at the others go first.
+    after do
+      next unless @original
+
+      ids = Proposal.where(id: @original.id).or(Proposal.where(revision_of_id: @original.id)).ids
+      AuditLog.where(auditable_id: ids).or(AuditLog.where(actor_id: @admin.id)).delete_all
+      ProposalAcceptance.where(proposal_id: @original.id).delete_all
+      EmailDelivery.delete_all
+      LeadActivity.where(lead_id: @original.lead_id).delete_all
+      ProposalItem.where(proposal_id: ids).delete_all
+      Proposal.where(revision_of_id: @original.id).delete_all
+      Proposal.where(id: @original.id).delete_all
+      Lead.where(id: @original.lead_id).delete_all
+      StaffMembership.where(user_id: @admin.id).delete_all
+      User.where(id: @admin.id).delete_all
+    end
+
+    it "refuses the issue once the acceptance commits, and leaves the acceptance standing" do
+      admin = @admin = create(:user, :admin)
+      original = @original = create(:proposal, :viewed, created_by: admin)
+      revision = issuable(lead: original.lead, revision_of: original, created_by: admin)
+      form = { decision: "accepted", signer_name: "Aroha Ngata", signer_email: "aroha@example.test", terms_accepted: "1",
+               snapshot_digest: original.snapshot_digest }
+      a_decided = Queue.new
+      a_release = Queue.new
+      results = Queue.new
+
+      thread_a = Thread.new do
+        ActiveRecord::Base.connection_pool.with_connection do
+          Proposal.transaction do
+            results << Crm::ProposalAcceptance.new(Proposal.find(original.id), form).call
+            a_decided << true
+            a_release.pop
+          end
+        end
+      end.tap { it.report_on_exception = false }
+      a_decided.pop(timeout: 10) or (thread_a.join(1); raise "thread A did not decide within 10 seconds")
+
+      b_done = Queue.new
+      thread_b = Thread.new do
+        ActiveRecord::Base.connection_pool.with_connection do
+          results << described_class.new(Proposal.find(revision.id), actor: admin).call
+          b_done << true
+        end
+      end.tap { it.report_on_exception = false }
+
+      sleep 0.3 # long enough for B's lock request to reach the database
+      b_finished_first = !b_done.empty?
+      a_release << true
+      [ thread_a, thread_b ].each { it.join(10) or raise "a thread did not finish" }
+
+      expect(b_finished_first).to be(false)
+      expect([ results.pop, results.pop ]).to eq(%i[ accepted invalid ])
+      expect(original.reload).to have_attributes(status: "accepted", accepted_at: be_present, expired_at: nil)
+      expect(ProposalAcceptance.where(proposal_id: original.id).pluck(:decision)).to eq([ "accepted" ])
+      expect(AuditLog.where(action: %w[ proposal.issued proposal.expired ])).to be_empty
+      expect(revision.reload).to have_attributes(status: "draft", number: nil)
+      expect(DocumentSequence.count).to eq(0)
     end
   end
 end

@@ -5,7 +5,7 @@ RSpec.describe Admin::ProposalPolicy do
 
   let(:refused) { [ world.staff_alex, world.staff_sam, world.staff_finance, world.staff_content, *world.clients ] }
 
-  permissions :index?, :show?, :new?, :create?, :edit?, :update? do
+  permissions :index?, :show?, :new?, :create?, :edit?, :update?, :revise? do
     it "admits administrators and staff who can manage leads" do
       expect(subject).to permit(world.admin, Proposal)
       expect(subject).to permit(world.staff_leads, Proposal)
