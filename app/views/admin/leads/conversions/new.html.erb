@@ -1,0 +1,74 @@
+<% content_for :title, "Convert #{@lead.contact_name} to a client · Leads · TechDrive" %>
+<% content_for :page_title, "Leads" %>
+
+<%# Without JavaScript both organisation choices stay visible; the radio button decides which one is used, and a
+    pick from the Existing list must be cleared to create a new organisation (F-58). %>
+<div class="grid w-full max-w-2xl gap-6">
+  <div>
+    <%= render "components/breadcrumbs", items: [ [ "Leads", admin_leads_path ], [ @lead.contact_name, admin_lead_path(@lead) ],
+                                                  [ "Convert to client", nil ] ] %>
+    <h1 class="break-words font-heading text-3xl font-semibold">Convert <%= @lead.contact_name %> to a client</h1>
+    <p class="mt-1 text-sm text-base-content/70">
+      The lead keeps its history and stays Won, linked to the organisation. A conversion can't be undone.
+    </p>
+  </div>
+
+  <%= render "components/card" do %>
+    <%= form_with model: @conversion, url: admin_lead_conversion_path(@lead), method: :post, class: "grid gap-6" do |form| %>
+      <%= form.error_summary %>
+
+      <fieldset class="grid gap-4">
+        <legend class="pb-1 font-heading text-lg font-semibold">Client organisation</legend>
+
+        <div class="grid gap-4">
+          <label class="flex cursor-pointer items-center gap-3 text-sm font-medium">
+            <%= form.radio_button :organization_choice, "new", class: "radio" %>
+            New organisation
+          </label>
+          <div class="grid gap-4 sm:grid-cols-2 sm:pl-9">
+            <%= form.text_field :organization_name, maxlength: 150, autocomplete: "off",
+                                                    hint: "The default currency follows the country: NZD for New Zealand, USD otherwise." %>
+            <%# The native select, which the searchable-select controller turns into a list with a search box. %>
+            <div data-controller="searchable-select" data-searchable-select-search-value="Search countries"
+                 data-searchable-select-empty-value="No country matches">
+              <%= form.select :country, Country.options, { prompt: "Choose a country" },
+                              { data: { searchable_select_target: "select", action: "change->searchable-select#sync" } } %>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid gap-4">
+          <label class="flex cursor-pointer items-center gap-3 text-sm font-medium">
+            <%= form.radio_button :organization_choice, "existing", class: "radio" %>
+            Existing organisation
+          </label>
+          <div class="sm:pl-9">
+            <%# `include_blank`, not `prompt`: Rails drops a prompt once a value is present, and a pick refused
+                with New organisation, or an archived one, must still be clearable (F-59). %>
+            <%= form.select :client_organization_id, @organizations.map { [ it.name, it.id ] },
+                            { include_blank: "Choose an organisation" } %>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="grid gap-4" aria-describedby="conversion-contact-hint">
+        <legend class="pb-1 font-heading text-lg font-semibold">Contact</legend>
+        <p id="conversion-contact-hint" class="text-sm text-base-content/70">
+          We'll email them an invitation to the client portal, unless they're already a contact of this organisation.
+        </p>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <%= form.text_field :contact_name, maxlength: 100, autocomplete: "off" %>
+          <%= form.email_field :contact_email, autocomplete: "off" %>
+        </div>
+        <%= form.select :role, OrganizationMembership.roles.keys.map { [ it.humanize, it ] },
+                        { hint: "Owners see everything for this client, are its billing contact and approver, " \
+                                "and can invite colleagues. Collaborators see only the projects they're added to." } %>
+      </fieldset>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <%= render "components/button", label: "Convert to client", type: "submit" %>
+        <%= link_to "Cancel", admin_lead_path(@lead), class: "link" %>
+      </div>
+    <% end %>
+  <% end %>
+</div>

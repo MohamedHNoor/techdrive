@@ -17,6 +17,8 @@ class Admin::Leads::StagesController < Admin::BaseController
       return_to_origin lead, alert: Lead::RESTORE_FIRST
     elsif stage == lead.stage
       return_to_origin lead, notice: "#{lead.contact_name} is already in #{stage.humanize}."
+    elsif lead.converted?
+      return_to_origin lead, alert: Lead::CONVERTED_STAYS_WON
     elsif stage == "lost"
       redirect_to new_admin_lead_loss_path(lead, **return_params)
     elsif lead.change_stage(stage, by: Current.user)

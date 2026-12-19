@@ -61,7 +61,7 @@ is. Their numbers are not reused.
   - [x] 22b. **Proposal review link** - signed expiring token (`generates_token_for`, 30 days or the expiry, whichever is sooner), the link in the issued email, `/proposal_reviews/:token` review page from the snapshot, the first view marks the proposal `viewed` [P3-13 part]
   - [x] 22c. **Proposal accept or reject** - `proposal_acceptances`, name, email and terms acknowledgement, optional rejection reason, `Crm::ProposalAcceptance` under a lock with status, expiry and digest checks, audit, staff notification, `ProposalMailer.accepted`, the link stops working after a decision [P3-13 part]
   - [x] 22d. **Proposal expiry and revisions** - `ProposalExpiryJob` on a recurring schedule, `expired` status, `Crm::ProposalRevision` copies an issued proposal into a new draft linked by `revision_of_id` [P3-13 part, P3-14]
-- [ ] 23. **Lead conversion and dashboard v1** - convert a won lead into organisation and contact once only, admin dashboard first version [P3-15, P3-16]
+- [x] 23. **Lead conversion and dashboard v1** - convert a won lead into organisation and contact once only, admin dashboard first version [P3-15, P3-16]
 
 ## Phase 4 - Project management
 

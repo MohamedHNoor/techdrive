@@ -24,21 +24,118 @@ RSpec.describe "Admin dashboard", type: :request do
     expect(response.body).to include("Sign out")
   end
 
-  it "counts the active team, client organisations and client users, and pending invitations" do
-    admin = create(:user, :admin)
-    create(:user, :staff)
-    create(:user, :staff, :deactivated)
-    create(:user, :staff, :invited)
-    client = create(:user, :client)
-    create(:organization_membership, user: create(:user), client_organization: client.organization_memberships.first.client_organization)
-    create(:user, :client).organization_memberships.first.update!(deactivated_at: Time.current)
-    create(:client_organization, :archived)
-    sign_in_as(admin)
+  describe "work queues" do
+    def tiles = html.css("main ul[aria-label='Your work'] > li > a").map { [ it.text.squish, it["href"] ] }
 
-    get admin_root_path
+    let(:now) { Time.zone.local(2026, 12, 18, 9, 0) }
 
-    stats = html.css("main dl.dash-stats > div").map { [ it.at("dt").text, it.at("dd").text ] }
-    expect(stats).to eq([ [ "Team members", "3" ], [ "Client organisations", "2" ], [ "Client users", "2" ], [ "Invitations pending", "1" ] ])
+    it "counts a lead manager's current leads at New and Qualified, pending proposals and their follow-ups due, each linking its list" do
+      manager = world.staff_leads
+      create_list(:lead, 2)
+      create(:lead, stage: "qualified")
+      contacted = create(:lead, stage: "contacted")
+      [ :issued, :viewed, :accepted ].each { create(:proposal, it, lead: contacted) }
+      create(:proposal, lead: contacted)
+      [ now - 2.days, now.end_of_day - 1.minute, now.end_of_day + 1.minute ].each do |due_at|
+        create(:follow_up, lead: contacted, assigned_to: manager, due_at:)
+      end
+      create(:follow_up, :done, lead: contacted, assigned_to: manager, due_at: now - 1.hour)
+      create(:follow_up, lead: contacted, assigned_to: world.admin, due_at: now - 1.hour)
+      archived = create(:lead, stage: "new")
+      create(:follow_up, lead: archived, assigned_to: manager, due_at: now - 1.hour)
+      archived.archive!(by: manager)
+      sign_in_as(manager)
+
+      travel_to(now) { get admin_root_path }
+
+      expect(tiles).to eq([
+        [ "New enquiries 2", admin_leads_path(stage: "new") ],
+        [ "Qualified leads 1", admin_leads_path(stage: "qualified") ],
+        [ "Pending proposals 2", admin_proposals_path ],
+        [ "Follow-ups due 2", admin_follow_ups_path ]
+      ])
+      expect(html.css("main .dash-stat .dash-stat-count").map(&:text)).to eq(%w[ 2 1 2 2 ])
+      expect(html.at("main .dash-stat.is-accent .dash-stat-label").text).to eq("New enquiries")
+    end
+
+    it "counts only the leads assigned to staff who can't manage leads, with no proposals tile" do
+      sam = world.staff_sam
+      create(:lead, assigned_to: sam)
+      create(:lead, stage: "qualified", assigned_to: sam)
+      create(:lead)
+      create(:lead, stage: "qualified")
+      create(:proposal, :issued)
+      sign_in_as(sam)
+
+      travel_to(now) { get admin_root_path }
+
+      expect(tiles.map(&:first)).to eq([ "New enquiries 1", "Qualified leads 1", "Follow-ups due 0" ])
+    end
+  end
+
+  describe "recent activity" do
+    def entries = html.css("main ol[aria-label='Recent activity'] > li")
+
+    it "lists the 10 newest entries on leads the person can open, archived ones included, each linking its lead" do
+      sam = world.staff_sam
+      mine = create(:lead, contact_name: "Aroha Ngata", assigned_to: sam)
+      archived = create(:lead, contact_name: "Ben Old", assigned_to: sam)
+      hidden = create(:lead, contact_name: "Hidden Lead")
+      base = Time.zone.local(2026, 12, 18, 9, 0)
+      10.times { create(:lead_activity, lead: mine, actor: sam, body: "Note #{it}", occurred_at: base + it.minutes) }
+      create(:lead_activity, lead: archived, actor: world.admin, body: "Older note", occurred_at: base + 30.minutes)
+      archived.update_columns(archived_at: base)
+      create(:lead_activity, lead: hidden, body: "Someone else's note", occurred_at: base + 1.hour)
+      sign_in_as(sam)
+
+      get admin_root_path
+
+      expect(html.at("main h2#recent-activity-title").text).to eq("Recent activity")
+      expect(entries.size).to eq(10)
+      expect(entries.first.text.squish).to eq("Ben Old Note Avery Admin 18 December 2026, 9:30 AM Older note")
+      expect(entries.first.at("a")["href"]).to eq(admin_lead_path(archived))
+      expect(entries.map { it.at("p").text }).to eq([ "Older note", *9.downto(1).map { "Note #{it}" } ])
+      expect(entries.map { it.at("a").text }.uniq).to eq([ "Ben Old", "Aroha Ngata" ])
+      expect(response.body).not_to include("Hidden Lead", "Someone else&#39;s note")
+    end
+
+    it "shows an empty state with no activity on the person's leads" do
+      create(:lead_activity)
+      sign_in_as(world.staff_sam)
+
+      get admin_root_path
+
+      expect(entries).to be_empty
+      expect(html.at("main .dash-panel h3").text).to eq("No lead activity yet")
+    end
+
+    it "shows names and entries as text" do
+      lead = create(:lead, contact_name: "<script>alert(1)</script>")
+      create(:lead_activity, lead:, actor: create(:user, :staff, name: "<b>Bold</b> Staff"), body: "<i>note</i>")
+      sign_in_as(world.admin)
+
+      get admin_root_path
+
+      expect(response.body).not_to include("<script>alert(1)</script>", "<b>Bold</b>", "<i>note</i>")
+      expect(entries.first.text.squish).to start_with("<script>alert(1)</script> Note <b>Bold</b> Staff")
+    end
+
+    it "runs the same number of queries however many entries it shows" do
+      count_queries = -> do
+        queries = 0
+        counter = ->(*, payload) { queries += 1 unless payload[:name].in?(%w[ SCHEMA TRANSACTION ]) || payload[:cached] }
+        ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { get admin_root_path }
+        queries
+      end
+      sign_in_as(world.admin)
+      create(:lead_activity)
+      baseline = count_queries.call
+
+      3.times { create(:lead_activity, actor: create(:user, :staff)) }
+
+      expect(count_queries.call).to eq(baseline)
+      expect(entries.size).to eq(4)
+    end
   end
 
   it "refuses client users with the 403 page" do

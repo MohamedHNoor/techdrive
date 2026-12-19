@@ -171,4 +171,103 @@ RSpec.describe Clients::Invite do
 
     expect { save rescue nil }.to nothing_written
   end
+
+  describe "saving without sending, for a caller's own transaction (feature 23)" do
+    it "saves the contact and its audit entries but enqueues no email until #deliver" do
+      invitation = invite
+
+      expect { expect(invitation.save_without_sending(organization:, invited_by: admin)).to be(true) }
+        .to change(OrganizationMembership, :count).by(1).and change(AuditLog, :count).by(2).and not_have_enqueued_mail
+      expect(invitation.membership).to be_persisted
+
+      expect { invitation.deliver }.to have_enqueued_mail(InvitationMailer, :client_invitation).exactly(:once)
+        .with(invitation.membership, invited_by: admin)
+    end
+
+    it "returns false with the errors on their fields, writing nothing" do
+      invitation = invite(name: "", email_address: "not-an-address")
+
+      expect { expect(invitation.save_without_sending(organization:, invited_by: admin)).to be(false) }.to nothing_written
+      expect(invitation.errors.attribute_names).to contain_exactly(:name, :email_address)
+    end
+
+    it "leaves a duplicate insert to the caller" do
+      allow_any_instance_of(OrganizationMembership).to receive(:save!).and_raise(ActiveRecord::RecordNotUnique)
+
+      expect { invite.save_without_sending(organization:, invited_by: admin) }.to raise_error(ActiveRecord::RecordNotUnique)
+    end
+  end
+
+  describe "two invites of the same person at once", concurrency: %w[ email_deliveries ] do
+    # Thread A locks the person's user row and pauses before inserting the
+    # membership; thread B must wait on that lock, then see A's membership and
+    # answer with the form error. Without the lock before the checks, B passed
+    # them before waiting and raised ActiveRecord::RecordInvalid on save (F-57).
+    #
+    # These rows are really committed, so they are deleted by id, children
+    # first, pass or fail. The outer `let!` records are turned off here.
+    let(:admin) { nil }
+    let(:organization) { nil }
+
+    after do
+      next unless @organization
+
+      people = [ @actor, @contact ].compact.map(&:id)
+      memberships = OrganizationMembership.where(client_organization_id: @organization.id)
+      AuditLog.where(client_organization_id: @organization.id).or(AuditLog.where(actor_id: people))
+        .or(AuditLog.where(auditable_id: [ *memberships.ids, *people ])).delete_all
+      memberships.delete_all
+      StaffMembership.where(user_id: people).delete_all
+      User.where(id: people).delete_all
+      ClientOrganization.where(id: @organization.id).delete_all
+    end
+
+    def waiting_on_a_lock?
+      ActiveRecord::Base.connection.select_value(
+        "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'").to_i.positive?
+    end
+
+    it "adds the person once and tells the second request they are already a contact" do
+      actor = @actor = create(:user, :admin)
+      organization = @organization = create(:client_organization, name: "Harbour Clinics")
+      contact = @contact = create(:user, name: "Aroha Ngata", email_address: "aroha@harbour.test")
+      a_paused = Queue.new
+      a_release = Queue.new
+      results = {}
+      invitations = {}
+
+      allow_any_instance_of(OrganizationMembership).to receive(:save!).and_wrap_original do |original, *args, **options|
+        if Thread.current[:pause_before_membership]
+          a_paused << true
+          a_release.pop
+        end
+        original.call(*args, **options)
+      end
+
+      run = lambda do |name, pause|
+        Thread.new do
+          Thread.current[:pause_before_membership] = pause
+          ActiveRecord::Base.connection_pool.with_connection do
+            invitations[name] = described_class.new(name: "Aroha Ngata", email_address: contact.email_address, role: "collaborator")
+            results[name] = invitations[name].save(organization: ClientOrganization.find(organization.id), invited_by: actor)
+          rescue => error
+            results[name] = error
+          end
+        end.tap { it.report_on_exception = false }
+      end
+
+      thread_a = run.(:first, true)
+      a_paused.pop(timeout: 10) or (thread_a.join(1); raise "thread A did not reach its membership insert within 10 seconds")
+      thread_b = run.(:second, false)
+      50.times { break if waiting_on_a_lock?; sleep 0.1 }
+      b_waited = waiting_on_a_lock?
+      a_release << true
+      [ thread_a, thread_b ].each { it.join(15) or raise "a thread did not finish" }
+
+      expect(b_waited).to be(true)
+      expect(results).to eq(first: true, second: false)
+      expect(invitations[:second].errors.full_messages).to eq([ "Email address belongs to an existing contact of this client" ])
+      expect(OrganizationMembership.where(client_organization: organization, user: contact).count).to eq(1)
+    end
+  end
 end

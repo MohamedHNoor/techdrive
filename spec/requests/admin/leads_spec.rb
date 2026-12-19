@@ -685,6 +685,33 @@ RSpec.describe "Admin leads", type: :request do
           ])
         end
 
+        it "offers Convert to client for a current Won lead only" do
+          won = create(:lead, :won)
+          get admin_lead_path(won)
+          expect(html.at("main a:contains('Convert to client')")["href"]).to eq(new_admin_lead_conversion_path(won))
+
+          [ create(:lead, stage: "negotiation"), create(:lead, :won, archived_at: Time.current) ].each do |lead|
+            get admin_lead_path(lead)
+            expect(html.at("main a:contains('Convert to client')")).to be_nil
+          end
+        end
+
+        it "shows a converted lead's organisation, date and converter, with no Convert button or stage form" do
+          organization = create(:client_organization, name: "Harbour <b>Clinics</b>")
+          lead = travel_to(Time.zone.local(2026, 12, 18, 23, 30)) do
+            create(:lead, :converted, client_organization: organization, converted_by: world.admin)
+          end
+
+          get admin_lead_path(lead)
+
+          expect(html.at("main").text.squish).to include("Converted to Harbour <b>Clinics</b> on 18 December 2026 by Avery Admin")
+          expect(html.at("main a:contains('Harbour')")["href"]).to eq(admin_client_organization_path(organization))
+          expect(html.css("main b")).to be_empty
+          expect(html.at("main a:contains('Convert to client')")).to be_nil
+          expect(html.at("main form[action='#{admin_lead_stage_path(lead)}']")).to be_nil
+          expect(html.at("main form[action='#{admin_lead_archive_path(lead)}'] button").text.squish).to eq("Archive")
+        end
+
         it "offers no stage or archive controls to someone who cannot change the lead" do
           lead = create(:lead)
           allow_any_instance_of(Admin::LeadPolicy).to receive(:update?).and_return(false)
@@ -771,6 +798,26 @@ RSpec.describe "Admin leads", type: :request do
         get admin_lead_path(SecureRandom.uuid)
         expect(response).to have_http_status(:not_found)
       end
+    end
+
+    it "offers staff who can't manage leads no conversion, and names the organisation of a converted lead without a link" do
+      sam = world.staff_sam
+      sign_in_as(sam)
+
+      won = create(:lead, :won, assigned_to: sam)
+      get admin_lead_path(won)
+      expect(response).to have_http_status(:ok)
+      expect(html.at("main a:contains('Convert to client')")).to be_nil
+      expect(html.at("main a[href='#{new_admin_lead_conversion_path(won)}']")).to be_nil
+      expect(html.at("main form[action='#{admin_lead_stage_path(won)}']")).to be_present
+
+      converted = create(:lead, :converted, assigned_to: sam)
+      organization = converted.client_organization
+      get admin_lead_path(converted)
+      expect(response).to have_http_status(:ok)
+      expect(html.at("main").text.squish).to include("Converted to #{organization.name} on")
+      expect(html.at("main a[href='#{admin_client_organization_path(organization)}']")).to be_nil
+      expect(html.at("main form[action='#{admin_lead_stage_path(converted)}']")).to be_nil
     end
 
     it "refuses client users with 403" do

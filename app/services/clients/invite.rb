@@ -25,23 +25,34 @@ class Clients::Invite
 
   # Returns true once the contact is saved and their email enqueued.
   def save(organization:, invited_by:)
-    @organization = organization
-    build_records(invited_by)
-    return false unless records_valid?
-
-    OrganizationMembership.transaction do
-      @user.save! if @user.new_record? || @user.changed?
-      @membership.save!
-      record_audit(invited_by)
-    end
-
-    InvitationMailer.client_invitation(@membership, invited_by: invited_by).deliver_later
-    true
+    saved = OrganizationMembership.transaction { save_without_sending(organization:, invited_by:) }
+    deliver if saved
+    saved
   rescue ActiveRecord::RecordNotUnique
     # Another request took the address, or added the same contact, between the check and the insert.
     errors.add(:email_address, :taken)
     false
   end
+
+  # Saves the account, the membership and their audit entries without sending
+  # anything, so a caller can save inside its own transaction and #deliver once
+  # that commits (lead conversion, feature 23). Returns false with errors when
+  # the contact is refused; a duplicate insert raises ActiveRecord::RecordNotUnique.
+  def save_without_sending(organization:, invited_by:)
+    @organization = organization
+    @invited_by = invited_by
+    build_records(invited_by)
+    return false unless records_valid?
+
+    @user.save! if @user.new_record? || @user.changed?
+    @membership.save!
+    record_audit(invited_by)
+    true
+  end
+
+  # Enqueues the invitation, or the access notice for an account that already
+  # accepted one, for the saved contact.
+  def deliver = InvitationMailer.client_invitation(@membership, invited_by: @invited_by).deliver_later
 
   # True when the email carries an invitation link rather than an access notice.
   def invitation_link_sent? = @user.invitation_pending?
@@ -57,6 +68,12 @@ class Clients::Invite
     end
 
     def records_valid?
+      # An existing account's row is locked before the checks below, so two
+      # requests adding the same person (two invites, or an invite and a lead
+      # conversion) take turns here, and the second sees the first's membership
+      # as a form error instead of failing on save (F-57). The row isn't
+      # reloaded, which would drop the new invitation time set above.
+      User.where(id: @user.id).lock.pick(:id) if @user.persisted?
       # An existing account keeps its own name; only a new one is checked.
       @user.validate if @user.new_record?
       @user.errors.each { |error| errors.import(error) if USER_ATTRIBUTES.include?(error.attribute) }

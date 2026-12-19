@@ -19,5 +19,18 @@ FactoryBot.define do
     trait :assigned do
       assigned_to factory: %i[ user staff ]
     end
+
+    trait :won do
+      stage { "won" }
+    end
+
+    # Converted the way Crm::LeadConversion leaves it, without the contact,
+    # timeline entry or audit row (feature 23).
+    trait :converted do
+      won
+      client_organization
+      converted_by factory: %i[ user admin ]
+      converted_at { Time.current }
+    end
   end
 end

@@ -100,7 +100,7 @@ contact, `Ap` = approver. Blank means no access.
 | Follow-ups: choose who a follow-up is for (`Admin::FollowUpPolicy#choose_assignee?`, 20) | yes | `can_manage_leads`; others' follow-ups are their own |
 | My follow-ups (`Admin::FollowUpPolicy`, `/admin/follow-ups`, 20) | own | own |
 | Leads: assign (`Admin::LeadPolicy#assign?`, `/admin/leads/:id/assignment`, 19b) | yes | `can_manage_leads` |
-| Lead conversion | yes | `can_manage_leads` |
+| Lead conversion (`Admin::LeadPolicy#convert?`, `/admin/leads/:id/conversion/new` and `POST /admin/leads/:id/conversion`, 23) | yes | `can_manage_leads` |
 | Proposals: list, view, draft and edit drafts (`Admin::ProposalPolicy`; the list `/admin/proposals`, a preview at `/admin/proposals/:id`, edit at `/admin/proposals/:id/edit`; drafting from a lead at `/admin/leads/:id/proposals/new` and from an organisation's Proposals tab at `/admin/clients/:id/proposals`, 21b); download as a PDF at `/admin/proposals/:id/pdf`, for everyone who can view the preview (21d; an issued proposal's stored PDF, 22a); issue at `/admin/proposals/:id/issue/new` (`issue?`, 22a), after which the proposal can't be edited; revise an issued proposal that wasn't accepted into one new draft with `POST /admin/proposals/:id/revision` (`revise?`, 22d) | yes | `can_manage_leads` |
 | Client organisations: list/show (`Admin::ClientOrganizationPolicy`, `/admin/clients`, with its Profile and Contacts tabs) | all | all with `can_manage_leads`; organisations of their projects once projects exist (24) |
 | Client organisations: create/edit, archive/restore | yes | `can_manage_leads` |
@@ -233,6 +233,18 @@ new follow-ups and no completions until it is restored. The `/admin/follow-ups`
 scope is the user's own follow-ups on leads they can still open, so losing a
 lead hides its follow-ups. `FollowUpReminderJob` applies the same check when it
 runs (rule 6 in §5): an assignee who can no longer open the lead gets no email.
+
+Feature 23 added lead conversion. `Admin::LeadPolicy#convert?` admits only
+`can_manage_leads`, and `/admin/leads/:id/conversion` checks it before finding
+the lead through `Admin::LeadPolicy::Scope`, so other staff get 403 even for a
+lead assigned to them. Only a current Won lead that hasn't been converted can
+be; anything else goes back to the lead's page. The organisation linked must be
+an existing, unarchived one, looked up and locked on the server; the contact is
+added through the same `Clients::Invite` checks as the Contacts tab (no staff
+email, no deactivated person), and their email is sent only after the
+conversion commits. A converted lead stays Won: stage moves, from its page or
+the pipeline, and Mark as lost are refused. The conversion is recorded as a
+`conversion` activity and a `lead.converted` audit event by the signed-in user.
 
 Feature 10 placed the CMS and settings policies under `admin/`
 (`Admin::ContentPolicy`, `Admin::SettingsPolicy`) with the other internal

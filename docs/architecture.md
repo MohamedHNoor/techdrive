@@ -201,21 +201,40 @@ Full columns, constraints and indexes are in `database-schema.md`.
 
 ### 6.2 Lead conversion (P3)
 
-`Crm::LeadConversion.call(lead:, actor:, organization:, project_attributes:)`
+`Crm::LeadConversion.new(lead, attributes).call(by:)` (23), from
+`Admin::Leads::ConversionsController` (`/admin/leads/:id/conversion`, lead
+managers only). The form starts from the lead: a new organisation named after
+its company (or contact) in its country, and its contact as an owner.
 
-1. `lead.lock!` inside a transaction; return early if `lead.converted_at` is
-   present (duplicate click or second tab).
-2. Create or link the `ClientOrganization` (default currency from country,
-   A-03).
-3. Create the contact user (if invited) and `OrganizationMembership`.
-4. Create or link the `Project` (status `draft`) and copy the accepted
-   proposal's billing terms if one exists.
-5. Set `lead.stage = won`, `converted_at`, `client_organization_id`,
-   `project_id`; write `lead_activities` and `audit_logs`.
+1. In one transaction, `lead.lock!` re-reads the lead. A lead already converted
+   (a duplicate click or a second tab) returns `:already_converted`; one that
+   isn't a current Won lead returns `:not_convertible`. Both go back to the
+   lead's page, changing nothing.
+2. Create the `ClientOrganization` (default currency from its country, A-03),
+   or link an existing one that isn't archived, re-checked under a share lock
+   (`FOR SHARE`): an archive waits for it, but adding a contact's foreign keys
+   don't, so a Contacts-tab invite of the same person can't deadlock with it.
+3. Add the contact through `Clients::Invite#save_without_sending`, the
+   Contacts tab's checks and records. It locks an existing account's user row
+   before its checks, so two requests adding the same person take turns and the
+   second gets the existing-contact error. An active contact of that organisation
+   is linked as they are. Any error rolls the whole conversion back and shows
+   the form again.
+4. Set `converted_at`, `converted_by_id` and `client_organization_id`; write a
+   `conversion` activity and the `lead.converted` audit entry. The stage stays
+   Won: `Lead#change_stage`, the stage controller and Mark as lost refuse a
+   converted lead.
+5. After the commit, the invitation or access email is enqueued, so a rolled
+   back conversion sends nothing.
 6. Several leads may link to one organisation, so there is no unique index on
    `leads.client_organization_id`. Duplicate conversion is prevented by the row
-   lock plus the `converted_at` check, and a check constraint requires
-   `client_organization_id` whenever `converted_at` is set.
+   lock plus the `converted_at` check, and the `leads_converted_check`
+   constraint requires a Won stage, `client_organization_id` and
+   `converted_by_id` whenever `converted_at` is set.
+
+Feature 24 extends the same service: create or link the `Project` (status
+`draft`), copy the accepted proposal's billing terms if one exists, and set
+`leads.project_id`.
 
 ### 6.3 Proposal issue and acceptance (P3)
 

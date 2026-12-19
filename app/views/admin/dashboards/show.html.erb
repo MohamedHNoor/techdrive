@@ -10,15 +10,32 @@
     </div>
   </div>
 
-  <dl class="dash-stats">
-    <% @stats.each_with_index do |(label, count), index| %>
-      <div class="dash-stat<%= " is-accent" if index.zero? %>">
-        <dt><%= label %></dt>
-        <dd><%= count %></dd>
-      </div>
+  <%# Each tile is a link named by its label and count, in that order; the count shows above the label. %>
+  <ul class="dash-stats" aria-label="Your work">
+    <% @tiles.each_with_index do |(label, count, path), index| %>
+      <li>
+        <%= link_to path, class: [ "dash-stat", ("is-accent" if index.zero?) ] do %>
+          <span class="dash-stat-label"><%= label %></span>
+          <span class="dash-stat-count"><%= count %></span>
+        <% end %>
+      </li>
     <% end %>
-  </dl>
+  </ul>
 
-  <%= render "components/empty_state", icon: "home", title: "Nothing here yet",
-             message: "Leads, projects, invoices and the rest of the internal tools arrive in later releases." %>
+  <section class="dash-panel" aria-labelledby="recent-activity-title">
+    <div class="dash-panel-head">
+      <h2 id="recent-activity-title" class="dash-panel-title">Recent activity</h2>
+    </div>
+    <div class="dash-panel-body">
+      <% if @recent_activity.any? %>
+        <%= render "components/timeline", label: "Recent activity",
+                   items: @recent_activity.map { |activity|
+                     lead_activity_timeline_item(activity).merge(link: { text: activity.lead.contact_name, href: admin_lead_path(activity.lead) })
+                   } %>
+      <% else %>
+        <%= render "components/empty_state", icon: "chat", title: "No lead activity yet", heading_tag: :h3,
+                   message: "Notes, stage moves, assignments, proposals and conversions on your leads show here." %>
+      <% end %>
+    </div>
+  </section>
 </div>

@@ -1,7 +1,8 @@
 <%# Kanban card (docs/design-system.md §7): a draggable list item. Its content, including the form that
-    moves it without dragging, comes from the block. %>
-<%# locals: () -%>
-<li class="card card-sm cursor-grab border border-base-content/10 bg-(--app-surface)" draggable="true"
-    data-kanban-target="card" data-action="dragstart->kanban#start dragend->kanban#end">
+    moves it without dragging, comes from the block. `draggable: false` keeps a card that can't move in place. %>
+<%# locals: (draggable: true) -%>
+<%= tag.li class: [ "card card-sm border border-base-content/10 bg-(--app-surface)", ("cursor-grab" if draggable) ],
+           draggable: ("true" if draggable),
+           data: ({ kanban_target: "card", action: "dragstart->kanban#start dragend->kanban#end" } if draggable) do %>
   <div class="card-body gap-2"><%= yield %></div>
-</li>
+<% end %>

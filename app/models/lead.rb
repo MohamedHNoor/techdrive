@@ -3,7 +3,9 @@
 # 19a moves leads through the pipeline, asks a reason for Lost and archives
 # them; each of those goes on the activity timeline. Feature 19b assigns a lead
 # to one staff member, which goes on the timeline too. Feature 20 adds
-# follow-ups, and feature 21b drafts proposals for a lead.
+# follow-ups, and feature 21b drafts proposals for a lead. Feature 23 converts
+# a Won lead into a client once (Crm::LeadConversion); a converted lead stays
+# Won, as the leads_converted_check constraint requires.
 #
 # The enums are prefixed: an unprefixed `stage` would define a `Lead.new`
 # scope, and an unprefixed `source` would redefine the `email?` attribute query.
@@ -19,9 +21,13 @@ class Lead < ApplicationRecord
   LOST_REASON_LENGTH = 300
   RESTORE_FIRST = "Restore this lead before changing its stage.".freeze
   RESTORE_BEFORE_ASSIGNING = "Restore this lead before assigning it.".freeze
+  CONVERTED_STAYS_WON = "A converted lead stays Won.".freeze
 
   belongs_to :service, optional: true
   belongs_to :assigned_to, class_name: "User", optional: true
+  # Set once, by Crm::LeadConversion (feature 23), and never cleared.
+  belongs_to :client_organization, optional: true
+  belongs_to :converted_by, class_name: "User", optional: true
   has_many :lead_activities
   has_many :follow_ups
   has_many :proposals
@@ -96,6 +102,10 @@ class Lead < ApplicationRecord
   def activity_timeline = lead_activities.includes(:actor).newest_first
   def country_name = Country.name_for(country)
   def archived? = archived_at.present?
+  def converted? = converted_at.present?
+
+  # Only a current Won lead that isn't converted yet can be converted (owner decision, 2026-12-18).
+  def convertible? = stage_won? && !archived? && !converted?
 
   # Who can be given a follow-up on this lead (feature 20): exactly the people
   # who can open it, that is, the active lead managers and the lead's assignee.
@@ -107,7 +117,7 @@ class Lead < ApplicationRecord
   # under a row lock, so two people moving the same lead write one entry each.
   # Lost keeps the given reason; any other stage clears it. Returns true when
   # the lead moved or was already there, and false with errors for an archived
-  # lead or a missing or too long reason.
+  # or converted lead or a missing or too long reason.
   def change_stage(to, by:, lost_reason: nil)
     with_lock do
       # The lock reloads the lead, so its attributes are only set from here on.
@@ -116,6 +126,11 @@ class Lead < ApplicationRecord
         next false
       end
       next true if stage == to
+
+      if converted?
+        errors.add(:base, CONVERTED_STAYS_WON)
+        next false
+      end
 
       from = stage
       self.stage = to

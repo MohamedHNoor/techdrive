@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_16_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -192,11 +192,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_120000) do
     t.string "lost_reason"
     t.datetime "archived_at"
     t.uuid "assigned_to_id"
+    t.datetime "converted_at"
+    t.uuid "converted_by_id"
+    t.uuid "client_organization_id"
     t.index "lower((email)::text)", name: "index_leads_on_lower_email"
     t.index ["assigned_to_id", "stage"], name: "index_leads_on_assigned_to_id_and_stage"
+    t.index ["client_organization_id"], name: "index_leads_on_client_organization_id"
+    t.index ["converted_by_id"], name: "index_leads_on_converted_by_id"
     t.index ["created_at"], name: "index_leads_on_created_at"
     t.index ["service_id"], name: "index_leads_on_service_id"
     t.check_constraint "(stage::text = 'lost'::text) = (lost_reason IS NOT NULL)", name: "leads_lost_reason_check"
+    t.check_constraint "converted_at IS NULL OR stage::text = 'won'::text AND client_organization_id IS NOT NULL AND converted_by_id IS NOT NULL", name: "leads_converted_check"
     t.check_constraint "country::text ~ '^[A-Z]{2}$'::text", name: "leads_country_check"
     t.check_constraint "source::text <> 'website'::text OR consent_given_at IS NOT NULL AND consent_version IS NOT NULL", name: "leads_website_consent_check"
     t.check_constraint "source::text = ANY (ARRAY['website'::character varying, 'referral'::character varying, 'email'::character varying, 'phone'::character varying, 'social'::character varying, 'other'::character varying]::text[])", name: "leads_source_check"
@@ -483,8 +489,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_120000) do
   add_foreign_key "follow_ups", "users", column: "completed_by_id"
   add_foreign_key "lead_activities", "leads"
   add_foreign_key "lead_activities", "users", column: "actor_id"
+  add_foreign_key "leads", "client_organizations"
   add_foreign_key "leads", "services", on_delete: :nullify
   add_foreign_key "leads", "users", column: "assigned_to_id"
+  add_foreign_key "leads", "users", column: "converted_by_id"
   add_foreign_key "media_assets", "users", column: "uploaded_by_id", on_delete: :restrict
   add_foreign_key "notifications", "users", column: "actor_id"
   add_foreign_key "notifications", "users", column: "recipient_id", on_delete: :cascade

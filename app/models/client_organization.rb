@@ -5,6 +5,8 @@ class ClientOrganization < ApplicationRecord
   has_many :organization_memberships
   # Drafted from the overview's Proposals tab (feature 21b).
   has_many :proposals
+  # Leads converted into this organisation (feature 23); several may share one.
+  has_many :leads
 
   enum :status, { active: "active", inactive: "inactive", archived: "archived" }, validate: true
 

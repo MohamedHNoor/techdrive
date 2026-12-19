@@ -286,10 +286,14 @@ who may read leads. Team (the staff screens) and Settings follow. The website co
 Services, FAQs, Navigation, Media) were removed on 2026-12-05.
 
 Dashboards open with `.dash-head`: a mono date eyebrow (admin), a large
-greeting ("Afternoon, Sam") and a lede. The admin dashboard shows
-`.dash-stats` cards with real counts: active team members, active client
-organisations, client users and pending invitations. The portal's empty state
-sits in a `.dash-panel` titled "Projects and requests".
+greeting ("Afternoon, Sam") and a lede. The admin dashboard (feature 23) shows
+the signed-in person's work queues as `.dash-stats` link tiles (a `.dash-stat`
+link holding `.dash-stat-label` then `.dash-stat-count`, so its name is the
+label and count): new enquiries, qualified leads, pending proposals (lead
+managers only) and follow-ups due. Below them, a `.dash-panel` titled "Recent
+activity" holds the latest 10 entries on leads they can open, each linking its
+lead. The portal's empty state sits in a `.dash-panel` titled "Projects and
+requests".
 
 ## 7. Components
 
@@ -322,10 +326,10 @@ page and layout previews were removed with the old pages (2026-12-05).
 | Tabs | `components/_tabs` (`label:`, `items:` as `[label, href]` pairs, `current:`) | `tabs tabs-border` of links in a labelled `<nav>`; the current tab has `tab-active` and `aria-current="page"`. Each tab is its own URL and works without JavaScript, so this is not the ARIA tab pattern (`role="tablist"`), which needs panels and arrow-key handling | P3 (17a) |
 | Table (responsive) | `components/_table` (`caption:`, `rows:`, `columns:`) | `table`; stacked card list below `md` (§7.1) | P3 (17a) |
 | Pagination | `components/_pagination` (`pagy:`, `label:`) from a Pagy offset object (ADR-020) | `join` of `btn` items in a labelled `<nav>`: Previous and Next links (`rel`, from Pagy's `page_url`, so filters carry over) or `aria-disabled` spans at the ends, and "Page N of M"; nothing renders for one page | P3 (18) |
-| Kanban column and card | `components/_kanban_column` (`id:`, `title:`, `stage:`, `count:`, `noun:`, `empty_text:`) and `components/_kanban_card`, with the `kanban` Stimulus controller | a labelled `section` per stage with a count badge and an ordered list of `card card-sm` items; HTML5 drag and drop highlights the target column (`data-kanban-over:` variant) and submits the card's own stage form; each card's stage `<select>` and Move button are the keyboard and no-JavaScript alternative | P3 (19a) |
+| Kanban column and card | `components/_kanban_column` (`id:`, `title:`, `stage:`, `count:`, `noun:`, `empty_text:`) and `components/_kanban_card` (`draggable:`, default true; false for a card that can't move, such as a converted lead, 23), with the `kanban` Stimulus controller | a labelled `section` per stage with a count badge and an ordered list of `card card-sm` items; HTML5 drag and drop highlights the target column (`data-kanban-over:` variant) and submits the card's own stage form; each card's stage `<select>` and Move button are the keyboard and no-JavaScript alternative | P3 (19a) |
 | Currency display | `money(cents, currency)` helper + `components/_amount` (`cents:`, `currency:`) | a `font-mono tabular-nums whitespace-nowrap` span that always shows the currency code (`NZD 1,250.00`, `-NZD 200.00`); `money` raises on non-Integer cents or an unknown code | P3 (21a) |
 | File upload | `components/_file_upload` + Active Storage direct upload | `file-input`, progress, type and size hints | P4 |
-| Timeline (activity) | `components/_timeline` (`label:`, `items:` as `{ icon:, title:, meta:, time:, body: }`) | `timeline timeline-vertical timeline-compact timeline-snap-icon` on a labelled `<ol>`; every value escaped, the body kept in `whitespace-pre-line`; callers order the items and show the empty state | P3 (18) |
+| Timeline (activity) | `components/_timeline` (`label:`, `items:` as `{ icon:, title:, meta:, time:, body: }`, with an optional `link: { text:, href: }` before the title, 23) | `timeline timeline-vertical timeline-compact` on a labelled `<ol>`, each `<li>` with `[--timeline-row-start:0.5rem]` to put the icon at the top (daisyUI allows one modifier: adding `timeline-snap-icon` gives the empty start column half the width, 23); every value escaped, the body kept in `whitespace-pre-line`; callers order the items and show the empty state | P3 (18) |
 | Notification bell | `components/_notification_bell` (`count:` only, so `Notifications::Notifier` can render it outside a request) | a `btn-ghost btn-square` link to `/admin/notifications` with id `notification_bell`, the `bell` icon and an `indicator` `badge badge-primary` with the unread count ("99+" above 99, hidden from assistive technology); the accessible name is "Notifications" or "Notifications, N unread". Replaced over Turbo Streams after each delivery and mark as read | P3 (19b) |
 | Progress | `components/_progress` | `progress` with label | P4 |
 | Chat message list | `components/_message` | `chat` | P5 |

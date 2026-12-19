@@ -328,6 +328,46 @@ RSpec.describe Lead do
     end
   end
 
+  describe "conversion" do
+    let(:actor) { world.staff_leads }
+
+    it "is open only to a current Won lead that isn't converted yet" do
+      expect(build(:lead, :won)).to be_convertible
+      expect(build(:lead, :converted)).not_to be_convertible
+      expect(build(:lead, :won, archived_at: Time.current)).not_to be_convertible
+      (Lead::STAGES - [ "won" ]).each do |stage|
+        expect(build(:lead, stage:, lost_reason: ("No budget" if stage == "lost"))).not_to be_convertible
+      end
+    end
+
+    it "keeps a converted lead at Won, changing and recording nothing" do
+      lead = create(:lead, :converted)
+
+      [ [ "negotiation" ], [ "lost", "No budget" ] ].each do |to, reason|
+        attempt = Lead.find(lead.id)
+        expect(attempt.change_stage(to, by: actor, lost_reason: reason)).to be(false)
+        expect(attempt.errors.full_messages).to eq([ "A converted lead stays Won." ])
+      end
+      expect(lead.reload).to have_attributes(stage: "won", lost_reason: nil)
+      expect(lead.lead_activities).to be_empty
+    end
+
+    it "lets a converted lead stay at Won, and be archived and restored" do
+      lead = create(:lead, :converted)
+
+      expect(lead.change_stage("won", by: actor)).to be(true)
+      lead.archive!(by: actor)
+      lead.restore!(by: actor)
+      expect(lead.reload).to have_attributes(stage: "won", archived_at: nil, converted_at: be_present)
+    end
+
+    it "lists the leads converted into an organisation" do
+      lead = create(:lead, :converted)
+
+      expect(lead.client_organization.leads).to contain_exactly(lead)
+    end
+  end
+
   describe "database checks" do
     let(:lead) { create(:lead) }
 
@@ -361,6 +401,20 @@ RSpec.describe Lead do
       lead.update_columns(source: "referral")
 
       expect { lead.update_columns(consent_given_at: nil, consent_version: nil) }.not_to raise_error
+    end
+
+    describe "a converted lead" do
+      let(:lead) { create(:lead, :converted) }
+
+      { client_organization_id: nil, converted_by_id: nil, stage: "negotiation" }.each do |column, value|
+        it "refuses one with a #{column} of #{value.inspect}" do
+          expect { lead.update_columns(column => value) }.to raise_error(ActiveRecord::StatementInvalid, /leads_converted_check/)
+        end
+      end
+
+      it "allows one at Won with its organisation and converter" do
+        expect(lead.reload).to have_attributes(stage: "won", client_organization_id: be_present, converted_by_id: be_present)
+      end
     end
   end
 end

@@ -18,19 +18,38 @@
       <% if @lead.stage_lost? %>
         <span class="break-words">Lost reason: <%= @lead.lost_reason %></span>
       <% end %>
+      <% if @lead.converted? %>
+        <% organization = @lead.client_organization %>
+        <span class="break-words">
+          Converted to
+          <% if policy([ :admin, ClientOrganization ]).show? %>
+            <%= link_to organization.name, admin_client_organization_path(organization), class: "link" %>
+          <% else %>
+            <%= organization.name %>
+          <% end %>
+          on <time datetime="<%= @lead.converted_at.iso8601 %>"><%= l(@lead.converted_at.to_date, format: :long) %></time>
+          by <%= @lead.converted_by.name %>
+        </span>
+      <% end %>
     </div>
 
-    <%# Lost goes through the Mark as lost page, which asks the reason; an archived lead is restored first. %>
+    <%# Lost goes through the Mark as lost page, which asks the reason; an archived lead is restored first.
+        A converted lead stays Won (feature 23), so it has no stage controls. %>
     <% if policy([ :admin, Lead ]).update? %>
       <div class="mt-4 flex flex-wrap items-end gap-3">
         <% if @lead.archived? %>
           <%= button_to "Restore", admin_lead_archive_path(@lead), method: :delete, class: "btn btn-outline" %>
         <% else %>
-          <%= form_with model: @lead, url: admin_lead_stage_path(@lead), method: :patch, class: "flex flex-wrap items-end gap-2" do |form| %>
-            <div class="w-52">
-              <%= form.select :stage, Lead::STAGES.map { [ it.humanize, it ] }, { label: "Stage" } %>
-            </div>
-            <%= render "components/button", label: "Change stage", type: "submit", variant: "outline" %>
+          <% if @lead.convertible? && policy([ :admin, Lead ]).convert? %>
+            <%= render "components/button", label: "Convert to client", href: new_admin_lead_conversion_path(@lead) %>
+          <% end %>
+          <% unless @lead.converted? %>
+            <%= form_with model: @lead, url: admin_lead_stage_path(@lead), method: :patch, class: "flex flex-wrap items-end gap-2" do |form| %>
+              <div class="w-52">
+                <%= form.select :stage, Lead::STAGES.map { [ it.humanize, it ] }, { label: "Stage" } %>
+              </div>
+              <%= render "components/button", label: "Change stage", type: "submit", variant: "outline" %>
+            <% end %>
           <% end %>
           <%= button_to "Archive", admin_lead_archive_path(@lead), class: "btn btn-outline",
                         form: { data: { turbo_confirm: "Archive #{@lead.contact_name}? The lead leaves the pipeline and the lead list. " \

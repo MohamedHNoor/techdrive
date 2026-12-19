@@ -351,19 +351,21 @@ enforces PRD §4.2 and §28.16 (no invented testimonials) at database level.
 | position | integer ! | not built: Kanban columns list leads newest first (owner decision 2026-12-10, feature 19a) |
 | lost_reason | string | P3 (19a); required exactly while `stage` is `lost`, at most 300 characters, staff only; cleared when the lead leaves Lost |
 | archived_at | timestamptz | P3 (19a); archived leads leave the pipeline and the lead list and appear on the Archived tab; restore clears it |
-| converted_at | timestamptz | P3 |
-| converted_by_id | uuid | P3, FK -> users |
-| client_organization_id | uuid | P3, FK |
-| project_id | uuid | P4, FK |
+| converted_at | timestamptz | P3 (23); set once by `Crm::LeadConversion`, never cleared. Only a current Won lead is converted, and a converted lead stays Won |
+| converted_by_id | uuid | P3 (23), FK -> users; the staff member who converted it |
+| client_organization_id | uuid | P3 (23), FK; the organisation it was converted into. Several leads may convert into one organisation |
+| project_id | uuid | P4 (24), FK; not built yet |
 
 Indexes: `lower(email)` and `created_at` (P2); `(assigned_to_id, stage)`
 (P3, 19b; it also serves the foreign key, so `assigned_to_id` has no index of
-its own; `(stage, position)` is not built with `position`). Checks (P2): the country format; the
+its own; `(stage, position)` is not built with `position`); `converted_by_id` and
+`client_organization_id`, not unique (P3, 23). Checks (P2): the country format; the
 `timeline`, `source` and `stage` values; and `source <> 'website' OR
 (consent_given_at IS NOT NULL AND consent_version IS NOT NULL)`. Checks (P3):
-`converted_at IS NULL OR client_organization_id IS NOT NULL`; `budget_cents IS
-NULL OR currency IS NOT NULL`; `(stage = 'lost') = (lost_reason IS NOT NULL)`
-(19a).
+`leads_converted_check`, `converted_at IS NULL OR (stage = 'won' AND
+client_organization_id IS NOT NULL AND converted_by_id IS NOT NULL)` (23);
+`budget_cents IS NULL OR currency IS NOT NULL`; `(stage = 'lost') = (lost_reason
+IS NOT NULL)` (19a).
 
 ### email_deliveries (P2)
 | Column | Type | Rules |
@@ -1068,7 +1070,7 @@ Each phase's migrations must run cleanly up and down (`db:migrate`,
 | 11 | P2 | `create_services`, `create_portfolio_projects`, `create_portfolio_images`, `create_portfolio_technologies`, `create_testimonials`, `create_faqs` |
 | 12 | P2 | `create_leads`, `create_email_deliveries` |
 | 13 | P3 | `complete_client_organizations`, `complete_organization_memberships` |
-| 14 | P3 | `extend_leads_for_crm`, `create_lead_activities`, `create_follow_ups`; feature 19a added `add_pipeline_fields_to_leads` (`lost_reason`, `archived_at` and the lost-reason check); feature 20 added `create_follow_ups` (with the completion check) |
+| 14 | P3 | `extend_leads_for_crm`, `create_lead_activities`, `create_follow_ups`; feature 19a added `add_pipeline_fields_to_leads` (`lost_reason`, `archived_at` and the lost-reason check); feature 20 added `create_follow_ups` (with the completion check); feature 23 added `add_conversion_to_leads` (`converted_at`, `converted_by_id`, `client_organization_id`, their indexes and foreign keys, and `leads_converted_check`) |
 | 15 | P3 | `create_document_sequences` |
 | 16 | P3 | `create_proposals`, `create_proposal_items`, `create_proposal_milestones`, `create_proposal_acceptances`; feature 22a added `add_issue_columns_to_proposals` (`number`, `issued_at`, `snapshot`, `snapshot_digest`, the widened status check and the issued check); feature 22c's `create_proposal_acceptances` also adds `accepted_at`, `rejected_at` and their checks to `proposals`; feature 22d added `add_expiry_and_revision_to_proposals` (`expired_at`, `revision_of_id` with its unique index and foreign key, and their checks) |
 | 17 | P3 | `create_notifications`; feature 19b added it with `add_assigned_to_to_leads` (`leads.assigned_to_id` and its `(assigned_to_id, stage)` index) |

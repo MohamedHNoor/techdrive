@@ -33,6 +33,11 @@ RSpec.describe LeadActivitiesHelper, type: :helper do
     expect(item(kind: "assignment", body: nil, metadata: metadata.(alex, nil))).to include(icon: "users", title: "Unassigned from Alex Staff")
   end
 
+  it "names the organisation a lead was converted to" do
+    expect(item(kind: "conversion", body: nil, actor: world.admin, metadata: { "client_organization_name" => "Harbour Clinics" }))
+      .to eq(icon: "building", title: "Converted to Harbour Clinics", meta: "Avery Admin", time: time, body: nil)
+  end
+
   it "falls back to the kind for other entries, and to System without an actor" do
     expect(item(kind: "system", body: nil, actor: nil)).to include(icon: "info", title: "System", meta: "System")
     expect(item(kind: "call", body: "Left a message.")).to include(icon: "info", title: "Call", body: "Left a message.")

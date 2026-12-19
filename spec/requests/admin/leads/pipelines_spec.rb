@@ -64,6 +64,22 @@ RSpec.describe "Admin lead pipeline", type: :request do
         expect(form.at("button[type=submit]").text.squish).to eq("Move Priya Patel")
       end
 
+      it "keeps a converted lead's card in Won, with no stage form and no dragging" do
+        create(:lead, :won, contact_name: "Still Won")
+        converted = create(:lead, :converted, contact_name: "Aroha Ngata")
+
+        get admin_leads_pipeline_path
+
+        expect(card_names("won")).to contain_exactly("Still Won", "Aroha Ngata")
+        card = column("won").css("li").find { it.at("h3 a").text == "Aroha Ngata" }
+        expect(card.attributes.keys).not_to include("draggable", "data-kanban-target", "data-action")
+        expect(card["class"]).not_to include("cursor-grab")
+        expect(card.at("form, select, button")).to be_nil
+        expect(card.css("p").last.text.squish).to eq("Converted to a client")
+        expect(card.at("h3 a")["href"]).to eq(admin_lead_path(converted))
+        expect(column("won").css("li[draggable='true'] h3 a").map(&:text)).to eq([ "Still Won" ])
+      end
+
       it "brings the moved card into view and focus, and only that card" do
         moved = create(:lead, contact_name: "Moved Lead")
         create(:lead, contact_name: "Other Lead")

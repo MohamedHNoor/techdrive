@@ -93,6 +93,18 @@ RSpec.describe "Admin lead stage changes", type: :request do
         expect(flash[:alert]).to eq("Restore this lead before changing its stage.")
       end
 
+      it "refuses to move a converted lead, from the pipeline or its page, and to send it to Mark as lost" do
+        lead.update!(stage: "won", converted_at: Time.current, converted_by: user, client_organization: world.acme)
+
+        expect { move("negotiation", return_to: "pipeline") }.not_to change { [ lead.reload.stage, LeadActivity.count ] }
+        expect(response).to redirect_to(admin_leads_pipeline_path)
+        expect(flash[:alert]).to eq("A converted lead stays Won.")
+
+        move("lost")
+        expect(response).to redirect_to(admin_lead_path(lead))
+        expect(flash[:alert]).to eq("A converted lead stays Won.")
+      end
+
       it "ignores everything but the stage" do
         move("won", lead: { stage: "won", lost_reason: "Nope", archived_at: Time.current, contact_name: "Changed" })
 

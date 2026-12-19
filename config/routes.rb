@@ -73,6 +73,7 @@ Rails.application.routes.draw do
         resource :loss, only: %i[ new create ]
         resource :archive, only: %i[ create destroy ]
         resource :assignment, only: :update
+        resource :conversion, only: %i[ new create ]
         resources :proposals, only: %i[ new create ]
         resources :follow_ups, path: "follow-ups", only: :create do
           scope module: :follow_ups do

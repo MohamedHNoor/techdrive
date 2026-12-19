@@ -110,6 +110,17 @@ RSpec.describe "Admin Mark as lost", type: :request do
         expect(flash[:alert]).to eq("Restore this lead before changing its stage.")
       end
 
+      it "sends a converted lead back, changing nothing" do
+        lead.update!(stage: "won", converted_at: Time.current, converted_by: user, client_organization: world.acme)
+
+        get new_admin_lead_loss_path(lead)
+        expect(response).to redirect_to(admin_lead_path(lead))
+        expect(flash[:alert]).to eq("A converted lead stays Won.")
+
+        expect { mark_lost("No budget") }.not_to change { [ lead.reload.stage, LeadActivity.count ] }
+        expect(flash[:alert]).to eq("A converted lead stays Won.")
+      end
+
       it "shows HTML in a lead's name as text" do
         lead.update!(contact_name: "<script>alert(1)</script>")
 

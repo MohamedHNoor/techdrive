@@ -659,11 +659,14 @@
 
   .dash-lede { color: var(--muted); font-size: 0.9375rem; }
 
-  .dash-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-sm); margin: 0; }
+  .dash-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-sm); margin: 0; padding: 0; list-style: none; }
 
+  /* A link tile: the label comes first in the markup, so the link reads "New enquiries 3", and shows below the count. */
   .dash-stat {
     display: flex;
+    height: 100%;
     flex-direction: column-reverse;
+    justify-content: flex-end;
     gap: 0.375rem;
     padding: 0.875rem 1rem;
     border: 1px solid var(--rule);
@@ -671,9 +674,11 @@
     background: var(--app-surface);
   }
 
-  .dash-stat dt { color: var(--muted); font-size: 0.8125rem; }
+  a.dash-stat:hover { border-color: var(--accent-text); }
 
-  .dash-stat dd {
+  .dash-stat-label { color: var(--muted); font-size: 0.8125rem; }
+
+  .dash-stat-count {
     margin: 0;
     font-family: var(--font-heading);
     font-size: 2rem;
@@ -682,7 +687,7 @@
     line-height: 1;
   }
 
-  .dash-stat.is-accent dd { color: var(--accent-text); }
+  .dash-stat.is-accent .dash-stat-count { color: var(--accent-text); }
 
   .dash-panel { overflow: hidden; border: 1px solid var(--rule); border-radius: 1.125rem; background: var(--app-surface); }
   .dash-panel-head { padding: 1.125rem 1.25rem; border-bottom: 1px solid var(--rule); }

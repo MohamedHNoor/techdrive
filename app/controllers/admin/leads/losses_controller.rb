@@ -30,6 +30,8 @@ class Admin::Leads::LossesController < Admin::BaseController
     def return_unless_open
       if @lead.archived?
         return_to_origin @lead, alert: Lead::RESTORE_FIRST
+      elsif @lead.converted?
+        return_to_origin @lead, alert: Lead::CONVERTED_STAYS_WON
       elsif @lead.stage_lost?
         return_to_origin @lead, notice: "#{@lead.contact_name} is already in Lost."
       end

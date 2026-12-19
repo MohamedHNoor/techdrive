@@ -1,7 +1,8 @@
 <%# A lead on the pipeline. The stage form is the keyboard and touch alternative to dragging, and the request a
-    drop makes; after a move from here, the card's link is brought into view and focused. %>
+    drop makes; after a move from here, the card's link is brought into view and focused. A converted lead stays
+    Won (feature 23, F-54), so its card has no stage form and can't be dragged. %>
 <%# locals: (lead:) -%>
-<%= render "components/kanban_card" do %>
+<%= render "components/kanban_card", draggable: !lead.converted? do %>
   <h3 class="break-words font-semibold">
     <%= link_to lead.contact_name, admin_lead_path(lead), id: dom_id(lead, :card), class: "link link-hover scroll-mt-24",
                 data: ({ controller: "scroll-into-view" } if flash[:scroll_to] == dom_id(lead, :card)) %>
@@ -16,12 +17,16 @@
       Received <time datetime="<%= lead.created_at.iso8601 %>"><%= l(lead.created_at, format: :long) %></time>
     </p>
   </div>
-  <%= form_with model: lead, url: admin_lead_stage_path(lead), method: :patch, namespace: dom_id(lead),
-                class: "flex items-end gap-2" do |form| %>
-    <%= hidden_field_tag :return_to, "pipeline", id: nil %>
-    <div class="min-w-0 flex-1">
-      <%= form.select :stage, Lead::STAGES.map { [ it.humanize, it ] }, { label: "Stage" }, class: "select-sm" %>
-    </div>
-    <button type="submit" class="btn btn-outline btn-sm">Move<span class="sr-only"> <%= lead.contact_name %></span></button>
+  <% if lead.converted? %>
+    <p class="text-sm font-semibold">Converted to a client</p>
+  <% else %>
+    <%= form_with model: lead, url: admin_lead_stage_path(lead), method: :patch, namespace: dom_id(lead),
+                  class: "flex items-end gap-2" do |form| %>
+      <%= hidden_field_tag :return_to, "pipeline", id: nil %>
+      <div class="min-w-0 flex-1">
+        <%= form.select :stage, Lead::STAGES.map { [ it.humanize, it ] }, { label: "Stage" }, class: "select-sm" %>
+      </div>
+      <button type="submit" class="btn btn-outline btn-sm">Move<span class="sr-only"> <%= lead.contact_name %></span></button>
+    <% end %>
   <% end %>
 <% end %>
